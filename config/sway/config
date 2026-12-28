@@ -97,8 +97,8 @@ exec_always sh -c 'pkill -x myos-launcher 2>/dev/null; GSK_RENDERER=cairo exec m
 
 ### Full-screen apps per workspace (no splits)
 workspace_layout tabbed
-assign [app_id="firefox-esr"] workspace number 1
-assign [app_id="foot"] workspace number 2
+assign [app_id="firefox-esr"] workspace number 2
+assign [app_id="foot"] workspace number 1
 assign [app_id="pcmanfm"] workspace number 3
 assign [class="Pcmanfm"] workspace number 3
 for_window [app_id="firefox-esr"] focus
