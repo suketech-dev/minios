@@ -83,9 +83,9 @@ pub fn connect(
     validate_ssid(ssid)?;
     if let Some(pw) = password {
         validate_wifi_password(pw)?;
-        runner.run("nmcli", &["dev", "wifi", "connect", "--", ssid, "password", pw])?;
+        runner.run("nmcli", &["dev", "wifi", "connect", ssid, "password", pw])?;
     } else {
-        runner.run("nmcli", &["dev", "wifi", "connect", "--", ssid])?;
+        runner.run("nmcli", &["dev", "wifi", "connect", ssid])?;
     }
     Ok(())
 }
@@ -163,7 +163,6 @@ no::90:WPA2
                     "dev".into(),
                     "wifi".into(),
                     "connect".into(),
-                    "--".into(),
                     "MyWiFi".into(),
                     "password".into(),
                     "secretpass123".into(),
