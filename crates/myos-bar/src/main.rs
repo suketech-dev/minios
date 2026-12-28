@@ -190,18 +190,26 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
-    let ws_clone = ws_box.clone();
-    let ws_cache_clone = Rc::clone(&ws_cache);
-    glib::timeout_add_local(Duration::from_secs(1), move || {
-        refresh_workspaces(&ws_clone, &ws_cache_clone);
-        glib::ControlFlow::Continue
+    let ws_sub = ws_box.clone();
+    let ws_cache_sub = Rc::clone(&ws_cache);
+    let lang_lbl_sub = lang_lbl.clone();
+    let lang_cache_sub = Rc::clone(&lang_cache);
+    let sub_cell: Rc<RefCell<Option<gtk4::gio::Subprocess>>> = Rc::new(RefCell::new(None));
+    let sub_kill = Rc::clone(&sub_cell);
+    window.connect_destroy(move |_| {
+        if let Some(x) = sub_kill.borrow_mut().take() { x.force_exit(); }
     });
-
-    let lang_lbl_timer = lang_lbl.clone();
-    let lang_cache_timer = Rc::clone(&lang_cache);
-    glib::timeout_add_local(Duration::from_millis(500), move || {
-        refresh_layout(&lang_lbl_timer, &lang_cache_timer);
-        glib::ControlFlow::Continue
+    glib::spawn_future_local(async move {
+        use gtk4::gio;
+        let args = ["swaymsg", "-r", "-m", "-t", "subscribe", r#"["workspace","input"]"#].map(std::ffi::OsStr::new);
+        let Ok(sub) = gio::Subprocess::newv(&args, gio::SubprocessFlags::STDOUT_PIPE) else { return };
+        *sub_cell.borrow_mut() = Some(sub.clone());
+        let Some(out) = sub.stdout_pipe() else { return };
+        let input = gio::DataInputStream::new(&out);
+        while let Ok(Some(_)) = input.read_line_utf8_future(glib::Priority::DEFAULT).await {
+            refresh_workspaces(&ws_sub, &ws_cache_sub);
+            refresh_layout(&lang_lbl_sub, &lang_cache_sub);
+        }
     });
 
     glib::timeout_add_local(Duration::from_secs(3), move || {
