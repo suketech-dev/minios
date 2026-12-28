@@ -1,7 +1,32 @@
-/* MiniOS GTK4 stylesheet — ~/.config/myos/style.css */
+/* MiniOS GTK4 Design Tokens & Stylesheet */
+@define-color bg        #121417;
+@define-color bg-bar    rgba(16, 18, 22, 0.94);
+@define-color bg-panel  rgba(20, 23, 28, 0.96);
+@define-color bg-dock   rgba(18, 21, 26, 0.92);
+@define-color fg        #f3f4f6;
+@define-color fg-strong #f9fafb;
+@define-color fg-soft   #e5e7eb;
+@define-color muted     #9ca3af;
+@define-color silver    #c7c8ca;
+@define-color border    #666666;
+@define-color accent    #f05d21;
+@define-color surface   #2c5770;
+@define-color surface-h #37688a;
+@define-color success   #0f723a;
+@define-color warning   #f59e0b;
+@define-color danger    #ef4444;
+@define-color info      #93c5fd;
+
+/* Global focus ring */
+button:focus-visible,
+entry:focus-within {
+    outline-color: @accent;
+}
+
+/* Top bar */
 window.bar-window {
-    background-color: rgba(16, 18, 22, 0.94);
-    color: #f3f4f6;
+    background-color: @bg-bar;
+    color: @fg;
     font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
     font-size: 13px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -14,13 +39,16 @@ window.bar-window {
 .bar-clock {
     font-weight: 600;
     font-size: 12px;
-    color: #f9fafb;
+    color: @fg-strong;
+    font-feature-settings: "tnum";
 }
 
 .bar-bat-text {
     font-size: 11px;
     font-weight: 600;
-    color: #e5e7eb;
+    color: @fg-soft;
+    font-feature-settings: "tnum";
+    min-width: 28px;
 }
 
 button.bar-icon-btn {
@@ -30,7 +58,7 @@ button.bar-icon-btn {
     padding: 3px 7px;
     min-height: 22px;
     min-width: 22px;
-    color: #e5e7eb;
+    color: @fg-soft;
 }
 
 button.bar-icon-btn:hover {
@@ -44,7 +72,7 @@ button.ws-btn {
     border-radius: 6px;
     padding: 2px 10px;
     min-height: 22px;
-    color: #e5e7eb;
+    color: @fg-soft;
 }
 
 button.bar-pill:hover,
@@ -52,21 +80,108 @@ button.ws-btn:hover {
     background: rgba(255, 255, 255, 0.14);
 }
 
-button.ws-active {
-    background: #2563eb;
-    border-color: #3b82f6;
+button.ws-active,
+button.ws-active:hover {
+    background-image: none;
+    background-color: @accent;
+    border-color: @accent;
     color: #ffffff;
     font-weight: 600;
 }
 
 button.ws-urgent {
-    background: #dc2626;
+    background-color: @danger;
     color: #ffffff;
 }
 
+/* RAM indicator */
+progressbar trough,
+progressbar progress {
+    min-height: 6px;
+    border-radius: 3px;
+}
+
+progressbar progress {
+    background-image: none;
+    background-color: @accent;
+}
+
+progressbar.ram-bar trough {
+    min-width: 44px;
+    min-height: 6px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.14);
+    border: none;
+}
+
+progressbar.ram-bar progress {
+    min-height: 6px;
+    border-radius: 999px;
+    background-color: @accent;
+}
+
+progressbar.ram-bar.ram-warn progress {
+    background-color: @warning;
+}
+
+progressbar.ram-bar.ram-crit progress {
+    background-color: @danger;
+}
+
+/* Bottom Dock */
+window.dock-window {
+    background: transparent;
+}
+
+.dock-pill {
+    background-color: @bg-dock;
+    border: 1px solid @border;
+    border-radius: 16px;
+    padding: 6px 10px;
+}
+
+button.dock-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-width: 40px;
+    min-height: 40px;
+    color: @fg;
+}
+
+button.dock-btn:hover {
+    background-image: none;
+    background-color: @accent;
+    color: #ffffff;
+}
+
+button.dock-btn.active {
+    background-image: none;
+    background-color: @accent;
+    color: #ffffff;
+    border-radius: 22px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+button.dock-btn image {
+    transition: transform 120ms;
+}
+
+button.dock-btn:hover image {
+    transform: scale(1.15);
+}
+
+.dock-dot {
+    font-size: 7px;
+    color: @accent;
+}
+
+/* Panels & Control Center */
 window.panel-window {
-    background-color: rgba(20, 23, 28, 0.96);
-    color: #f3f4f6;
+    background-color: @bg-panel;
+    color: @fg;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
@@ -80,28 +195,70 @@ window.panel-window {
 .section-title {
     font-weight: 700;
     font-size: 14px;
-    color: #f9fafb;
+    color: @fg-strong;
 }
 
+.card {
+    background-color: alpha(@surface, 0.35);
+    border: 1px solid alpha(@silver, 0.12);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+window.dim {
+    background-color: alpha(black, 0.55);
+}
+
+window.dim .panel-root {
+    background-color: @bg;
+    padding: 24px;
+    border-radius: 22px;
+}
+
+window.dim .card {
+    padding: 18px;
+    border-radius: 16px;
+}
+
+window.dim label {
+    font-size: 15px;
+}
+
+window.dim .power-btn {
+    min-height: 48px;
+}
+
+window.dim scale slider {
+    min-width: 22px;
+    min-height: 22px;
+}
+
+/* Controls & Inputs */
 entry.launcher-entry {
     background: rgba(255, 255, 255, 0.07);
-    color: #f9fafb;
+    color: @fg-strong;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     padding: 8px 10px;
 }
 
 button.launcher-item {
-    background: rgba(255, 255, 255, 0.04);
+    background-image: none;
+    background-color: @surface;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 8px 12px;
-    color: #f3f4f6;
+    color: @fg;
 }
 
 button.launcher-item:hover {
-    background: rgba(59, 130, 246, 0.22);
-    border-color: rgba(59, 130, 246, 0.5);
+    background-color: @surface-h;
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+button.launcher-item.ws-active {
+    background-color: @success;
+    border-color: @success;
 }
 
 .launcher-item-title {
@@ -110,16 +267,40 @@ button.launcher-item:hover {
 }
 
 .launcher-item-sub {
-    color: #9ca3af;
+    color: @muted;
     font-size: 12px;
+}
+
+scale trough,
+scale trough highlight {
+    min-height: 6px;
+    border-radius: 3px;
+    border: none;
+}
+
+scale trough {
+    background-color: @border;
+}
+
+scale trough highlight {
+    background-color: @accent;
+}
+
+scale slider {
+    background-color: @silver;
+}
+
+switch:checked {
+    background-image: none;
+    background-color: @accent;
 }
 
 button.power-btn {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.10);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 8px 10px;
-    color: #f3f4f6;
+    color: @fg;
     font-weight: 600;
 }
 
@@ -133,51 +314,6 @@ button.danger-btn {
 }
 
 .status-msg {
-    color: #93c5fd;
+    color: @info;
     font-size: 12px;
 }
-
-progressbar.ram-bar trough { min-width: 44px; min-height: 6px; border-radius: 999px; background-color: rgba(255,255,255,0.14); border: none; } progressbar.ram-bar progress { min-height: 6px; border-radius: 999px; background-color: #3b82f6; } progressbar.ram-bar.ram-warn progress { background-color: #f59e0b; } progressbar.ram-bar.ram-crit progress { background-color: #ef4444; }
-
-window.dock-window { background: transparent; } .dock-pill { background-color: rgba(18,21,26,0.92); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 6px 10px; } button.dock-btn { background: transparent; border: none; border-radius: 10px; padding: 8px 10px; min-width: 40px; min-height: 40px; color: #f3f4f6; } button.dock-btn:hover { background: rgba(59,130,246,0.25); color: #ffffff; } button.dock-btn:active { background: rgba(59,130,246,0.42); }
-
-.card { background-color: #1b1f24; border-radius: 12px; padding: 10px; }
-
-.dock-dot { font-size: 7px; color: #4cc2ff; }
-.dock-btn image { transition: transform 120ms; }
-.dock-btn:hover image { transform: scale(1.15); }
-/* brand-colors */
-.card { background-color: alpha(#2c5770, 0.35); }
-button.launcher-item { background-image: none; background-color: #2c5770; }
-button.ws-active, button.dock-btn:hover { background-image: none; background-color: #f05d21; color: white; }
-button.launcher-item.ws-active { background-color: #0f723a; }
-scale trough { background-color: #666666; }
-scale trough highlight { background-color: #f05d21; }
-scale slider { background-color: #c7c8ca; }
-switch:checked { background-image: none; background-color: #f05d21; }
-.dock-dot { color: #f05d21; }
-.dock-pill { border: 1px solid #666666; }
-/* polish */
-progressbar trough, progressbar progress { min-height: 6px; border-radius: 3px; }
-progressbar progress { background-image: none; background-color: #f05d21; }
-scale trough, scale trough highlight { min-height: 6px; border-radius: 3px; border: none; }
-button:focus-visible, entry:focus-within { outline-color: #f05d21; }
-button.ws-active:hover { background-color: #f05d21; }
-button.launcher-item, button.power-btn { border-radius: 10px; }
-button.launcher-item:hover { background-color: #37688a; }
-.card { padding: 12px; border: 1px solid alpha(#c7c8ca, 0.12); }
-
-window.dim { background-color: alpha(black, 0.55); }
-window.dim .panel-root { background-color: #121417; border-radius: 16px; padding: 14px; }
-
-window.dim .panel-root { padding: 24px; border-radius: 22px; }
-window.dim .card { padding: 18px; border-radius: 16px; }
-window.dim label { font-size: 15px; }
-window.dim .power-btn { min-height: 48px; }
-window.dim scale slider { min-width: 22px; min-height: 22px; }
-
-button.dock-btn.active { background-image: none; background-color: #f05d21; color: white; border-radius: 22px; padding-left: 14px; padding-right: 14px; }
-
-/* tabular numerals for stable bar widths */
-.bar-clock, .bar-bat-text { font-feature-settings: "tnum"; }
-.bar-bat-text { min-width: 28px; }
