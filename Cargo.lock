@@ -499,6 +499,15 @@ name = "myos-core"
 version = "0.1.0"
 
 [[package]]
+name = "myos-home"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "gtk4-layer-shell",
+ "myos-core",
+]
+
+[[package]]
 name = "myos-launcher"
 version = "0.1.0"
 dependencies = [

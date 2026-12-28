@@ -1,19 +1,22 @@
 use std::cell::RefCell;
+use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
 use std::time::Duration;
 
+use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Image, Label,
-    Orientation, ProgressBar,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, CssProvider, Image,
+    Label, Orientation, ProgressBar, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use myos_core::{audio, battery, memory, sway, wifi, SystemRunner};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
+const VERSION_LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
 
 fn main() -> glib::ExitCode {
     let app = Application::builder()
@@ -45,8 +48,17 @@ fn load_css() {
     }
 }
 
-fn spawn_cairo(program: &str) {
-    if let Ok(mut c) = Command::new(program).env("GSK_RENDERER", "cairo").spawn() { std::thread::spawn(move || { let _ = c.wait(); }); }
+fn spawn_reaped(program: &str, args: &[&str], cairo: bool) {
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    if cairo {
+        cmd.env("GSK_RENDERER", "cairo");
+    }
+    if let Ok(mut child) = cmd.spawn() {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
 }
 
 fn toggle_control_center() {
@@ -56,13 +68,19 @@ fn toggle_control_center() {
         .map(|s| s.success())
         .unwrap_or(false);
     if !closed {
-        spawn_cairo("myos-control");
+        spawn_reaped("myos-control", &[], true);
     }
+}
+
+fn bar_sep() -> Separator {
+    let sep = Separator::new(Orientation::Vertical);
+    sep.add_css_class("bar-sep");
+    sep
 }
 
 fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
     let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(16);
+    img.set_pixel_size(15);
     let btn = Button::new();
     btn.set_child(Some(&img));
     btn.set_tooltip_text(Some(tooltip));
@@ -71,13 +89,25 @@ fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
     (btn, img)
 }
 
+fn build_brand_wordmark() -> GtkBox {
+    let bx = GtkBox::new(Orientation::Horizontal, 0);
+    bx.set_valign(Align::Center);
+    let mini = Label::new(Some("mini"));
+    mini.add_css_class("brand-mini");
+    let os = Label::new(Some("OS"));
+    os.add_css_class("brand-os");
+    bx.append(&mini);
+    bx.append(&os);
+    bx
+}
+
 fn build_ui(app: &Application) {
     load_css();
 
     let window = ApplicationWindow::builder()
         .application(app)
         .title("MiniOS Bar")
-        .default_height(30)
+        .default_height(32)
         .build();
     window.add_css_class("bar-window");
 
@@ -86,33 +116,38 @@ fn build_ui(app: &Application) {
     window.set_anchor(Edge::Top, true);
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
-    window.set_exclusive_zone(30);
+    window.set_exclusive_zone(32);
 
-    let root = GtkBox::new(Orientation::Horizontal, 8);
+    let root = CenterBox::new();
     root.add_css_class("bar-root");
 
+    // === Left: miniOS Wordmark | Version ===
     let left = GtkBox::new(Orientation::Horizontal, 4);
+    left.set_valign(Align::Center);
+
     let apps_btn = Button::new();
-    let apps_img = Image::from_icon_name("view-app-grid-symbolic");
-    apps_img.set_pixel_size(16);
-    apps_btn.set_child(Some(&apps_img));
-    apps_btn.set_tooltip_text(Some("Apps (Super+D)"));
-    apps_btn.add_css_class("bar-icon-btn");
-    apps_btn.connect_clicked(|_| spawn_cairo("myos-launcher"));
+    apps_btn.set_child(Some(&build_brand_wordmark()));
+    apps_btn.set_tooltip_text(Some("MiniOS Home (⌘0)"));
+    apps_btn.add_css_class("bar-brand-btn");
+    apps_btn.connect_clicked(|_| spawn_reaped("swaymsg", &["workspace", "number", "0"], false));
+
+    let ver_lbl = Label::new(Some(VERSION_LABEL));
+    ver_lbl.add_css_class("bar-ver-text");
+    ver_lbl.set_valign(Align::Center);
+
     left.append(&apps_btn);
+    left.append(&bar_sep());
+    left.append(&ver_lbl);
 
-    let ws_box = GtkBox::new(Orientation::Horizontal, 2);
-    ws_box.add_css_class("ws-box");
-    ws_box.set_visible(false);
-    left.append(&ws_box);
-
+    // === Center: Clock ===
     let clock_label = Label::new(Some("--:--"));
     clock_label.add_css_class("bar-clock");
-    clock_label.set_hexpand(true);
+    clock_label.set_valign(Align::Center);
 
-    let right = GtkBox::new(Orientation::Horizontal, 2);
+    // === Right: RAM | Input · Wi-Fi · Volume · Battery | Power ===
+    let right = GtkBox::new(Orientation::Horizontal, 4);
+    right.set_valign(Align::Center);
 
-    // Compact RAM usage progress bar + percentage (click to open top in foot).
     let ram_box = GtkBox::new(Orientation::Horizontal, 5);
     let ram_bar = ProgressBar::new();
     ram_bar.add_css_class("ram-bar");
@@ -125,17 +160,15 @@ fn build_ui(app: &Application) {
     ram_btn.set_child(Some(&ram_box));
     ram_btn.set_tooltip_text(Some("RAM Usage (Click to open top)"));
     ram_btn.add_css_class("bar-icon-btn");
-    ram_btn.connect_clicked(|_| {
-        if let Ok(mut c) = Command::new("foot").args(["-e", "top"]).spawn() { std::thread::spawn(move || { let _ = c.wait(); }); }
-    });
+    ram_btn.connect_clicked(|_| spawn_reaped("foot", &["-e", "top"], false));
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     let lang_lbl = Label::new(Some("EN"));
-    lang_lbl.add_css_class("bar-bat-text");
+    lang_lbl.add_css_class("bar-lang-text");
     let lang_btn = Button::new();
     lang_btn.set_child(Some(&lang_lbl));
     lang_btn.set_tooltip_text(Some("Keyboard Layout (Caps Lock / Click to switch)"));
-    lang_btn.add_css_class("bar-icon-btn");
+    lang_btn.add_css_class("bar-lang-btn");
     let lang_lbl_click = lang_lbl.clone();
     let lang_cache_click = Rc::clone(&lang_cache);
     lang_btn.connect_clicked(move |_| {
@@ -146,10 +179,9 @@ fn build_ui(app: &Application) {
     let (wifi_btn, wifi_img) = icon_button("network-wireless-signal-none-symbolic", "Wi-Fi");
     let (vol_btn, vol_img) = icon_button("audio-volume-medium-symbolic", "Volume");
 
-    // Battery keeps a compact % beside its symbolic icon for quick glanceability.
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
     let bat_img = Image::from_icon_name("battery-missing-symbolic");
-    bat_img.set_pixel_size(16);
+    bat_img.set_pixel_size(15);
     let bat_lbl = Label::new(Some("--%"));
     bat_lbl.add_css_class("bar-bat-text");
     bat_box.append(&bat_img);
@@ -163,21 +195,20 @@ fn build_ui(app: &Application) {
     let (pwr_btn, _pwr_img) = icon_button("system-shutdown-symbolic", "Power & Controls (Super+C)");
 
     right.append(&ram_btn);
+    right.append(&bar_sep());
     right.append(&lang_btn);
     right.append(&wifi_btn);
     right.append(&vol_btn);
     right.append(&bat_btn);
+    right.append(&bar_sep());
     right.append(&pwr_btn);
 
-    root.append(&left);
-    root.append(&clock_label);
-    root.append(&right);
+    root.set_start_widget(Some(&left));
+    root.set_center_widget(Some(&clock_label));
+    root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
-    let ws_cache: Rc<RefCell<Vec<sway::Workspace>>> = Rc::new(RefCell::new(Vec::new()));
-
     refresh_clock(&clock_label);
-    refresh_workspaces(&ws_box, &ws_cache);
     refresh_layout(&lang_lbl, &lang_cache);
     refresh_system_stats(
         &ram_btn, &ram_bar, &ram_lbl, &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
@@ -188,28 +219,6 @@ fn build_ui(app: &Application) {
     glib::timeout_add_local(Duration::from_secs(5), move || {
         refresh_clock(&clock_clone);
         glib::ControlFlow::Continue
-    });
-
-    let ws_sub = ws_box.clone();
-    let ws_cache_sub = Rc::clone(&ws_cache);
-    let lang_lbl_sub = lang_lbl.clone();
-    let lang_cache_sub = Rc::clone(&lang_cache);
-    let sub_cell: Rc<RefCell<Option<gtk4::gio::Subprocess>>> = Rc::new(RefCell::new(None));
-    let sub_kill = Rc::clone(&sub_cell);
-    window.connect_destroy(move |_| {
-        if let Some(x) = sub_kill.borrow_mut().take() { x.force_exit(); }
-    });
-    glib::spawn_future_local(async move {
-        use gtk4::gio;
-        let args = ["swaymsg", "-r", "-m", "-t", "subscribe", r#"["workspace","input"]"#].map(std::ffi::OsStr::new);
-        let Ok(sub) = gio::Subprocess::newv(&args, gio::SubprocessFlags::STDOUT_PIPE) else { return };
-        *sub_cell.borrow_mut() = Some(sub.clone());
-        let Some(out) = sub.stdout_pipe() else { return };
-        let input = gio::DataInputStream::new(&out);
-        while let Ok(Some(_)) = input.read_line_utf8_future(glib::Priority::DEFAULT).await {
-            refresh_workspaces(&ws_sub, &ws_cache_sub);
-            refresh_layout(&lang_lbl_sub, &lang_cache_sub);
-        }
     });
 
     glib::timeout_add_local(Duration::from_secs(3), move || {
@@ -224,12 +233,37 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
+    let sub_cell: Rc<RefCell<Option<gio::Subprocess>>> = Rc::new(RefCell::new(None));
+    let sub_kill = Rc::clone(&sub_cell);
+    window.connect_destroy(move |_| {
+        if let Some(sub) = sub_kill.borrow_mut().take() {
+            sub.force_exit();
+        }
+    });
+
+    let lang_sub = lang_lbl.clone();
+    let lang_cache_sub = Rc::clone(&lang_cache);
+    glib::spawn_future_local(async move {
+        let args = ["swaymsg", "-r", "-m", "-t", "subscribe", r#"["input"]"#].map(OsStr::new);
+        let Ok(sub) = gio::Subprocess::newv(&args, gio::SubprocessFlags::STDOUT_PIPE) else {
+            return;
+        };
+        *sub_cell.borrow_mut() = Some(sub.clone());
+        let Some(out) = sub.stdout_pipe() else {
+            return;
+        };
+        let input = gio::DataInputStream::new(&out);
+        while let Ok(Some(_)) = input.read_line_utf8_future(glib::Priority::DEFAULT).await {
+            refresh_layout(&lang_sub, &lang_cache_sub);
+        }
+    });
+
     window.present();
 }
 
 fn refresh_clock(label: &Label) {
     if let Ok(now) = glib::DateTime::now_local() {
-        if let Ok(text) = now.format("%a %d %b  %H:%M") {
+        if let Ok(text) = now.format("%a %d %b  ·  %H:%M") {
             label.set_text(&text);
         }
     }
@@ -237,61 +271,17 @@ fn refresh_clock(label: &Label) {
 
 fn refresh_layout(label: &Label, cache: &RefCell<String>) {
     if let Ok(code) = sway::get_keyboard_layout(&SystemRunner) {
-        let changed = *cache.borrow() != code;
-        if changed {
+        if *cache.borrow() != code {
             label.set_text(&code);
             *cache.borrow_mut() = code;
         }
     }
 }
 
-fn refresh_workspaces(ws_box: &GtkBox, cache: &RefCell<Vec<sway::Workspace>>) {
-    let workspaces = sway::list_workspaces(&SystemRunner).unwrap_or_default();
-    if *cache.borrow() == workspaces && ws_box.first_child().is_some() {
-        return;
-    }
-    *cache.borrow_mut() = workspaces.clone();
-
-    while let Some(child) = ws_box.first_child() {
-        ws_box.remove(&child);
-    }
-
-    if workspaces.is_empty() {
-        for num in 1..=6u8 {
-            let btn = Button::with_label(&num.to_string());
-            btn.add_css_class("ws-btn");
-            btn.connect_clicked(move |_| {
-                let _ = sway::focus_workspace(&SystemRunner, num);
-            });
-            ws_box.append(&btn);
-        }
-        return;
-    }
-
-    for ws in workspaces {
-        let btn = Button::with_label(&ws.name);
-        btn.add_css_class("ws-btn");
-        if ws.focused {
-            btn.add_css_class("ws-active");
-        }
-        if ws.urgent {
-            btn.add_css_class("ws-urgent");
-        }
-        let num = ws.num;
-        btn.connect_clicked(move |_| {
-            let _ = sway::focus_workspace(&SystemRunner, num);
-        });
-        ws_box.append(&btn);
-    }
-}
-
 fn refresh_wifi(wifi_btn: &Button, wifi_img: &Image) {
     let runner = SystemRunner;
     let (icon, tip) = match wifi::is_enabled(&runner) {
-        Ok(false) => (
-            "network-wireless-offline-symbolic",
-            "Wi-Fi: Off".to_string(),
-        ),
+        Ok(false) => ("network-wireless-offline-symbolic", "Wi-Fi: Off".to_string()),
         Ok(true) => match wifi::list_networks(&runner)
             .ok()
             .and_then(|nets| nets.into_iter().find(|n| n.active))

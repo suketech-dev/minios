@@ -121,3 +121,14 @@ client.urgent #ef4444 #1e1e1e #f3f4f6 #ef4444 #ef4444
 bindsym $mod+d splith; exec foot
 bindsym $mod+Shift+d splitv; exec foot
 bindsym $mod+Shift+p exec ~/.local/bin/myos-palette
+
+# MiniOS Home
+exec_always GSK_RENDERER=cairo ~/.local/bin/myos-home
+bindsym $mod+0 workspace number 0
+
+# === MiniOS 8-Color Theme ===
+client.focused          #4078c0 #4078c0 #fafafa #6e5494 #4078c0
+client.focused_inactive #333333 #333333 #f5f5f5 #333333 #333333
+client.unfocused        #333333 #333333 #f5f5f5 #333333 #333333
+client.urgent           #bd2c00 #bd2c00 #fafafa #c9510c #bd2c00
+# === End MiniOS 8-Color Theme ===

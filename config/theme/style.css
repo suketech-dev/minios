@@ -317,3 +317,302 @@ button.danger-btn {
     color: @info;
     font-size: 12px;
 }
+
+/* === Dock v2 === */
+window.dock-window,
+window.dock-window.background {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+.dock-pill {
+    background-color: @bg-dock;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    padding: 6px 8px;
+    margin: 0;
+    box-shadow: none;
+}
+.dock-sep {
+    min-width: 1px;
+    margin: 8px 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+button.dock-btn {
+    background-image: none;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    padding: 6px 10px;
+    min-width: 40px;
+    min-height: 36px;
+    color: @fg-soft;
+    transition: background-color 140ms ease, padding 140ms ease, color 140ms ease;
+}
+button.dock-btn:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: @fg-strong;
+}
+button.dock-btn:active {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+button.dock-btn.active,
+button.dock-btn.active:hover {
+    background-image: none;
+    background-color: @accent;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    padding: 6px 14px;
+}
+.dock-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+}
+.dock-btn image {
+    transition: transform 140ms ease;
+}
+.dock-btn:hover image {
+    transform: scale(1.10);
+}
+.dock-btn.active:hover image {
+    transform: none;
+}
+.dock-indicator {
+    min-width: 12px;
+    min-height: 3px;
+    border-radius: 999px;
+    background-color: transparent;
+}
+.dock-indicator.running {
+    background-color: @accent;
+}
+/* === End Dock v2 === */
+
+/* === Topbar v2 === */
+window.bar-window {
+    background-color: @bg-bar;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bar-root {
+    padding: 0 12px;
+    min-height: 32px;
+}
+.bar-sep {
+    min-width: 1px;
+    min-height: 14px;
+    margin: 9px 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+button.bar-brand-btn,
+button.ws-btn,
+button.bar-icon-btn,
+button.bar-lang-btn {
+    background-image: none;
+    background-color: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    border-radius: 6px;
+    min-height: 24px;
+    min-width: 0;
+    margin: 4px 0;
+    padding: 0 8px;
+    color: @fg-soft;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+button.bar-icon-btn {
+    padding: 0 6px;
+}
+button.bar-lang-btn {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.10);
+    padding: 0 7px;
+}
+button.bar-brand-btn:hover,
+button.ws-btn:hover,
+button.bar-icon-btn:hover,
+button.bar-lang-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: @fg-strong;
+}
+button.bar-brand-btn:active,
+button.ws-btn:active,
+button.bar-icon-btn:active,
+button.bar-lang-btn:active {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+button.bar-brand-btn:focus-visible,
+button.ws-btn:focus-visible,
+button.bar-icon-btn:focus-visible,
+button.bar-lang-btn:focus-visible {
+    outline: 2px solid @accent;
+    outline-offset: -2px;
+}
+button.ws-btn.ws-active,
+button.ws-btn.ws-active:hover {
+    background-color: #c94612;
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 600;
+}
+.brand-mini {
+    font-weight: 700;
+    font-size: 13px;
+    color: @fg-strong;
+    letter-spacing: -0.3px;
+}
+.brand-os {
+    font-weight: 800;
+    font-size: 13px;
+    color: @accent;
+    letter-spacing: 0.2px;
+}
+.bar-clock {
+    font-weight: 600;
+    font-size: 12px;
+    color: @fg-strong;
+    font-feature-settings: "tnum";
+}
+.bar-bat-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: @fg-soft;
+    font-feature-settings: "tnum";
+}
+.bar-lang-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: @fg-strong;
+    min-width: 20px;
+}
+progressbar.ram-bar trough {
+    min-width: 36px;
+    min-height: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+progressbar.ram-bar progress {
+    min-height: 4px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: alpha(@fg-strong, 0.60);
+}
+progressbar.ram-bar.ram-warn progress {
+    background-color: @warning;
+}
+progressbar.ram-bar.ram-crit progress {
+    background-color: @danger;
+}
+.bar-ver-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: @muted;
+    padding: 0 4px;
+    font-feature-settings: "tnum";
+}
+/* === End Topbar v2 === */
+
+/* === Home v1 === */
+window.home-window,
+window.home-window.background {
+    background-color: @bg;
+    background-image: none;
+}
+.home-container {
+    margin-bottom: 52px;
+}
+.home-brand-mini {
+    font-size: 16px;
+    font-weight: 700;
+    color: @fg-strong;
+    letter-spacing: -0.3px;
+}
+.home-brand-os {
+    font-size: 16px;
+    font-weight: 800;
+    color: @accent;
+}
+.home-brand-ver {
+    font-size: 11px;
+    font-weight: 600;
+    color: @muted;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+.home-clock {
+    font-size: 64px;
+    font-weight: 700;
+    color: @fg-strong;
+    letter-spacing: -1.5px;
+    font-feature-settings: "tnum";
+}
+.home-date {
+    font-size: 14px;
+    font-weight: 500;
+    color: @muted;
+}
+.home-card {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 16px;
+}
+.home-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: @muted;
+    letter-spacing: 0.6px;
+}
+.home-card-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: @fg-strong;
+    font-feature-settings: "tnum";
+}
+.home-card-sub {
+    font-size: 12px;
+    color: @muted;
+    font-feature-settings: "tnum";
+}
+progressbar.home-progress trough {
+    min-height: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.10);
+}
+progressbar.home-progress progress {
+    min-height: 4px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @accent;
+}
+button.home-action-btn {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 12px 14px;
+    color: @fg-strong;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+button.home-action-btn:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    border-color: rgba(240, 93, 33, 0.45);
+}
+button.home-action-btn:active {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+.home-action-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: @fg-strong;
+}
+.home-action-key {
+    font-size: 11px;
+    color: @muted;
+}
+/* === End Home v1 === */
