@@ -109,3 +109,4 @@ for_window [app_id="firefox-esr"] focus
 for_window [app_id="foot"] focus
 for_window [app_id="pcmanfm"] focus
 for_window [class="Pcmanfm"] focus
+client.focused #f05d21 #2c5770 #ffffff #f05d21 #f05d21

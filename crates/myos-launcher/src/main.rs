@@ -73,6 +73,17 @@ fn load_css() {
     }
 }
 
+fn running_comms() -> Vec<String> {
+    std::fs::read_dir("/proc").into_iter().flatten().flatten()
+        .filter_map(|e| std::fs::read_to_string(e.path().join("stat")).ok())
+        .filter_map(|s| {
+            let (head, tail) = s.rsplit_once(") ")?;
+            if tail.starts_with('Z') { return None; }
+            Some(head.split_once('(')?.1.to_string())
+        })
+        .collect()
+}
+
 fn launch_item(bin: &str, toggle: bool) {
     if toggle {
         let closed = Command::new("pkill")
@@ -84,11 +95,17 @@ fn launch_item(bin: &str, toggle: bool) {
             return;
         }
     }
+    let focus = format!("[app_id=\"(?i){bin}\"] focus");
+    if !toggle && Command::new("swaymsg").arg(&focus).status().is_ok_and(|st| st.success()) {
+        return;
+    }
     let mut cmd = Command::new(bin);
     if bin.starts_with("myos-") {
         cmd.env("GSK_RENDERER", "cairo");
     }
-    let _ = cmd.spawn();
+    if let Ok(mut child) = cmd.spawn() {
+        std::thread::spawn(move || { let _ = child.wait(); });
+    }
 }
 
 fn build_ui(app: &Application) {
@@ -114,11 +131,18 @@ fn build_ui(app: &Application) {
     let dock = GtkBox::new(Orientation::Horizontal, 6);
     dock.add_css_class("dock-pill");
 
+    let mut dots = Vec::new();
     for item in DOCK_ITEMS {
         let img = Image::from_icon_name(item.icon);
         img.set_pixel_size(24);
         let btn = Button::new();
-        btn.set_child(Some(&img));
+        let cell = GtkBox::new(Orientation::Vertical, 0);
+        cell.append(&img);
+        let dot = gtk4::Label::new(Some("●"));
+        dot.add_css_class("dock-dot");
+        cell.append(&dot);
+        dots.push((item.bin, dot));
+        btn.set_child(Some(&cell));
         btn.set_tooltip_text(Some(item.name));
         btn.add_css_class("dock-btn");
 
@@ -127,6 +151,16 @@ fn build_ui(app: &Application) {
         btn.connect_clicked(move |_| launch_item(bin, toggle));
         dock.append(&btn);
     }
+
+    let update = move || {
+        let up = running_comms();
+        for (bin, dot) in &dots {
+            dot.set_opacity(if up.iter().any(|c| c.as_str() == *bin) { 1.0 } else { 0.0 });
+        }
+        glib::ControlFlow::Continue
+    };
+    let _ = update();
+    glib::timeout_add_seconds_local(2, update);
 
     window.set_child(Some(&dock));
     window.present();

@@ -103,6 +103,7 @@ fn build_ui(app: &Application) {
 
     let ws_box = GtkBox::new(Orientation::Horizontal, 2);
     ws_box.add_css_class("ws-box");
+    ws_box.set_visible(false);
     left.append(&ws_box);
 
     let clock_label = Label::new(Some("--:--"));

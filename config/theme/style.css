@@ -140,3 +140,38 @@ button.danger-btn {
 progressbar.ram-bar trough { min-width: 44px; min-height: 6px; border-radius: 999px; background-color: rgba(255,255,255,0.14); border: none; } progressbar.ram-bar progress { min-height: 6px; border-radius: 999px; background-color: #3b82f6; } progressbar.ram-bar.ram-warn progress { background-color: #f59e0b; } progressbar.ram-bar.ram-crit progress { background-color: #ef4444; }
 
 window.dock-window { background: transparent; } .dock-pill { background-color: rgba(18,21,26,0.92); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 6px 10px; } button.dock-btn { background: transparent; border: none; border-radius: 10px; padding: 8px 10px; min-width: 40px; min-height: 40px; color: #f3f4f6; } button.dock-btn:hover { background: rgba(59,130,246,0.25); color: #ffffff; } button.dock-btn:active { background: rgba(59,130,246,0.42); }
+
+.card { background-color: #1b1f24; border-radius: 12px; padding: 10px; }
+
+.dock-dot { font-size: 7px; color: #4cc2ff; }
+.dock-btn image { transition: transform 120ms; }
+.dock-btn:hover image { transform: scale(1.15); }
+/* brand-colors */
+.card { background-color: alpha(#2c5770, 0.35); }
+button.launcher-item { background-image: none; background-color: #2c5770; }
+button.ws-active, button.dock-btn:hover { background-image: none; background-color: #f05d21; color: white; }
+button.launcher-item.ws-active { background-color: #0f723a; }
+scale trough { background-color: #666666; }
+scale trough highlight { background-color: #f05d21; }
+scale slider { background-color: #c7c8ca; }
+switch:checked { background-image: none; background-color: #f05d21; }
+.dock-dot { color: #f05d21; }
+.dock-pill { border: 1px solid #666666; }
+/* polish */
+progressbar trough, progressbar progress { min-height: 6px; border-radius: 3px; }
+progressbar progress { background-image: none; background-color: #f05d21; }
+scale trough, scale trough highlight { min-height: 6px; border-radius: 3px; border: none; }
+button:focus-visible, entry:focus-within { outline-color: #f05d21; }
+button.ws-active:hover { background-color: #f05d21; }
+button.launcher-item, button.power-btn { border-radius: 10px; }
+button.launcher-item:hover { background-color: #37688a; }
+.card { padding: 12px; border: 1px solid alpha(#c7c8ca, 0.12); }
+
+window.dim { background-color: alpha(black, 0.55); }
+window.dim .panel-root { background-color: #121417; border-radius: 16px; padding: 14px; }
+
+window.dim .panel-root { padding: 24px; border-radius: 22px; }
+window.dim .card { padding: 18px; border-radius: 16px; }
+window.dim label { font-size: 15px; }
+window.dim .power-btn { min-height: 48px; }
+window.dim scale slider { min-width: 22px; min-height: 22px; }

@@ -1,0 +1,148 @@
+/* MiniOS GTK4 stylesheet — ~/.config/myos/style.css */
+window.bar-window {
+    background-color: rgba(16, 18, 22, 0.94);
+    color: #f3f4f6;
+    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bar-root {
+    padding: 2px 8px;
+}
+
+.bar-clock {
+    font-weight: 600;
+    font-size: 12px;
+    color: #f9fafb;
+}
+
+.bar-bat-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: #e5e7eb;
+}
+
+button.bar-icon-btn {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 3px 7px;
+    min-height: 22px;
+    min-width: 22px;
+    color: #e5e7eb;
+}
+
+button.bar-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+button.bar-pill,
+button.ws-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 2px 10px;
+    min-height: 22px;
+    color: #e5e7eb;
+}
+
+button.bar-pill:hover,
+button.ws-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+button.ws-active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+button.ws-urgent {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+window.panel-window {
+    background-color: rgba(20, 23, 28, 0.96);
+    color: #f3f4f6;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-size: 13px;
+}
+
+.panel-root {
+    padding: 14px;
+}
+
+.section-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: #f9fafb;
+}
+
+entry.launcher-entry {
+    background: rgba(255, 255, 255, 0.07);
+    color: #f9fafb;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+
+button.launcher-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #f3f4f6;
+}
+
+button.launcher-item:hover {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(59, 130, 246, 0.5);
+}
+
+.launcher-item-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.launcher-item-sub {
+    color: #9ca3af;
+    font-size: 12px;
+}
+
+button.power-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #f3f4f6;
+    font-weight: 600;
+}
+
+button.power-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+button.danger-btn {
+    background: rgba(220, 38, 38, 0.28);
+    border-color: rgba(239, 68, 68, 0.5);
+}
+
+.status-msg {
+    color: #93c5fd;
+    font-size: 12px;
+}
+
+progressbar.ram-bar trough { min-width: 44px; min-height: 6px; border-radius: 999px; background-color: rgba(255,255,255,0.14); border: none; } progressbar.ram-bar progress { min-height: 6px; border-radius: 999px; background-color: #3b82f6; } progressbar.ram-bar.ram-warn progress { background-color: #f59e0b; } progressbar.ram-bar.ram-crit progress { background-color: #ef4444; }
+
+window.dock-window { background: transparent; } .dock-pill { background-color: rgba(18,21,26,0.92); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 6px 10px; } button.dock-btn { background: transparent; border: none; border-radius: 10px; padding: 8px 10px; min-width: 40px; min-height: 40px; color: #f3f4f6; } button.dock-btn:hover { background: rgba(59,130,246,0.25); color: #ffffff; } button.dock-btn:active { background: rgba(59,130,246,0.42); }
+
+.card { background-color: #1b1f24; border-radius: 12px; padding: 10px; }
+
+.dock-dot { font-size: 7px; color: #4cc2ff; }
+.dock-btn image { transition: transform 120ms; }
+.dock-btn:hover image { transform: scale(1.15); }
