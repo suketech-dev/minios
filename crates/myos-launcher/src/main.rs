@@ -183,8 +183,25 @@ fn build_ui(app: &Application) {
         win.set_default_size(1, 1);
         glib::ControlFlow::Continue
     };
+    let update = std::rc::Rc::new(update);
     let _ = update();
-    glib::timeout_add_local(std::time::Duration::from_millis(500), update);
+    let u = update.clone();
+    glib::timeout_add_seconds_local(5, move || u());
+    let sub_cell: std::rc::Rc<std::cell::RefCell<Option<gtk4::gio::Subprocess>>> = Default::default();
+    let sub_kill = sub_cell.clone();
+    window.connect_destroy(move |_| { if let Some(x) = sub_kill.borrow_mut().take() { x.force_exit(); } });
+    glib::spawn_future_local(async move {
+        use gtk4::gio;
+        let args = ["swaymsg", "-r", "-m", "-t", "subscribe", r#"["window","workspace"]"#]
+            .map(std::ffi::OsStr::new);
+        let Ok(sub) = gio::Subprocess::newv(&args, gio::SubprocessFlags::STDOUT_PIPE) else { return };
+        *sub_cell.borrow_mut() = Some(sub.clone());
+        let Some(out) = sub.stdout_pipe() else { return };
+        let input = gio::DataInputStream::new(&out);
+        while let Ok(Some(_)) = input.read_line_utf8_future(glib::Priority::DEFAULT).await {
+            let _ = update();
+        }
+    });
 
     window.set_child(Some(&dock));
     window.present();

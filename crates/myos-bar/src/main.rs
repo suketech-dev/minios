@@ -46,7 +46,7 @@ fn load_css() {
 }
 
 fn spawn_cairo(program: &str) {
-    let _ = Command::new(program).env("GSK_RENDERER", "cairo").spawn();
+    if let Ok(mut c) = Command::new(program).env("GSK_RENDERER", "cairo").spawn() { std::thread::spawn(move || { let _ = c.wait(); }); }
 }
 
 fn toggle_control_center() {
@@ -126,7 +126,7 @@ fn build_ui(app: &Application) {
     ram_btn.set_tooltip_text(Some("RAM Usage (Click to open top)"));
     ram_btn.add_css_class("bar-icon-btn");
     ram_btn.connect_clicked(|_| {
-        let _ = Command::new("foot").args(["-e", "top"]).spawn();
+        if let Ok(mut c) = Command::new("foot").args(["-e", "top"]).spawn() { std::thread::spawn(move || { let _ = c.wait(); }); }
     });
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
