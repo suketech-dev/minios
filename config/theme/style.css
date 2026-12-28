@@ -177,3 +177,7 @@ window.dim .power-btn { min-height: 48px; }
 window.dim scale slider { min-width: 22px; min-height: 22px; }
 
 button.dock-btn.active { background-image: none; background-color: #f05d21; color: white; border-radius: 22px; padding-left: 14px; padding-right: 14px; }
+
+/* tabular numerals for stable bar widths */
+.bar-clock, .bar-bat-text { font-feature-settings: "tnum"; }
+.bar-bat-text { min-width: 28px; }
