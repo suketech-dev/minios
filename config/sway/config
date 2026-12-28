@@ -30,7 +30,7 @@ input type:touchpad {
 
 ### Core Keybindings
 bindsym $mod+Return exec $term
-bindsym $mod+d exec sh -c 'pkill -x myos-launcher || GSK_RENDERER=cairo myos-launcher'
+bindsym $mod+space exec sh -c 'pkill -x myos-launcher || GSK_RENDERER=cairo myos-launcher'
 bindsym $mod+c exec $control
 bindsym $mod+q kill
 bindsym $mod+Shift+r reload
@@ -118,3 +118,6 @@ client.focused #3a3a3a #1e1e1e #d4d4d4 #f05d21 #f05d21
 client.focused_inactive #2a2a2a #181818 #999999 #2a2a2a #2a2a2a
 client.unfocused #2a2a2a #181818 #777777 #2a2a2a #2a2a2a
 client.urgent #ef4444 #1e1e1e #f3f4f6 #ef4444 #ef4444
+bindsym $mod+d splith; exec foot
+bindsym $mod+Shift+d splitv; exec foot
+bindsym $mod+Shift+p exec ~/.local/bin/myos-palette
