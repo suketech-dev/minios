@@ -4,40 +4,42 @@ use std::process::Command;
 use gtk4::gdk;
 use gtk4::glib;
 use gtk4::prelude::*;
-use gtk4::{
-    Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Entry, EventControllerKey,
-    Label, Orientation,
-};
-use gtk4_layer_shell::{KeyboardMode, Layer, LayerShell};
+use gtk4::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Image, Orientation};
+use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
-struct AppItem {
+struct DockItem {
     name: &'static str,
-    subtitle: &'static str,
+    icon: &'static str,
     bin: &'static str,
+    toggle: bool,
 }
 
-const APPS: &[AppItem] = &[
-    AppItem {
-        name: "Terminal",
-        subtitle: "foot — Fast Wayland terminal",
+const DOCK_ITEMS: &[DockItem] = &[
+    DockItem {
+        name: "Terminal (foot)",
+        icon: "utilities-terminal-symbolic",
         bin: "foot",
+        toggle: false,
     },
-    AppItem {
+    DockItem {
         name: "Firefox",
-        subtitle: "firefox-esr — Web browser",
+        icon: "web-browser-symbolic",
         bin: "firefox-esr",
+        toggle: false,
     },
-    AppItem {
-        name: "Files",
-        subtitle: "pcmanfm — File manager",
+    DockItem {
+        name: "Files (PCManFM)",
+        icon: "system-file-manager-symbolic",
         bin: "pcmanfm",
+        toggle: false,
     },
-    AppItem {
+    DockItem {
         name: "Control Center",
-        subtitle: "myos-control — Wi-Fi, Audio, Brightness, Power",
+        icon: "emblem-system-symbolic",
         bin: "myos-control",
+        toggle: true,
     },
 ];
 
@@ -71,115 +73,61 @@ fn load_css() {
     }
 }
 
-fn launch_and_close(bin: &str, window: &ApplicationWindow) {
-    let mut cmd = Command::new(bin);
-    if bin.starts_with("myos-") { cmd.env("GSK_RENDERER", "cairo"); }
-    let _ = cmd.spawn();
-    window.close();
-}
-
-fn populate_list(list_box: &GtkBox, query: &str, window: &ApplicationWindow) {
-    while let Some(child) = list_box.first_child() {
-        list_box.remove(&child);
-    }
-
-    let q = query.trim().to_lowercase();
-    for item in APPS {
-        let matches = q.is_empty()
-            || item.name.to_lowercase().contains(&q)
-            || item.bin.to_lowercase().contains(&q)
-            || item.subtitle.to_lowercase().contains(&q);
-        if !matches {
-            continue;
+fn launch_item(bin: &str, toggle: bool) {
+    if toggle {
+        let closed = Command::new("pkill")
+            .args(["-x", bin])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if closed {
+            return;
         }
-
-        let row = GtkBox::new(Orientation::Vertical, 2);
-        let title = Label::new(Some(item.name));
-        title.set_xalign(0.0);
-        title.add_css_class("launcher-item-title");
-
-        let sub = Label::new(Some(item.subtitle));
-        sub.set_xalign(0.0);
-        sub.add_css_class("launcher-item-sub");
-
-        row.append(&title);
-        row.append(&sub);
-
-        let btn = Button::new();
-        btn.set_child(Some(&row));
-        btn.add_css_class("launcher-item");
-
-        let bin = item.bin;
-        let win = window.clone();
-        btn.connect_clicked(move |_| launch_and_close(bin, &win));
-        list_box.append(&btn);
     }
-}
-
-fn first_match_bin(query: &str) -> Option<&'static str> {
-    let q = query.trim().to_lowercase();
-    APPS.iter()
-        .find(|item| {
-            q.is_empty()
-                || item.name.to_lowercase().contains(&q)
-                || item.bin.to_lowercase().contains(&q)
-                || item.subtitle.to_lowercase().contains(&q)
-        })
-        .map(|item| item.bin)
+    let mut cmd = Command::new(bin);
+    if bin.starts_with("myos-") {
+        cmd.env("GSK_RENDERER", "cairo");
+    }
+    let _ = cmd.spawn();
 }
 
 fn build_ui(app: &Application) {
+    if !app.windows().is_empty() {
+        for win in app.windows() { win.close(); }
+        return;
+    }
     load_css();
 
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("MiniOS Launcher")
-        .default_width(380)
+        .title("MiniOS Dock")
         .build();
-    window.add_css_class("panel-window");
+    window.add_css_class("dock-window");
 
     window.init_layer_shell();
-    window.set_layer(Layer::Overlay);
-    window.set_keyboard_mode(KeyboardMode::Exclusive);
+    window.set_layer(Layer::Top);
+    window.set_anchor(Edge::Bottom, true);
+    window.set_margin(Edge::Bottom, 8);
+    window.set_exclusive_zone(62);
+    window.set_keyboard_mode(KeyboardMode::None);
 
-    let key_ctrl = EventControllerKey::new();
-    let win_esc = window.clone();
-    key_ctrl.connect_key_pressed(move |_, key, _, _| {
-        if key == gdk::Key::Escape {
-            win_esc.close();
-            return glib::Propagation::Stop;
-        }
-        glib::Propagation::Proceed
-    });
-    window.add_controller(key_ctrl);
+    let dock = GtkBox::new(Orientation::Horizontal, 6);
+    dock.add_css_class("dock-pill");
 
-    let root = GtkBox::new(Orientation::Vertical, 10);
-    root.add_css_class("panel-root");
+    for item in DOCK_ITEMS {
+        let img = Image::from_icon_name(item.icon);
+        img.set_pixel_size(24);
+        let btn = Button::new();
+        btn.set_child(Some(&img));
+        btn.set_tooltip_text(Some(item.name));
+        btn.add_css_class("dock-btn");
 
-    let entry = Entry::builder()
-        .placeholder_text("Search apps (Enter to launch, Esc to close)...")
-        .build();
-    entry.add_css_class("launcher-entry");
+        let bin = item.bin;
+        let toggle = item.toggle;
+        btn.connect_clicked(move |_| launch_item(bin, toggle));
+        dock.append(&btn);
+    }
 
-    let list_box = GtkBox::new(Orientation::Vertical, 6);
-    populate_list(&list_box, "", &window);
-
-    let list_clone = list_box.clone();
-    let win_change = window.clone();
-    entry.connect_changed(move |e| {
-        populate_list(&list_clone, e.text().as_str(), &win_change);
-    });
-
-    let win_enter = window.clone();
-    entry.connect_activate(move |e| {
-        if let Some(bin) = first_match_bin(e.text().as_str()) {
-            launch_and_close(bin, &win_enter);
-        }
-    });
-
-    root.append(&entry);
-    root.append(&list_box);
-    window.set_child(Some(&root));
+    window.set_child(Some(&dock));
     window.present();
-    entry.grab_focus();
 }

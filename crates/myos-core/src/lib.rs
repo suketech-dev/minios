@@ -3,6 +3,7 @@ pub mod battery;
 pub mod brightness;
 pub mod command;
 pub mod error;
+pub mod memory;
 pub mod power;
 pub mod sway;
 pub mod validate;
