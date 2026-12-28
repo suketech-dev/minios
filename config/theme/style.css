@@ -175,3 +175,5 @@ window.dim .card { padding: 18px; border-radius: 16px; }
 window.dim label { font-size: 15px; }
 window.dim .power-btn { min-height: 48px; }
 window.dim scale slider { min-width: 22px; min-height: 22px; }
+
+button.dock-btn.active { background-image: none; background-color: #f05d21; color: white; border-radius: 22px; padding-left: 14px; padding-right: 14px; }

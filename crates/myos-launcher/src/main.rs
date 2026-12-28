@@ -84,6 +84,17 @@ fn running_comms() -> Vec<String> {
         .collect()
 }
 
+fn focused_app() -> String {
+    let json: String = Command::new("swaymsg").args(["-r", "-t", "get_tree"]).output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).split_whitespace().collect())
+        .unwrap_or_default();
+    json.split_once("\"focused\":true")
+        .and_then(|(_, t)| t.split_once("\"app_id\":\""))
+        .filter(|(mid, _)| !mid.contains("\"type\":"))
+        .and_then(|(_, t)| t.split('"').next())
+        .unwrap_or("").to_lowercase()
+}
+
 fn launch_item(bin: &str, toggle: bool) {
     if toggle {
         let closed = Command::new("pkill")
@@ -137,11 +148,17 @@ fn build_ui(app: &Application) {
         img.set_pixel_size(24);
         let btn = Button::new();
         let cell = GtkBox::new(Orientation::Vertical, 0);
-        cell.append(&img);
+        let row = GtkBox::new(Orientation::Horizontal, 6);
+        row.set_halign(gtk4::Align::Center);
+        row.append(&img);
+        let text = gtk4::Label::new(item.name.split(" (").next());
+        text.set_visible(false);
+        row.append(&text);
+        cell.append(&row);
         let dot = gtk4::Label::new(Some("●"));
         dot.add_css_class("dock-dot");
         cell.append(&dot);
-        dots.push((item.bin, dot));
+        dots.push((item.bin, dot, text, btn.clone()));
         btn.set_child(Some(&cell));
         btn.set_tooltip_text(Some(item.name));
         btn.add_css_class("dock-btn");
@@ -152,15 +169,22 @@ fn build_ui(app: &Application) {
         dock.append(&btn);
     }
 
+    let win = window.clone();
     let update = move || {
+        let focus = focused_app();
         let up = running_comms();
-        for (bin, dot) in &dots {
-            dot.set_opacity(if up.iter().any(|c| c.as_str() == *bin) { 1.0 } else { 0.0 });
+        for (bin, dot, text, btn) in &dots {
+            let active = focus.contains(bin.trim_end_matches("-esr"));
+            text.set_visible(active);
+            if active { btn.add_css_class("active") } else { btn.remove_css_class("active") }
+            let running = up.iter().any(|c| c.as_str() == *bin);
+            dot.set_opacity(if running && !active { 1.0 } else { 0.0 });
         }
+        win.set_default_size(1, 1);
         glib::ControlFlow::Continue
     };
     let _ = update();
-    glib::timeout_add_seconds_local(2, update);
+    glib::timeout_add_local(std::time::Duration::from_millis(500), update);
 
     window.set_child(Some(&dock));
     window.present();

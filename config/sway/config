@@ -16,10 +16,6 @@ smart_gaps on
 smart_borders on
 
 # Minimal flat borders (border, background, text, indicator, child_border)
-client.focused          #3b82f6 #1e242b #f3f4f6 #3b82f6 #3b82f6
-client.focused_inactive #2a313a #161a20 #9ca3af #2a313a #2a313a
-client.unfocused        #1e242b #121417 #6b7280 #1e242b #1e242b
-client.urgent           #ef4444 #1e242b #f3f4f6 #ef4444 #ef4444
 
 ### MacBook Air 2015 Trackpad
 input type:touchpad {
@@ -109,4 +105,16 @@ for_window [app_id="firefox-esr"] focus
 for_window [app_id="foot"] focus
 for_window [app_id="pcmanfm"] focus
 for_window [class="Pcmanfm"] focus
-client.focused #f05d21 #2c5770 #ffffff #f05d21 #f05d21
+for_window [app_id="(?i)foot"] title_format "Terminal · %title"
+for_window [app_id="(?i)firefox"] title_format Firefox
+for_window [app_id="(?i)pcmanfm"] title_format Files
+title_align center
+default_border normal 1
+titlebar_padding 12 5
+bindsym Mod4+t exec foot
+unbindsym Mod4+v
+font pango:Google Sans Flex, Noto Sans Thai 11
+client.focused #3a3a3a #1e1e1e #d4d4d4 #f05d21 #f05d21
+client.focused_inactive #2a2a2a #181818 #999999 #2a2a2a #2a2a2a
+client.unfocused #2a2a2a #181818 #777777 #2a2a2a #2a2a2a
+client.urgent #ef4444 #1e1e1e #f3f4f6 #ef4444 #ef4444
