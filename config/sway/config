@@ -1,0 +1,98 @@
+# MiniOS Sway Config — MacBook Air 2015 (4 GB RAM, Wayland)
+# Install to: ~/.config/sway/config
+
+set $mod Mod4
+set $term foot
+set $launcher env GSK_RENDERER=cairo myos-launcher
+set $control env GSK_RENDERER=cairo myos-control
+
+### Display & Appearance
+output * bg #121417 solid_color
+default_border pixel 1
+default_floating_border pixel 1
+gaps inner 6
+gaps outer 2
+smart_gaps on
+smart_borders on
+
+# Minimal flat borders (border, background, text, indicator, child_border)
+client.focused          #3b82f6 #1e242b #f3f4f6 #3b82f6 #3b82f6
+client.focused_inactive #2a313a #161a20 #9ca3af #2a313a #2a313a
+client.unfocused        #1e242b #121417 #6b7280 #1e242b #1e242b
+client.urgent           #ef4444 #1e242b #f3f4f6 #ef4444 #ef4444
+
+### MacBook Air 2015 Trackpad
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    dwt enabled
+    click_method clickfinger
+    middle_emulation enabled
+    accel_profile adaptive
+    pointer_accel 0.25
+}
+
+### Core Keybindings
+bindsym $mod+Return exec $term
+bindsym $mod+d exec $launcher
+bindsym $mod+c exec $control
+bindsym $mod+q kill
+bindsym $mod+Shift+r reload
+bindsym $mod+Shift+e exit
+
+# Focus & movement
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+
+# Layout
+bindsym $mod+b splith
+bindsym $mod+v splitv
+bindsym $mod+f fullscreen toggle
+bindsym $mod+Shift+space floating toggle
+floating_modifier $mod normal
+
+# Workspaces 1..6 (lightweight cap for 4 GB RAM)
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+
+bindsym $mod+Shift+1 move container to workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5
+bindsym $mod+Shift+6 move container to workspace number 6
+
+### Hardware Media & Backlight Keys (MacBook Air 2015)
+bindsym --locked XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym --locked XF86AudioLowerVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-
+bindsym --locked XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+
+bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
+bindsym --locked XF86MonBrightnessDown exec brightnessctl --min-value=1 set 5%-
+
+bindsym --locked XF86KbdBrightnessUp exec brightnessctl -d smc::kbd_backlight set 10%+
+bindsym --locked XF86KbdBrightnessDown exec brightnessctl -d smc::kbd_backlight set 10%-
+
+### Shell Autostart (cairo avoids ~100 MB Intel Mesa GL overhead on flat UI)
+exec_always sh -c 'pkill -x myos-bar 2>/dev/null; GSK_RENDERER=cairo exec myos-bar'
+
+### Keyboard EN/TH (Caps Lock to toggle, like macOS)
+input type:keyboard {
+    xkb_layout "us,th"
+    xkb_options "grp:caps_toggle"
+}

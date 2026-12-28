@@ -1,0 +1,3 @@
+[build]
+# Constrain parallel rustc jobs to stay within 4 GB RAM on MacBook Air 2015
+jobs = 2
