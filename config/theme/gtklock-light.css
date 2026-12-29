@@ -55,7 +55,7 @@ box, grid, revealer,
     color: @c-dark;
     caret-color: @c-blue-hi;
     font-size: 14px;
-    box-shadow: 0 10px 28px rgba(51, 51, 51, 0.16);
+    box-shadow: none;
 }
 
 #input-field:focus {
@@ -73,7 +73,7 @@ box, grid, revealer,
     color: @c-light;
     font-size: 13.5px;
     font-weight: 600;
-    box-shadow: 0 6px 18px rgba(51, 51, 51, 0.18);
+    box-shadow: none;
 }
 
 #unlock-button:hover {
@@ -90,4 +90,9 @@ box, grid, revealer,
     color: @c-orange;
     font-size: 12.5px;
     font-weight: 600;
+}
+
+#input-field:focus, #unlock-button:focus {
+    outline: none;
+    box-shadow: none;
 }
