@@ -1571,3 +1571,20 @@ button.bento-tile.is-active-green {
 .home-ws-arrow {
     color: alpha(@c-light, 0.45);
 }
+
+/* === Win11 Taskbar 42px Slim === */
+.dock-pill {
+    min-height: 42px;
+    padding: 0;
+}
+.dock-btn {
+    min-height: 34px;
+    min-width: 38px;
+    padding: 3px 8px;
+    margin: 3px 1px;
+    border-radius: 7px;
+}
+.win-show-desktop {
+    min-width: 10px;
+    min-height: 42px;
+}
