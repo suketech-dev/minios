@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+pgrep -x gtklock >/dev/null 2>&1 && exit 0
+
+THEME="dark"
+if [[ -f "$HOME/.config/myos/theme" ]]; then
+    THEME="$(tr -d '[:space:]' < "$HOME/.config/myos/theme")"
+fi
+
+CSS="$HOME/.config/myos/gtklock-dark.css"
+WALL="$HOME/myos/config/theme/wallpaper.png"
+if [[ "$THEME" == "light" ]]; then
+    CSS="$HOME/.config/myos/gtklock-light.css"
+    WALL="$HOME/myos/config/theme/wallpaper-light.png"
+fi
+
+EXTRA_ARGS=()
+for arg in "$@"; do
+    case "$arg" in
+        --daemonize|-d|-f) EXTRA_ARGS+=("-d") ;;
+    esac
+done
+
+exec gtklock \
+    "${EXTRA_ARGS[@]}" \
+    -b "$WALL" \
+    -s "$CSS" \
+    -t "%H:%M" \
+    -D "%A, %d %B" \
+    -f

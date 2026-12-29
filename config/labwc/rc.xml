@@ -82,6 +82,9 @@
     <keybind key="XF86KbdBrightnessDown">
       <action name="Execute" command="brightnessctl -d smc::kbd_backlight set 10%-"/>
     </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="minios-lock"/>
+    </keybind>
   </keyboard>
 
   <windowRules>

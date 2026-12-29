@@ -156,6 +156,7 @@ fn build_system_menu_button() -> MenuButton {
     let sep2 = Separator::new(Orientation::Horizontal);
     sep2.add_css_class("bar-power-sep");
 
+    let lock_btn = power_menu_item("system-lock-screen-symbolic", "Lock Screen", None);
     let sleep_btn = power_menu_item("sleep-symbolic", "Sleep", None);
     let reboot_btn = power_menu_item("view-refresh-symbolic", "Reboot…", None);
     let shutdown_btn = power_menu_item("system-shutdown-symbolic", "Shut Down…", Some("danger"));
@@ -174,9 +175,15 @@ fn build_system_menu_button() -> MenuButton {
             spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
         }
     });
+    let pl = popover.clone();
+    lock_btn.connect_clicked(move |_| {
+        pl.popdown();
+        spawn_reaped("minios-lock", &[], false);
+    });
     let p1 = popover.clone();
     sleep_btn.connect_clicked(move |_| {
         p1.popdown();
+        let _ = std::process::Command::new("minios-lock").arg("--daemonize").status();
         let _ = power::execute(&SystemRunner, PowerAction::Suspend);
     });
     let p2 = popover.clone();
@@ -195,6 +202,7 @@ fn build_system_menu_button() -> MenuButton {
     menu.append(&ctrl_btn);
     menu.append(&home_btn);
     menu.append(&sep2);
+    menu.append(&lock_btn);
     menu.append(&sleep_btn);
     menu.append(&reboot_btn);
     menu.append(&shutdown_btn);
