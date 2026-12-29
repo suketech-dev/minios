@@ -1612,3 +1612,10 @@ window, .bar-window, .dock-window {
 .home-ws-btn {
     background-color: rgba(250, 250, 250, 0.05);
 }
+
+window.picker-window {
+    background-color: #222226;
+    color: #fafafa;
+    border-radius: 14px;
+    border: 1px solid rgba(250, 250, 250, 0.16);
+}

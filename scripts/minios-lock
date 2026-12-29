@@ -14,6 +14,7 @@ if [[ "$THEME" == "light" ]]; then
     CSS="$HOME/.config/myos/gtklock-light.css"
     WALL="$HOME/myos/config/theme/wallpaper-light.png"
 fi
+[[ -f "$HOME/.config/myos/wallpaper-custom-$THEME" ]] && WALL="$HOME/.config/myos/wallpaper-custom-$THEME"
 
 EXTRA_ARGS=()
 for arg in "$@"; do

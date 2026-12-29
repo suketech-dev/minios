@@ -25,6 +25,7 @@ TMP_CSS="$CONF_DIR/.style.css.tmp.$$"
 if [[ "$MODE" == "light" ]]; then
   cat "$REPO_THEME/style.css" "$REPO_THEME/light.css" > "$TMP_CSS"
   WALL="$REPO_THEME/wallpaper-light.png"
+  [[ -f "$CONF_DIR/wallpaper-custom-light" ]] && WALL="$CONF_DIR/wallpaper-custom-light"
   C_FOCUSED="#d0d0d0 #fafafa #333333 #6e5494 #d0d0d0"
   C_INACTIVE="#d0d0d0 #f5f5f5 #6b6b6b #d0d0d0 #d0d0d0"
   C_UNFOCUSED="#d0d0d0 #ebebeb #6b6b6b #d0d0d0 #d0d0d0"
@@ -35,6 +36,7 @@ if [[ "$MODE" == "light" ]]; then
 else
   cp "$REPO_THEME/style.css" "$TMP_CSS"
   WALL="$REPO_THEME/wallpaper.png"
+  [[ -f "$CONF_DIR/wallpaper-custom-dark" ]] && WALL="$CONF_DIR/wallpaper-custom-dark"
   C_FOCUSED="#6e5494 #444444 #fafafa #6e5494 #6e5494"
   C_INACTIVE="#333333 #333333 #d0d0d0 #333333 #333333"
   C_UNFOCUSED="#333333 #2a2a2a #9a9a9a #333333 #333333"
@@ -58,6 +60,7 @@ cat > "$HOME/.config/gtk-4.0/settings.ini" << INI
 [Settings]
 gtk-application-prefer-dark-theme=$GTK_PREFER_DARK
 gtk-theme-name=$GTK_THEME_NAME
+gtk-font-name=Google Sans Flex 10
 INI
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
