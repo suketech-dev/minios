@@ -136,3 +136,5 @@ for_window [app_id="minios-monitor"] title_format "Monitor"
 for_window [app_id="(?i)firefox"] title_format "%title"
 for_window [app_id="(?i)pcmanfm"] title_format "%title"
 for_window [class="(?i)pcmanfm"] title_format "%title"
+
+exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway

@@ -21,31 +21,37 @@ fi
 
 echo "$MODE" > "$CONF_DIR/theme"
 
+TMP_CSS="$CONF_DIR/.style.css.tmp.$$"
 if [[ "$MODE" == "light" ]]; then
-  cat "$REPO_THEME/style.css" "$REPO_THEME/light.css" > "$CONF_DIR/style.css"
+  cat "$REPO_THEME/style.css" "$REPO_THEME/light.css" > "$TMP_CSS"
   WALL="$REPO_THEME/wallpaper-light.png"
-  cat > "$CONF_DIR/sway-theme.conf" << 'SWAY_LIGHT'
-client.focused          #d0d0d0 #fafafa #333333 #6e5494 #d0d0d0
-client.focused_inactive #d0d0d0 #f5f5f5 #6b6b6b #d0d0d0 #d0d0d0
-client.unfocused        #d0d0d0 #ebebeb #6b6b6b #d0d0d0 #d0d0d0
-client.urgent           #bd2c00 #bd2c00 #fafafa #c9510c #bd2c00
-SWAY_LIGHT
+  C_FOCUSED="#d0d0d0 #fafafa #333333 #6e5494 #d0d0d0"
+  C_INACTIVE="#d0d0d0 #f5f5f5 #6b6b6b #d0d0d0 #d0d0d0"
+  C_UNFOCUSED="#d0d0d0 #ebebeb #6b6b6b #d0d0d0 #d0d0d0"
+  C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
   GTK_PREFER_DARK=0
   COLOR_SCHEME="prefer-light"
 else
-  cp "$REPO_THEME/style.css" "$CONF_DIR/style.css"
+  cp "$REPO_THEME/style.css" "$TMP_CSS"
   WALL="$REPO_THEME/wallpaper.png"
-  cat > "$CONF_DIR/sway-theme.conf" << 'SWAY_DARK'
-client.focused          #6e5494 #444444 #fafafa #6e5494 #6e5494
-client.focused_inactive #333333 #333333 #d0d0d0 #333333 #333333
-client.unfocused        #333333 #2a2a2a #9a9a9a #333333 #333333
-client.urgent           #bd2c00 #bd2c00 #fafafa #c9510c #bd2c00
-SWAY_DARK
+  C_FOCUSED="#6e5494 #444444 #fafafa #6e5494 #6e5494"
+  C_INACTIVE="#333333 #333333 #d0d0d0 #333333 #333333"
+  C_UNFOCUSED="#333333 #2a2a2a #9a9a9a #333333 #333333"
+  C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
   GTK_PREFER_DARK=1
   COLOR_SCHEME="prefer-dark"
 fi
 
-# GTK3 / GTK4 built-in Adwaita dark/light preference
+# Atomic swap triggers live CSS reload in myos-bar, myos-launcher, myos-home, myos-control (0 flicker)
+mv -f "$TMP_CSS" "$CONF_DIR/style.css"
+
+cat > "$CONF_DIR/sway-theme.conf" << SWAY_CONF
+client.focused          $C_FOCUSED
+client.focused_inactive $C_INACTIVE
+client.unfocused        $C_UNFOCUSED
+client.urgent           $C_URGENT
+SWAY_CONF
+
 for f in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do
   cat > "$f" << INI
 [Settings]
@@ -65,13 +71,13 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 if [[ -n "${SWAYSOCK:-}" ]]; then
-  swaymsg reload >/dev/null 2>&1 || true
+  swaymsg "client.focused $C_FOCUSED; client.focused_inactive $C_INACTIVE; client.unfocused $C_UNFOCUSED; client.urgent $C_URGENT" >/dev/null 2>&1 || true
   [[ -f "$WALL" ]] && swaymsg "output * bg $WALL fill" >/dev/null 2>&1 || true
 fi
 
 if [[ "$REOPEN_CONTROL" -eq 1 ]]; then
   pkill -x myos-control 2>/dev/null || true
-  sleep 0.25
+  while pgrep -x myos-control >/dev/null; do sleep 0.05; done
   GSK_RENDERER=cairo nohup myos-control >/dev/null 2>&1 &
 fi
 echo "THEME_APPLIED=$MODE"

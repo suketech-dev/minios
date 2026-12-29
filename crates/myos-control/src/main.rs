@@ -118,8 +118,27 @@ fn load_css() {
         .map(PathBuf::from)
         .map(|h| h.join(".config/myos/style.css"));
 
-    if let Some(path) = user_css.filter(|p| p.exists()) {
-        provider.load_from_path(&path);
+    if let Some(ref path) = user_css {
+        if path.exists() {
+            provider.load_from_path(path);
+        } else {
+            #[allow(deprecated)]
+            provider.load_from_data(FALLBACK_CSS);
+        }
+        // minios_css_watch: live hot-reload when minios-theme atomically swaps style.css
+        let watch_path = path.clone();
+        let watch_provider = provider.clone();
+        let last_mtime = std::cell::Cell::new(
+            std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
+        );
+        gtk4::glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
+            let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
+            if cur.is_some() && cur != last_mtime.get() {
+                last_mtime.set(cur);
+                watch_provider.load_from_path(&watch_path);
+            }
+            gtk4::glib::ControlFlow::Continue
+        });
     } else {
         #[allow(deprecated)]
         provider.load_from_data(FALLBACK_CSS);
