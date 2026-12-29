@@ -16,26 +16,52 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
+#[derive(Clone, Copy)]
+enum DockAction {
+    Workspace(u8),
+    App {
+        bin: &'static str,
+        args: &'static [&'static str],
+        app_id: &'static str,
+        toggle: bool,
+    },
+}
+
 struct DockItem {
     label: &'static str,
     tooltip: &'static str,
     icon_file: &'static str,
     icon: &'static str,
-    bin: &'static str,
     match_key: &'static str,
-    toggle: bool,
+    proc_name: Option<&'static str>,
+    action: DockAction,
     separator_before: bool,
 }
 
 const DOCK_ITEMS: &[DockItem] = &[
     DockItem {
+        label: "Home",
+        tooltip: "MiniOS Home (⌘0)",
+        icon_file: "home.svg",
+        icon: "go-home-symbolic",
+        match_key: "",
+        proc_name: None,
+        action: DockAction::Workspace(0),
+        separator_before: false,
+    },
+    DockItem {
         label: "Terminal",
         tooltip: "Terminal (⌘1)",
         icon_file: "terminal.svg",
         icon: "utilities-terminal-symbolic",
-        bin: "foot",
         match_key: "foot",
-        toggle: false,
+        proc_name: Some("foot"),
+        action: DockAction::App {
+            bin: "foot",
+            args: &[],
+            app_id: "foot",
+            toggle: false,
+        },
         separator_before: false,
     },
     DockItem {
@@ -43,9 +69,14 @@ const DOCK_ITEMS: &[DockItem] = &[
         tooltip: "Firefox (⌘2)",
         icon_file: "browser.svg",
         icon: "web-browser-symbolic",
-        bin: "firefox-esr",
         match_key: "firefox",
-        toggle: false,
+        proc_name: Some("firefox-esr"),
+        action: DockAction::App {
+            bin: "firefox-esr",
+            args: &[],
+            app_id: "firefox-esr",
+            toggle: false,
+        },
         separator_before: false,
     },
     DockItem {
@@ -53,19 +84,44 @@ const DOCK_ITEMS: &[DockItem] = &[
         tooltip: "Files (⌘3)",
         icon_file: "files.svg",
         icon: "system-file-manager-symbolic",
-        bin: "pcmanfm",
         match_key: "pcmanfm",
-        toggle: false,
+        proc_name: Some("pcmanfm"),
+        action: DockAction::App {
+            bin: "pcmanfm",
+            args: &[],
+            app_id: "pcmanfm",
+            toggle: false,
+        },
         separator_before: false,
     },
     DockItem {
-        label: "MiniOS",
-        tooltip: "MiniOS Control Center (⌘C)",
+        label: "Monitor",
+        tooltip: "System Monitor (top)",
+        icon_file: "monitor.svg",
+        icon: "utilities-system-monitor-symbolic",
+        match_key: "minios-monitor",
+        proc_name: None,
+        action: DockAction::App {
+            bin: "foot",
+            args: &["-a", "minios-monitor", "-e", "top"],
+            app_id: "minios-monitor",
+            toggle: false,
+        },
+        separator_before: false,
+    },
+    DockItem {
+        label: "Control",
+        tooltip: "Control Center (⌘C)",
         icon_file: "minios.svg",
         icon: "emblem-system-symbolic",
-        bin: "myos-control",
         match_key: "myos-control",
-        toggle: true,
+        proc_name: Some("myos-control"),
+        action: DockAction::App {
+            bin: "myos-control",
+            args: &[],
+            app_id: "myos-control",
+            toggle: true,
+        },
         separator_before: true,
     },
 ];
@@ -129,31 +185,92 @@ fn running_comms() -> Vec<String> {
         .collect()
 }
 
-fn focused_app() -> String {
-    let json: String = Command::new("swaymsg")
+fn sway_tree_compact() -> String {
+    Command::new("swaymsg")
         .args(["-r", "-t", "get_tree"])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).split_whitespace().collect())
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
 
+fn find_enclosing_object(bytes: &[u8], pos: usize) -> Option<&[u8]> {
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut start = None;
+    for i in (0..pos).rev() {
+        let b = bytes[i];
+        if b == b'"' {
+            let mut bs = 0;
+            let mut j = i;
+            while j > 0 && bytes[j - 1] == b'\\' {
+                bs += 1;
+                j -= 1;
+            }
+            if bs % 2 == 0 {
+                in_str = !in_str;
+            }
+            continue;
+        }
+        if in_str {
+            continue;
+        }
+        if b == b'}' {
+            depth += 1;
+        } else if b == b'{' {
+            if depth == 0 {
+                start = Some(i);
+                break;
+            }
+            depth -= 1;
+        }
+    }
+    let s = start?;
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut esc = false;
+    for (i, &b) in bytes.iter().enumerate().skip(s) {
+        if in_str {
+            if esc {
+                esc = false;
+            } else if b == b'\\' {
+                esc = true;
+            } else if b == b'"' {
+                in_str = false;
+            }
+            continue;
+        }
+        match b {
+            b'"' => in_str = true,
+            b'{' => depth += 1,
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&bytes[s..=i]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn focused_app_from_tree(json: &str) -> String {
+    let bytes = json.as_bytes();
     for (idx, _) in json.match_indices("\"focused\":true") {
-        let mut start = idx.saturating_sub(260);
-        while start > 0 && !json.is_char_boundary(start) {
-            start -= 1;
-        }
-        let mut end = (idx + 260).min(json.len());
-        while end < json.len() && !json.is_char_boundary(end) {
-            end += 1;
-        }
-        let slice = &json[start..end];
-        if let Some(val) = slice
+        let Some(obj_bytes) = find_enclosing_object(bytes, idx) else {
+            continue;
+        };
+        let Ok(obj) = std::str::from_utf8(obj_bytes) else {
+            continue;
+        };
+        if let Some(val) = obj
             .split_once("\"app_id\":\"")
             .and_then(|(_, t)| t.split('"').next())
             .filter(|v| !v.is_empty())
         {
             return val.to_lowercase();
         }
-        if let Some(val) = slice
+        if let Some(val) = obj
             .split_once("\"class\":\"")
             .and_then(|(_, t)| t.split('"').next())
             .filter(|v| !v.is_empty())
@@ -164,34 +281,49 @@ fn focused_app() -> String {
     String::new()
 }
 
-fn launch_item(bin: &str, toggle: bool) {
-    if toggle {
-        let closed = Command::new("pkill")
-            .args(["-x", bin])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if closed {
-            return;
+fn launch_action(action: DockAction) {
+    match action {
+        DockAction::Workspace(num) => {
+            let _ = Command::new("swaymsg")
+                .args(["workspace", "number", &num.to_string()])
+                .status();
         }
-    }
-    let focus = format!("[app_id=\"(?i){bin}\"] focus");
-    if !toggle
-        && Command::new("swaymsg")
-            .arg(&focus)
-            .status()
-            .is_ok_and(|st| st.success())
-    {
-        return;
-    }
-    let mut cmd = Command::new(bin);
-    if bin.starts_with("myos-") {
-        cmd.env("GSK_RENDERER", "cairo");
-    }
-    if let Ok(mut child) = cmd.spawn() {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
+        DockAction::App {
+            bin,
+            args,
+            app_id,
+            toggle,
+        } => {
+            if toggle {
+                let closed = Command::new("pkill")
+                    .args(["-x", bin])
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
+                if closed {
+                    return;
+                }
+            }
+            let focus = format!("[app_id=\"(?i){app_id}\"] focus");
+            if !toggle
+                && Command::new("swaymsg")
+                    .arg(&focus)
+                    .status()
+                    .is_ok_and(|st| st.success())
+            {
+                return;
+            }
+            let mut cmd = Command::new(bin);
+            cmd.args(args);
+            if bin.starts_with("myos-") {
+                cmd.env("GSK_RENDERER", "cairo");
+            }
+            if let Ok(mut child) = cmd.spawn() {
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                });
+            }
+        }
     }
 }
 
@@ -256,21 +388,28 @@ fn build_ui(app: &Application) {
         btn.set_tooltip_text(Some(item.tooltip));
         btn.add_css_class("dock-btn");
 
-        let bin = item.bin;
-        let toggle = item.toggle;
-        btn.connect_clicked(move |_| launch_item(bin, toggle));
+        let action = item.action;
+        btn.connect_clicked(move |_| launch_action(action));
 
-        items_ui.push((item.bin, item.match_key, indicator, text, btn.clone()));
+        items_ui.push((item.proc_name, item.match_key, indicator, text, btn.clone()));
         dock.append(&btn);
     }
 
     let win = window.clone();
     let update = Rc::new(move || {
-        let focus = focused_app();
+        let tree = sway_tree_compact();
+        let tree_lower = tree.to_lowercase();
+        let focus = focused_app_from_tree(&tree);
         let up = running_comms();
-        for (bin, key, indicator, text, btn) in &items_ui {
-            let active = !focus.is_empty() && focus.contains(key);
-            let running = up.iter().any(|c| c.as_str() == *bin);
+        for (proc_name, key, indicator, text, btn) in &items_ui {
+            let active = if key.is_empty() {
+                focus.is_empty()
+            } else {
+                !focus.is_empty() && focus.contains(key)
+            };
+            let running = proc_name
+                .is_some_and(|p| up.iter().any(|c| c.as_str() == p))
+                || (!key.is_empty() && tree_lower.contains(&format!("\"app_id\":\"{key}\"")));
 
             text.set_visible(active);
             if active {
@@ -319,4 +458,24 @@ fn build_ui(app: &Application) {
 
     window.set_child(Some(&dock));
     window.present();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::focused_app_from_tree;
+
+    #[test]
+    fn finds_app_id_even_when_far_from_focused() {
+        let pad = "x".repeat(400);
+        let tree = format!(
+            r#"{{"nodes":[{{"app_id":"pcmanfm","focused":false}},{{"focused":true,"name":"{pad}","app_id":"minios-monitor"}}]}}"#
+        );
+        assert_eq!(focused_app_from_tree(&tree), "minios-monitor");
+    }
+
+    #[test]
+    fn returns_empty_on_empty_workspace() {
+        let tree = r#"{"nodes":[{"type":"workspace","name":"0","focused":true,"nodes":[]}]}"#;
+        assert_eq!(focused_app_from_tree(tree), "");
+    }
 }
