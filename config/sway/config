@@ -85,7 +85,7 @@ bindsym --locked XF86KbdBrightnessUp exec brightnessctl -d smc::kbd_backlight se
 bindsym --locked XF86KbdBrightnessDown exec brightnessctl -d smc::kbd_backlight set 10%-
 
 ### Shell Autostart (cairo avoids ~100 MB Intel Mesa GL overhead on flat UI)
-exec_always sh -c 'pkill -x myos-bar 2>/dev/null; GSK_RENDERER=cairo exec myos-bar'
+exec_always sh -c 'pkill -x myos-bar 2>/dev/null || true; while pgrep -x myos-bar >/dev/null; do sleep 0.05; done; GSK_RENDERER=cairo exec myos-bar'
 
 ### Keyboard EN/TH (Caps Lock to toggle, like macOS)
 input type:keyboard {
@@ -93,7 +93,7 @@ input type:keyboard {
     xkb_options "grp:caps_toggle"
 }
 
-exec_always sh -c 'pkill -x myos-launcher 2>/dev/null; GSK_RENDERER=cairo exec myos-launcher'
+exec_always sh -c 'pkill -x myos-launcher 2>/dev/null || true; while pgrep -x myos-launcher >/dev/null; do sleep 0.05; done; GSK_RENDERER=cairo exec myos-launcher'
 
 ### Full-screen apps per workspace (no splits)
 workspace_layout tabbed
@@ -105,33 +105,34 @@ for_window [app_id="firefox-esr"] focus
 for_window [app_id="foot"] focus
 for_window [app_id="pcmanfm"] focus
 for_window [class="Pcmanfm"] focus
-for_window [app_id="(?i)foot"] title_format "Terminal · %title"
-for_window [app_id="(?i)firefox"] title_format Firefox
-for_window [app_id="(?i)pcmanfm"] title_format Files
+for_window [app_id="^foot$"] title_format "Terminal · %title"
 title_align center
 default_border normal 1
 titlebar_padding 12 5
 bindsym Mod4+t exec foot
 unbindsym Mod4+v
 font pango:Google Sans Flex, Noto Sans Thai 11
-client.focused #3a3a3a #1e1e1e #d4d4d4 #f05d21 #f05d21
-client.focused_inactive #2a2a2a #181818 #999999 #2a2a2a #2a2a2a
-client.unfocused #2a2a2a #181818 #777777 #2a2a2a #2a2a2a
-client.urgent #ef4444 #1e1e1e #f3f4f6 #ef4444 #ef4444
 bindsym $mod+d splith; exec foot
 bindsym $mod+Shift+d splitv; exec foot
 bindsym $mod+Shift+p exec ~/.local/bin/myos-palette
 
 # MiniOS Home
-exec_always GSK_RENDERER=cairo ~/.local/bin/myos-home
+exec_always sh -c 'pkill -x myos-home 2>/dev/null || true; while pgrep -x myos-home >/dev/null; do sleep 0.05; done; GSK_RENDERER=cairo exec myos-home'
 bindsym $mod+0 workspace number 0
 
 # === MiniOS 8-Color Theme ===
-client.focused          #4078c0 #4078c0 #fafafa #6e5494 #4078c0
-client.focused_inactive #333333 #333333 #f5f5f5 #333333 #333333
-client.unfocused        #333333 #333333 #f5f5f5 #333333 #333333
-client.urgent           #bd2c00 #bd2c00 #fafafa #c9510c #bd2c00
 # === End MiniOS 8-Color Theme ===
 assign [app_id="minios-monitor"] workspace number 4
 for_window [app_id="minios-monitor"] focus
-for_window [app_id="minios-monitor"] title_format "Monitor · %title"
+
+# Window titles & dynamic Dark/Light Material theme
+for_window [app_id="(?i)firefox"] title_format "%title"
+for_window [app_id="(?i)pcmanfm"] title_format "%title"
+for_window [class="(?i)pcmanfm"] title_format "%title"
+include ~/.config/myos/sway-theme.conf
+
+# Window titles & dynamic Dark/Light Material theme
+for_window [app_id="minios-monitor"] title_format "Monitor"
+for_window [app_id="(?i)firefox"] title_format "%title"
+for_window [app_id="(?i)pcmanfm"] title_format "%title"
+for_window [class="(?i)pcmanfm"] title_format "%title"

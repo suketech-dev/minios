@@ -315,7 +315,7 @@ fn build_ui(app: &Application) {
     window.set_anchor(Edge::Bottom, true);
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
-    window.set_exclusive_zone(0);
+    window.set_exclusive_zone(-1);
 
     let view = home_view::build();
     let items_state: Rc<RefCell<Vec<SearchItem>>> = Rc::new(RefCell::new(Vec::new()));

@@ -304,13 +304,16 @@ fn launch_action(action: DockAction) {
                     return;
                 }
             }
-            let focus = format!("[app_id=\"(?i){app_id}\"] focus");
-            if !toggle
-                && Command::new("swaymsg")
-                    .arg(&focus)
-                    .status()
-                    .is_ok_and(|st| st.success())
-            {
+            let focus_exact = format!("[app_id=\"^(?i){app_id}$\"] focus");
+            let focus_app = format!("[app_id=\"(?i){app_id}\"] focus");
+            let focus_cls = format!("[class=\"(?i){app_id}\"] focus");
+            let sway_focus = |crit: &str| {
+                Command::new("swaymsg")
+                    .arg(crit)
+                    .output()
+                    .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains("\"success\":true"))
+            };
+            if !toggle && (sway_focus(&focus_exact) || sway_focus(&focus_app) || sway_focus(&focus_cls)) {
                 return;
             }
             let mut cmd = Command::new(bin);
@@ -346,7 +349,7 @@ fn build_ui(app: &Application) {
     window.set_layer(Layer::Top);
     window.set_anchor(Edge::Bottom, true);
     window.set_margin(Edge::Bottom, 10);
-    window.set_exclusive_zone(0);
+    window.auto_exclusive_zone_enable();
     window.set_keyboard_mode(KeyboardMode::None);
 
     let dock = GtkBox::new(Orientation::Horizontal, 4);
