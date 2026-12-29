@@ -201,7 +201,10 @@ fn build_system_menu_button() -> MenuButton {
     popover.set_child(Some(&menu));
 
     let btn = MenuButton::new();
-    btn.set_property("child", build_brand_wordmark());
+    let logo_img = Image::from_icon_name("minios-logo-symbolic");
+    logo_img.set_pixel_size(18);
+    logo_img.add_css_class("bar-logo-img");
+    btn.set_property("child", logo_img);
     btn.set_tooltip_text(Some("MiniOS Menu"));
     btn.add_css_class("bar-brand-btn");
     btn.add_css_class("bar-sys-menu-btn");

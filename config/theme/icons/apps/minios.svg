@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mFold" x1="25" y1="20" x2="36" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6e5494"/>
+      <stop offset="100%" stop-color="#4078c0"/>
+    </linearGradient>
+    <linearGradient id="mBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3a3a3e"/>
+      <stop offset="100%" stop-color="#28282b"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#mBg)" stroke="#6e5494" stroke-opacity="0.55" stroke-width="2"/>
+  <!-- Inner gradient fold (middle descending leg + lower curve) -->
+  <path d="M26.5 23.5V39A6.5 6.5 0 0 0 39.5 39V23.5"
+        stroke="url(#mFold)" stroke-width="6.8" stroke-linecap="butt"/>
+  <!-- Main sculptural white ribbon (left arch + right arch) -->
+  <path d="M13.5 47.5V23.5A6.5 6.5 0 0 1 26.5 23.5"
+        stroke="#fafafa" stroke-width="6.8" stroke-linecap="butt"/>
+  <path d="M39.5 23.5A6.5 6.5 0 0 1 52.5 23.5V47.5"
+        stroke="#fafafa" stroke-width="6.8" stroke-linecap="butt"/>
+  <!-- Clean rounded-top front bridge inside U-bend -->
+  <path d="M26.5 39A6.5 6.5 0 0 0 39.5 39"
+        stroke="#fafafa" stroke-width="6.8" stroke-opacity="0.18"/>
+</svg>
