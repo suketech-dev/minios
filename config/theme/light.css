@@ -505,3 +505,51 @@ button.bento-tile.is-active-green {
     background: alpha(@c-blue, 0.22);
     border-left-color: @c-blue;
 }
+
+/* === Desktop Left Widget Rail v2 === */
+.home-rail-card {
+    background: alpha(@c-light, 0.84);
+    border: 1px solid alpha(@c-dark, 0.10);
+}
+.home-rail-date {
+    color: #555555;
+    opacity: 1.0;
+}
+.home-ws-btn {
+    background: alpha(@c-dark, 0.03);
+    border: 1px solid alpha(@c-dark, 0.06);
+}
+.home-ws-btn:hover {
+    background: alpha(@c-dark, 0.08);
+    border-color: alpha(@c-dark, 0.14);
+}
+.home-ws-arrow {
+    color: alpha(@c-dark, 0.45);
+}
+
+.home-rail-hero {
+    padding-top: 10px;
+    padding-bottom: 14px;
+}
+.home-rail-clock {
+    font-size: 52px;
+    font-weight: 300;
+    line-height: 1.0;
+    letter-spacing: -1px;
+    margin: 0;
+}
+.home-rail-search {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 13px;
+    padding: 0 12px;
+}
+.home-ws-badge {
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 8px;
+    color: @c-light;
+}
+.badge-orange { background: @c-orange; }
+.badge-purple { background: @c-purple; }
+.badge-blue   { background: @c-blue; }

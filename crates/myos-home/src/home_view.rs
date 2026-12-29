@@ -1,5 +1,5 @@
-//! miniOS Home view (GTK4) — Bento Dashboard layout with floating Overlay Search Dropdown.
-use std::path::PathBuf;
+//! miniOS Home view (GTK4) — Left Widget Rail (Option C) with floating Overlay Search Dropdown.
+use std::process::{Command, Stdio};
 use gtk4::prelude::*;
 use gtk4 as gtk;
 
@@ -19,6 +19,19 @@ pub struct HomeView {
     pub quick_monitor: gtk::Button,
 }
 
+fn spawn_bg(bin: &str, args: &[&str]) {
+    let mut cmd = Command::new(bin);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Ok(mut child) = cmd.spawn() {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
+}
+
 fn stat_row(key: &str, val_class: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     row.add_css_class("home-stat-row");
@@ -34,40 +47,52 @@ fn stat_row(key: &str, val_class: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
     (row, k, v)
 }
 
-fn quick_tile(icon_file: &str, fallback: &str, label: &str, shortcut: &str) -> gtk::Button {
+fn workspace_row(icon_name: &str, title: &str, sub: &str, badge_class: &str) -> gtk::Button {
     let btn = gtk::Button::new();
-    btn.add_css_class("home-quick-btn");
+    btn.add_css_class("home-ws-btn");
     btn.set_can_focus(false);
 
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     row.set_valign(gtk::Align::Center);
+    row.set_hexpand(true);
 
-    let custom = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .map(|h| h.join(".config/myos/icons").join(icon_file));
-    let img = if let Some(path) = custom.filter(|p| p.exists()) {
-        gtk::Image::from_file(&path)
-    } else {
-        gtk::Image::from_icon_name(fallback)
-    };
-    img.set_pixel_size(24);
+    let badge = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    badge.add_css_class("home-ws-badge");
+    badge.add_css_class(badge_class);
+    badge.set_halign(gtk::Align::Center);
+    badge.set_valign(gtk::Align::Center);
+
+    let img = gtk::Image::from_icon_name(icon_name);
+    img.set_pixel_size(15);
+    img.set_hexpand(true);
+    img.set_halign(gtk::Align::Center);
+    img.set_valign(gtk::Align::Center);
+    badge.append(&img);
 
     let col = gtk::Box::new(gtk::Orientation::Vertical, 1);
     col.set_valign(gtk::Align::Center);
     col.set_hexpand(true);
 
-    let title = gtk::Label::new(Some(label));
-    title.add_css_class("home-quick-title");
-    title.set_xalign(0.0);
+    let t = gtk::Label::new(Some(title));
+    t.add_css_class("home-quick-title");
+    t.set_halign(gtk::Align::Start);
+    t.set_xalign(0.0);
 
-    let hint = gtk::Label::new(Some(shortcut));
-    hint.add_css_class("home-quick-hint");
-    hint.set_xalign(0.0);
+    let s = gtk::Label::new(Some(sub));
+    s.add_css_class("home-quick-hint");
+    s.set_halign(gtk::Align::Start);
+    s.set_xalign(0.0);
 
-    col.append(&title);
-    col.append(&hint);
-    row.append(&img);
+    col.append(&t);
+    col.append(&s);
+
+    let arrow = gtk::Image::from_icon_name("go-next-symbolic");
+    arrow.set_pixel_size(12);
+    arrow.add_css_class("home-ws-arrow");
+
+    row.append(&badge);
     row.append(&col);
+    row.append(&arrow);
     btn.set_child(Some(&row));
     btn
 }
@@ -78,47 +103,46 @@ pub fn build() -> HomeView {
     base.set_hexpand(true);
     base.set_vexpand(true);
 
-    // 2-Column Bento Dashboard positioned in the upper-middle sky zone
-    let bento = gtk::Box::new(gtk::Orientation::Horizontal, 36);
-    bento.add_css_class("home-bento-grid");
-    bento.set_halign(gtk::Align::Center);
-    bento.set_valign(gtk::Align::Center);
-    bento.set_vexpand(true);
-    bento.set_margin_bottom(210);
+    // === Left Widget Rail (Option C): leaves ~75% sky/horizon/orb open ===
+    let rail = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    rail.add_css_class("home-rail");
+    rail.set_halign(gtk::Align::Start);
+    rail.set_valign(gtk::Align::Start);
+    rail.set_size_request(320, -1);
+    rail.set_margin_start(36);
+    rail.set_margin_top(66);
 
-    // === Left Column: Clock + Date + Spotlight Search ===
-    let left = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    left.add_css_class("home-left-col");
-    left.set_valign(gtk::Align::Center);
-    left.set_size_request(460, -1);
+    // Card 1: Clock + Date + Spotlight Search
+    let hero_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    hero_card.add_css_class("home-bento-card");
+    hero_card.add_css_class("home-rail-card");
+    hero_card.add_css_class("home-rail-hero");
 
     let clock = gtk::Label::new(Some("--:--"));
     clock.add_css_class("home-clock");
+    clock.add_css_class("home-rail-clock");
     clock.set_xalign(0.0);
 
     let date = gtk::Label::new(Some(""));
     date.add_css_class("home-date");
+    date.add_css_class("home-rail-date");
     date.set_xalign(0.0);
 
     let search = gtk::SearchEntry::new();
     search.add_css_class("home-search");
+    search.add_css_class("home-rail-search");
     search.set_placeholder_text(Some("Search apps or web"));
-    search.set_size_request(440, 48);
-    search.set_halign(gtk::Align::Start);
+    search.set_size_request(288, 40);
+    search.set_hexpand(true);
 
-    left.append(&clock);
-    left.append(&date);
-    left.append(&search);
+    hero_card.append(&clock);
+    hero_card.append(&date);
+    hero_card.append(&search);
 
-    // === Right Column: System Health Card + Quick Launch 2x2 Card ===
-    let right = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    right.add_css_class("home-right-col");
-    right.set_valign(gtk::Align::Center);
-    right.set_size_request(340, -1);
-
-    // Card 1: System Status
-    let sys_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    // Card 2: System Health
+    let sys_card = gtk::Box::new(gtk::Orientation::Vertical, 8);
     sys_card.add_css_class("home-bento-card");
+    sys_card.add_css_class("home-rail-card");
 
     let sys_hdr = gtk::Label::new(Some("SYSTEM"));
     sys_hdr.add_css_class("home-card-title");
@@ -133,53 +157,79 @@ pub fn build() -> HomeView {
     sys_card.append(&disk_row);
     sys_card.append(&wifi_row);
 
-    // Card 2: Quick Launch 2x2
-    let ql_card = gtk::Box::new(gtk::Orientation::Vertical, 10);
-    ql_card.add_css_class("home-bento-card");
+    // Card 3: Quick Workspace (non-duplicate shortcuts complementing the Win11 Taskbar)
+    let ws_card = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    ws_card.add_css_class("home-bento-card");
+    ws_card.add_css_class("home-rail-card");
 
-    let ql_hdr = gtk::Label::new(Some("QUICK LAUNCH"));
-    ql_hdr.add_css_class("home-card-title");
-    ql_hdr.set_xalign(0.0);
+    let ws_hdr = gtk::Label::new(Some("WORKSPACE"));
+    ws_hdr.add_css_class("home-card-title");
+    ws_hdr.set_xalign(0.0);
 
-    let quick_terminal = quick_tile("terminal.svg", "utilities-terminal-symbolic", "Terminal", "⌘1");
-    let quick_browser = quick_tile("browser.svg", "web-browser-symbolic", "Firefox", "⌘2");
-    let quick_files = quick_tile("files.svg", "system-file-manager-symbolic", "Files", "⌘3");
-    let quick_monitor = quick_tile("monitor.svg", "utilities-system-monitor-symbolic", "Monitor", "⌘4");
+    let orderdesk_btn = workspace_row(
+        "web-browser-symbolic",
+        "OrderDesk",
+        "Store Order Manager",
+        "badge-orange",
+    );
+    orderdesk_btn.connect_clicked(|_| {
+        spawn_bg("firefox-esr", &["https://storeordermanager.vercel.app/#/home"]);
+    });
 
-    let ql_row1 = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    ql_row1.set_homogeneous(true);
-    ql_row1.append(&quick_terminal);
-    ql_row1.append(&quick_browser);
+    let downloads_btn = workspace_row(
+        "folder-download-symbolic",
+        "Downloads",
+        "Recent files & imports",
+        "badge-purple",
+    );
+    downloads_btn.connect_clicked(|_| {
+        if let Some(home) = std::env::var_os("HOME") {
+            let dl = format!("{}/Downloads", home.to_string_lossy());
+            spawn_bg("pcmanfm", &[&dl]);
+        } else {
+            spawn_bg("pcmanfm", &[]);
+        }
+    });
 
-    let ql_row2 = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    ql_row2.set_homogeneous(true);
-    ql_row2.append(&quick_files);
-    ql_row2.append(&quick_monitor);
+    let ctrl_btn = workspace_row(
+        "control-symbolic",
+        "Control Center",
+        "Wi-Fi, sound, display",
+        "badge-blue",
+    );
+    ctrl_btn.connect_clicked(|_| {
+        spawn_bg("myos-control", &[]);
+    });
 
-    ql_card.append(&ql_hdr);
-    ql_card.append(&ql_row1);
-    ql_card.append(&ql_row2);
+    ws_card.append(&ws_hdr);
+    ws_card.append(&orderdesk_btn);
+    ws_card.append(&downloads_btn);
+    ws_card.append(&ctrl_btn);
 
-    right.append(&sys_card);
-    right.append(&ql_card);
+    rail.append(&hero_card);
+    rail.append(&sys_card);
+    rail.append(&ws_card);
+    base.append(&rail);
 
-    bento.append(&left);
-    bento.append(&right);
-    base.append(&bento);
-
-    // Floating Layer-3 Search Dropdown aligned dynamically under left-column SearchEntry
+    // Floating Layer-3 Search Dropdown aligned dynamically under SearchEntry
     let root = gtk::Overlay::new();
     root.set_child(Some(&base));
 
     let results_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
     results_box.add_css_class("home-results");
-    results_box.set_size_request(440, -1);
+    results_box.set_size_request(296, -1);
     results_box.set_halign(gtk::Align::Start);
     results_box.set_valign(gtk::Align::Start);
     results_box.set_visible(false);
 
     root.add_overlay(&results_box);
     root.set_measure_overlay(&results_box, false);
+
+    // Keep HomeView struct fields for main.rs compatibility (taskbar hosts those apps now)
+    let quick_terminal = gtk::Button::new();
+    let quick_browser = gtk::Button::new();
+    let quick_files = gtk::Button::new();
+    let quick_monitor = gtk::Button::new();
 
     HomeView {
         root,
