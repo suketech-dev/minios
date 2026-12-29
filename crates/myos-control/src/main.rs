@@ -276,6 +276,7 @@ fn build_ui(app: &Application) {
         return;
     }
     load_css();
+    let blurred_bg = capture_blurred_backdrop();
 
     let window = ApplicationWindow::builder()
         .application(app)
@@ -978,9 +979,29 @@ fn build_ui(app: &Application) {
     sheet.append(&pwr_card);
     sheet.append(&status_lbl);
 
+    overlay.set_hexpand(true);
+    overlay.set_vexpand(true);
     overlay.set_child(Some(&sheet));
     overlay.add_overlay(&modal_backdrop);
-    window.set_child(Some(&overlay));
+    if let Some(tex) = blurred_bg {
+        let root = Overlay::new();
+        let bg_pic = gtk4::Picture::for_paintable(&tex);
+        bg_pic.set_hexpand(true);
+        bg_pic.set_vexpand(true);
+        bg_pic.set_can_shrink(true);
+        bg_pic.set_can_target(false);
+        let scrim = GtkBox::new(Orientation::Vertical, 0);
+        scrim.add_css_class("ctrl-blur-scrim");
+        scrim.set_hexpand(true);
+        scrim.set_vexpand(true);
+        scrim.set_can_target(false);
+        root.set_child(Some(&bg_pic));
+        root.add_overlay(&scrim);
+        root.add_overlay(&overlay);
+        window.set_child(Some(&root));
+    } else {
+        window.set_child(Some(&overlay));
+    }
     window.present();
 }
 
@@ -1297,4 +1318,125 @@ fn populate_wifi(list: &GtkBox, status_lbl: &Label, scan_btn: Option<Button>, fo
             list.append(&hint);
         }
     });
+}
+
+fn parse_ppm_p6(data: &[u8]) -> Option<(usize, usize, Vec<u8>)> {
+    let mut i = 0usize;
+    let mut tokens = Vec::with_capacity(4);
+    while tokens.len() < 4 && i < data.len() {
+        while i < data.len() && data[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i < data.len() && data[i] == b'#' {
+            while i < data.len() && data[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        let start = i;
+        while i < data.len() && !data[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if start == i {
+            break;
+        }
+        tokens.push(std::str::from_utf8(&data[start..i]).ok()?);
+    }
+    if tokens.len() < 4 || tokens[0] != "P6" || tokens[3] != "255" {
+        return None;
+    }
+    let w: usize = tokens[1].parse().ok()?;
+    let h: usize = tokens[2].parse().ok()?;
+    if i >= data.len() || !data[i].is_ascii_whitespace() {
+        return None;
+    }
+    i += 1;
+    let need = w.checked_mul(h)?.checked_mul(3)?;
+    if data.len().saturating_sub(i) < need {
+        return None;
+    }
+    Some((w, h, data[i..i + need].to_vec()))
+}
+
+fn box_blur_rgb(src: &mut [u8], w: usize, h: usize, radius: usize, passes: usize) {
+    if w == 0 || h == 0 || radius == 0 {
+        return;
+    }
+    let mut tmp = vec![0u8; src.len()];
+    let win = (radius * 2 + 1) as u32;
+    let r_i = radius as isize;
+    let w_max = (w - 1) as isize;
+    let h_max = (h - 1) as isize;
+    for _ in 0..passes {
+        for y in 0..h {
+            let row = y * w;
+            let mut acc = [0u32; 3];
+            for k in -r_i..=r_i {
+                let x = k.clamp(0, w_max) as usize;
+                let idx = (row + x) * 3;
+                acc[0] += src[idx] as u32;
+                acc[1] += src[idx + 1] as u32;
+                acc[2] += src[idx + 2] as u32;
+            }
+            for x in 0..w {
+                let dst = (row + x) * 3;
+                tmp[dst] = (acc[0] / win) as u8;
+                tmp[dst + 1] = (acc[1] / win) as u8;
+                tmp[dst + 2] = (acc[2] / win) as u8;
+                let rx = (x as isize - r_i).clamp(0, w_max) as usize;
+                let ax = (x as isize + r_i + 1).clamp(0, w_max) as usize;
+                let ri = (row + rx) * 3;
+                let ai = (row + ax) * 3;
+                for c in 0..3 {
+                    acc[c] = acc[c] + src[ai + c] as u32 - src[ri + c] as u32;
+                }
+            }
+        }
+        for x in 0..w {
+            let mut acc = [0u32; 3];
+            for k in -r_i..=r_i {
+                let y = k.clamp(0, h_max) as usize;
+                let idx = (y * w + x) * 3;
+                acc[0] += tmp[idx] as u32;
+                acc[1] += tmp[idx + 1] as u32;
+                acc[2] += tmp[idx + 2] as u32;
+            }
+            for y in 0..h {
+                let dst = (y * w + x) * 3;
+                src[dst] = (acc[0] / win) as u8;
+                src[dst + 1] = (acc[1] / win) as u8;
+                src[dst + 2] = (acc[2] / win) as u8;
+                let ry = (y as isize - r_i).clamp(0, h_max) as usize;
+                let ay = (y as isize + r_i + 1).clamp(0, h_max) as usize;
+                let ri = (ry * w + x) * 3;
+                let ai = (ay * w + x) * 3;
+                for c in 0..3 {
+                    acc[c] = acc[c] + tmp[ai + c] as u32 - tmp[ri + c] as u32;
+                }
+            }
+        }
+    }
+}
+
+fn capture_blurred_backdrop() -> Option<gdk::Texture> {
+    let out = Command::new("grim")
+        .args(["-s", "0.25", "-t", "ppm", "-"])
+        .output()
+        .ok()?;
+    if !out.status.success() || out.stdout.len() < 16 {
+        return None;
+    }
+    let (w, h, mut rgb) = parse_ppm_p6(&out.stdout)?;
+    box_blur_rgb(&mut rgb, w, h, 7, 3);
+    let bytes = glib::Bytes::from_owned(rgb);
+    let pb = gtk4::gdk_pixbuf::Pixbuf::from_bytes(
+        &bytes,
+        gtk4::gdk_pixbuf::Colorspace::Rgb,
+        false,
+        8,
+        w as i32,
+        h as i32,
+        (w * 3) as i32,
+    );
+    Some(gdk::Texture::for_pixbuf(&pb))
 }

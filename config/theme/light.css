@@ -636,3 +636,5 @@ window.dim {
 .ctrl-hero-scrim {
     background-image: linear-gradient(90deg, rgba(18, 24, 38, 0.68) 0%, rgba(18, 24, 38, 0.28) 52%, rgba(18, 24, 38, 0.56) 100%);
 }
+
+.ctrl-blur-scrim { background: rgba(240, 244, 250, 0.24); }
