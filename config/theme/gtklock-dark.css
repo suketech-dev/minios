@@ -36,7 +36,7 @@ box, grid, revealer,
 }
 
 #minios-avatar {
-    margin-top: 28px;
+    margin-top: 0;
     margin-bottom: 4px;
 }
 
@@ -98,4 +98,8 @@ box, grid, revealer,
 #input-field:focus, #unlock-button:focus {
     outline: none;
     box-shadow: none;
+}
+
+#body-revealer {
+    margin-top: 270px;
 }
