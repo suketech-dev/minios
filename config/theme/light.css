@@ -256,3 +256,34 @@ entry.home-search > image {
     -gtk-icon-palette: default #6b6b6b;
     opacity: 1;
 }
+
+/* === Win11 Taskbar Override === */
+.dock-pill {
+    background-color: alpha(@c-surface, 0.96);
+    border-top: 1px solid #d0d0d0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    border-radius: 0;
+}
+.dock-sep {
+    background-color: #d0d0d0;
+}
+button.dock-btn:hover {
+    background-color: alpha(@c-dark, 0.06);
+    border-color: alpha(@c-dark, 0.06);
+}
+button.dock-btn:active {
+    background-color: alpha(@c-dark, 0.10);
+}
+button.dock-btn.active,
+button.dock-btn.active:hover {
+    background-color: alpha(@c-light, 0.88);
+    border-color: alpha(@c-dark, 0.14);
+}
+.dock-indicator.running {
+    background-color: #6b6b6b;
+}
+button.dock-btn.active .dock-indicator {
+    background-color: @c-blue;
+}

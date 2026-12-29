@@ -135,7 +135,7 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
     } else {
         Image::from_icon_name(fallback)
     };
-    img.set_pixel_size(40);
+    img.set_pixel_size(26);
     img
 }
 
@@ -348,12 +348,21 @@ fn build_ui(app: &Application) {
     window.init_layer_shell();
     window.set_layer(Layer::Top);
     window.set_anchor(Edge::Bottom, true);
-    window.set_margin(Edge::Bottom, 10);
+    window.set_anchor(Edge::Left, true);
+    window.set_anchor(Edge::Right, true);
+    window.set_margin(Edge::Bottom, 0);
     window.auto_exclusive_zone_enable();
     window.set_keyboard_mode(KeyboardMode::None);
 
+    let taskbar = GtkBox::new(Orientation::Horizontal, 0);
+    taskbar.add_css_class("dock-pill");
+    taskbar.set_hexpand(true);
+
     let dock = GtkBox::new(Orientation::Horizontal, 4);
-    dock.add_css_class("dock-pill");
+    dock.set_halign(Align::Center);
+    dock.set_valign(Align::Center);
+    dock.set_hexpand(true);
+    taskbar.append(&dock);
 
     let mut items_ui = Vec::new();
     for item in DOCK_ITEMS {
@@ -414,7 +423,7 @@ fn build_ui(app: &Application) {
                 .is_some_and(|p| up.iter().any(|c| c.as_str() == p))
                 || (!key.is_empty() && tree_lower.contains(&format!("\"app_id\":\"{key}\"")));
 
-            text.set_visible(active);
+            text.set_visible(false);
             if active {
                 btn.add_css_class("active");
             } else {
@@ -427,7 +436,6 @@ fn build_ui(app: &Application) {
                 indicator.remove_css_class("running");
             }
         }
-        win.set_default_size(1, 1);
         glib::ControlFlow::Continue
     });
 
@@ -459,7 +467,7 @@ fn build_ui(app: &Application) {
         }
     });
 
-    window.set_child(Some(&dock));
+    window.set_child(Some(&taskbar));
     window.present();
 }
 
