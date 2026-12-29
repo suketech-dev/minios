@@ -133,7 +133,7 @@ fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> B
     btn
 }
 
-fn build_power_menu_button() -> MenuButton {
+fn build_system_menu_button() -> MenuButton {
     let popover = Popover::new();
     popover.add_css_class("bar-power-popover");
     popover.set_has_arrow(false);
@@ -141,15 +141,39 @@ fn build_power_menu_button() -> MenuButton {
 
     let menu = GtkBox::new(Orientation::Vertical, 4);
     menu.add_css_class("bar-power-menu");
-    menu.set_size_request(196, -1);
+    menu.set_size_request(204, -1);
+
+    let hdr = Label::new(Some(&format!("MiniOS  {VERSION_LABEL}")));
+    hdr.add_css_class("bar-menu-header");
+    hdr.set_xalign(0.0);
+
+    let sep1 = Separator::new(Orientation::Horizontal);
+    sep1.add_css_class("bar-power-sep");
+
+    let ctrl_btn = power_menu_item("control-symbolic", "Control Center", None);
+    let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
+
+    let sep2 = Separator::new(Orientation::Horizontal);
+    sep2.add_css_class("bar-power-sep");
 
     let sleep_btn = power_menu_item("sleep-symbolic", "Sleep", None);
     let reboot_btn = power_menu_item("view-refresh-symbolic", "Reboot…", None);
     let shutdown_btn = power_menu_item("system-shutdown-symbolic", "Shut Down…", Some("danger"));
-    let sep = Separator::new(Orientation::Horizontal);
-    sep.add_css_class("bar-power-sep");
-    let ctrl_btn = power_menu_item("preferences-system-symbolic", "Control Center", None);
 
+    let p0 = popover.clone();
+    ctrl_btn.connect_clicked(move |_| {
+        p0.popdown();
+        toggle_control_center();
+    });
+    let ph = popover.clone();
+    home_btn.connect_clicked(move |_| {
+        ph.popdown();
+        if std::env::var_os("SWAYSOCK").is_some() {
+            spawn_reaped("swaymsg", &["workspace", "number", "0"], false);
+        } else {
+            spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
+        }
+    });
     let p1 = popover.clone();
     sleep_btn.connect_clicked(move |_| {
         p1.popdown();
@@ -165,26 +189,83 @@ fn build_power_menu_button() -> MenuButton {
         p3.popdown();
         open_control_modal("shutdown");
     });
-    let p4 = popover.clone();
-    ctrl_btn.connect_clicked(move |_| {
-        p4.popdown();
-        toggle_control_center();
-    });
 
+    menu.append(&hdr);
+    menu.append(&sep1);
+    menu.append(&ctrl_btn);
+    menu.append(&home_btn);
+    menu.append(&sep2);
     menu.append(&sleep_btn);
     menu.append(&reboot_btn);
     menu.append(&shutdown_btn);
-    menu.append(&sep);
-    menu.append(&ctrl_btn);
     popover.set_child(Some(&menu));
 
     let btn = MenuButton::new();
-    btn.set_icon_name("system-shutdown-symbolic");
-    btn.set_tooltip_text(Some("Power Menu"));
-    btn.add_css_class("bar-icon-btn");
-    btn.add_css_class("bar-power-btn");
+    btn.set_property("child", build_brand_wordmark());
+    btn.set_tooltip_text(Some("MiniOS Menu"));
+    btn.add_css_class("bar-brand-btn");
+    btn.add_css_class("bar-sys-menu-btn");
     btn.set_popover(Some(&popover));
     btn
+}
+
+fn friendly_app_name(app_id: &str, title: &str) -> String {
+    let id = app_id.trim().to_ascii_lowercase();
+    let tl = title.trim().to_ascii_lowercase();
+    match id.as_str() {
+        "firefox-esr" | "firefox" | "org.mozilla.firefox" => "Firefox".to_string(),
+        "pcmanfm" => "Files".to_string(),
+        "foot" => {
+            if tl.contains("top") || tl.contains("btop") || tl.contains("htop") {
+                "Monitor".to_string()
+            } else {
+                "Terminal".to_string()
+            }
+        }
+        "myos-control" => "Control Center".to_string(),
+        "myos-home" | "" => "Desktop".to_string(),
+        _ => {
+            let base = app_id.rsplit('.').next().unwrap_or(app_id).trim();
+            let mut chars = base.chars();
+            match chars.next() {
+                Some(c) => format!("{}{}", c.to_uppercase(), chars.as_str()),
+                None => "Desktop".to_string(),
+            }
+        }
+    }
+}
+
+fn focused_app_name() -> String {
+    let Ok(out) = std::process::Command::new("wlrctl")
+        .args(["toplevel", "list"])
+        .output()
+    else {
+        return "Desktop".to_string();
+    };
+    if !out.status.success() {
+        return "Desktop".to_string();
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut seen: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let Some((raw_id, raw_title)) = line.split_once(':') else {
+            continue;
+        };
+        let app_id = raw_id.trim();
+        if app_id.is_empty() || seen.iter().any(|s| s == app_id) {
+            continue;
+        }
+        seen.push(app_id.to_string());
+        let ok = std::process::Command::new("wlrctl")
+            .args(["toplevel", "find", &format!("app_id:{app_id}"), "state:focused"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            return friendly_app_name(app_id, raw_title);
+        }
+    }
+    "Desktop".to_string()
 }
 
 fn bar_sep() -> Separator {
@@ -256,7 +337,7 @@ fn build_ui(app: &Application) {
     let window = ApplicationWindow::builder()
         .application(app)
         .title("MiniOS Bar")
-        .default_height(32)
+        .default_height(30)
         .build();
     window.add_css_class("bar-window");
 
@@ -265,41 +346,34 @@ fn build_ui(app: &Application) {
     window.set_anchor(Edge::Top, true);
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
-    window.set_exclusive_zone(32);
+    window.set_exclusive_zone(30);
 
     let root = CenterBox::new();
     root.add_css_class("bar-root");
 
-    // === Left: miniOS Wordmark | Version ===
-    let left = GtkBox::new(Orientation::Horizontal, 4);
+    // === Left: miniOS System Menu + Focused App Name (macOS style) ===
+    let left = GtkBox::new(Orientation::Horizontal, 8);
     left.set_valign(Align::Center);
 
-    let apps_btn = Button::new();
-    apps_btn.set_child(Some(&build_brand_wordmark()));
-    apps_btn.set_tooltip_text(Some("MiniOS Home (⌘0)"));
-    apps_btn.add_css_class("bar-brand-btn");
-    apps_btn.connect_clicked(|_| {
-        if std::env::var_os("SWAYSOCK").is_some() {
-            spawn_reaped("swaymsg", &["workspace", "number", "0"], false);
-        } else {
-            spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
-        }
-    });
+    let sys_menu_btn = build_system_menu_button();
+    let app_lbl = Label::new(Some("Desktop"));
+    app_lbl.add_css_class("bar-app-name");
+    app_lbl.set_valign(Align::Center);
 
-    let ver_lbl = Label::new(Some(VERSION_LABEL));
-    ver_lbl.add_css_class("bar-ver-text");
-    ver_lbl.set_valign(Align::Center);
+    left.append(&sys_menu_btn);
+    left.append(&app_lbl);
 
-    left.append(&apps_btn);
-    left.append(&bar_sep());
-    left.append(&ver_lbl);
-
-    // === Center: Clock ===
+    // === Clock (far right, macOS style) ===
     let clock_label = Label::new(Some("--:--"));
     clock_label.add_css_class("bar-clock");
     clock_label.set_valign(Align::Center);
+    let clock_btn = Button::new();
+    clock_btn.set_child(Some(&clock_label));
+    clock_btn.set_tooltip_text(Some("Control Center (⌘C)"));
+    clock_btn.add_css_class("bar-clock-btn");
+    clock_btn.connect_clicked(|_| toggle_control_center());
 
-    // === Right: RAM | Input · Wi-Fi · Volume · Battery | Power ===
+    // === Right: RAM | Input · Wi-Fi · Volume · Battery · Control Center | Date & Clock ===
     let right = GtkBox::new(Orientation::Horizontal, 4);
     right.set_valign(Align::Center);
 
@@ -347,7 +421,7 @@ fn build_ui(app: &Application) {
     bat_btn.add_css_class("bar-icon-btn");
     bat_btn.connect_clicked(|_| toggle_control_center());
 
-    let pwr_btn = build_power_menu_button();
+    let (ctrl_btn, _ctrl_img) = icon_button("control-symbolic", "Control Center (⌘C)");
 
     right.append(&ram_btn);
     right.append(&bar_sep());
@@ -355,11 +429,11 @@ fn build_ui(app: &Application) {
     right.append(&wifi_btn);
     right.append(&vol_btn);
     right.append(&bat_btn);
+    right.append(&ctrl_btn);
     right.append(&bar_sep());
-    right.append(&pwr_btn);
+    right.append(&clock_btn);
 
     root.set_start_widget(Some(&left));
-    root.set_center_widget(Some(&clock_label));
     root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
@@ -373,6 +447,16 @@ fn build_ui(app: &Application) {
     let clock_clone = clock_label.clone();
     glib::timeout_add_local(Duration::from_secs(5), move || {
         refresh_clock(&clock_clone);
+        glib::ControlFlow::Continue
+    });
+
+    app_lbl.set_text(&focused_app_name());
+    let app_clone = app_lbl.clone();
+    glib::timeout_add_local(Duration::from_millis(500), move || {
+        let name = focused_app_name();
+        if app_clone.text().as_str() != name {
+            app_clone.set_text(&name);
+        }
         glib::ControlFlow::Continue
     });
 

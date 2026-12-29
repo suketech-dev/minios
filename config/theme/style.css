@@ -1364,3 +1364,157 @@ progressbar.ctrl-sys-bar progress {
     border-radius: 3px;
     background-color: @c-blue;
 }
+
+/* === Control Center V4 Luxury Bento (Dark) === */
+.control-sheet {
+    border-radius: 20px;
+    padding: 18px 20px;
+}
+.ctrl-sheet-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+}
+button.bento-tile {
+    border-radius: 14px;
+    padding: 11px 12px;
+}
+button.bento-tile.is-active-blue {
+    background-color: alpha(@c-blue, 0.16);
+    border-color: alpha(@c-blue, 0.42);
+}
+button.bento-tile.is-active-purple {
+    background-color: alpha(@c-purple, 0.18);
+    border-color: alpha(@c-purple, 0.45);
+}
+button.bento-tile.is-active-orange {
+    background-color: alpha(@c-orange, 0.18);
+    border-color: alpha(@c-orange, 0.45);
+}
+button.bento-tile.is-active-green {
+    background-color: alpha(@c-green, 0.15);
+    border-color: alpha(@c-green, 0.42);
+}
+.bento-badge.is-orange {
+    background-color: @c-orange;
+    color: @c-light;
+}
+.bento-badge.is-green {
+    background-color: @c-green;
+    color: @c-dark;
+}
+.control-sheet scale trough {
+    min-height: 26px;
+    border-radius: 999px;
+}
+.control-sheet scale trough highlight {
+    min-height: 26px;
+    border-radius: 999px;
+}
+.control-sheet scale.slider-blue trough highlight {
+    background-color: @c-blue;
+}
+.control-sheet scale.slider-orange trough highlight {
+    background-color: @c-orange;
+}
+.control-sheet scale.slider-purple trough highlight {
+    background-color: @c-purple;
+}
+.control-sheet scale slider {
+    min-width: 22px;
+    min-height: 22px;
+    border-radius: 999px;
+}
+.ctrl-kpi-box {
+    background-color: alpha(@c-light, 0.05);
+    border: 1px solid alpha(@c-light, 0.09);
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+.ctrl-kpi-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: alpha(@c-light, 0.72);
+}
+.ctrl-kpi-big {
+    font-size: 16px;
+    font-weight: 700;
+    color: @c-light;
+    font-feature-settings: "tnum" 1;
+}
+.ctrl-kpi-sub {
+    font-size: 11px;
+    color: alpha(@c-light, 0.72);
+    font-feature-settings: "tnum" 1;
+}
+.ctrl-power-footer {
+    margin-top: 2px;
+}
+.ctrl-power-footer button.power-btn {
+    border-radius: 12px;
+    min-height: 38px;
+}
+
+/* === macOS Top Bar + Win11 Taskbar v2 === */
+.bar-root {
+    min-height: 30px;
+    padding: 0 10px;
+}
+.bar-sys-menu-btn > button {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 8px;
+    border-radius: 6px;
+    min-height: 22px;
+}
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:checked {
+    background: alpha(@c-light, 0.12);
+}
+.bar-menu-header {
+    font-size: 11px;
+    font-weight: 700;
+    color: #a8a8a8;
+    padding: 4px 10px 2px 10px;
+}
+.bar-app-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: @c-light;
+    padding: 0 4px;
+}
+.bar-clock-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+    min-height: 22px;
+}
+.bar-clock-btn:hover {
+    background: alpha(@c-light, 0.10);
+}
+.dock-btn.running {
+    background: alpha(@c-light, 0.05);
+}
+.dock-btn.active {
+    background: alpha(@c-light, 0.12);
+    box-shadow: inset 0 1px 0 alpha(@c-light, 0.12);
+}
+.win-show-desktop {
+    min-width: 10px;
+    min-height: 36px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-left: 1px solid alpha(@c-light, 0.14);
+    border-radius: 0;
+    box-shadow: none;
+}
+.win-show-desktop:hover {
+    background: alpha(@c-blue, 0.28);
+    border-left-color: @c-blue;
+}
