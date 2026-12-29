@@ -7,7 +7,7 @@
 
 window {
     background-color: #28282b;
-    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-family: "Google Sans Flex", sans-serif;
     color: @c-light;
 }
 

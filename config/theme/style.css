@@ -10,7 +10,7 @@
 
 /* === Global Base === */
 * {
-    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-family: "Google Sans Flex", sans-serif;
 }
 
 button:focus-visible,
@@ -640,7 +640,7 @@ window.home-window.background {
 }
 
 .home-clock {
-    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-family: "Google Sans Flex", sans-serif;
     font-size: 136px;
     font-weight: 400;
     letter-spacing: -4px;
@@ -649,7 +649,7 @@ window.home-window.background {
 }
 
 .home-date {
-    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-family: "Google Sans Flex", sans-serif;
     font-size: 20px;
     font-weight: 500;
     color: alpha(@c-light, 0.92);
