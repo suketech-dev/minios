@@ -286,6 +286,12 @@ progressbar.home-progress progress {
     background-image: none;
     background-color: @c-blue;
 }
+progressbar.home-progress.bar-purple progress {
+    background-color: @c-purple;
+}
+progressbar.home-progress.bar-green progress {
+    background-color: @c-green;
+}
 button.home-action-btn {
     background-image: none;
     background-color: @c-light;
@@ -456,19 +462,75 @@ progressbar progress {
     background-color: @c-surface;
     color: @c-dark;
     border: 1px solid alpha(@c-dark, 0.14);
-    border-radius: 20px;
-    padding: 18px 20px;
+    border-radius: 22px;
+    padding: 20px;
+}
+.control-sheet .card {
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.08);
+    border-radius: 16px;
+    padding: 14px 16px;
 }
 .ctrl-sheet-title {
-    font-size: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    color: @c-dark;
+    letter-spacing: -0.2px;
+}
+.ctrl-bat-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: @c-dark;
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.10);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-feature-settings: "tnum";
+}
+button.bento-tile {
+    background-image: none;
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.08);
+    border-radius: 16px;
+    padding: 12px 14px;
+    min-height: 58px;
+    color: @c-dark;
+    box-shadow: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+button.bento-tile:hover {
+    border-color: alpha(@c-blue, 0.45);
+    background-color: alpha(@c-blue, 0.05);
+}
+.bento-badge {
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 999px;
+    background-color: alpha(@c-dark, 0.10);
+    color: @c-dark;
+}
+.bento-badge.is-blue {
+    background-color: @c-blue;
+    color: @c-light;
+}
+.bento-badge.is-purple {
+    background-color: @c-purple;
+    color: @c-light;
+}
+.bento-badge.is-orange {
+    background-color: @c-orange;
+    color: @c-light;
+}
+.bento-title {
+    font-size: 13px;
     font-weight: 700;
     color: @c-dark;
 }
-.ctrl-section-kicker {
+.bento-sub {
     font-size: 11px;
-    font-weight: 700;
-    color: alpha(@c-dark, 0.55);
-    letter-spacing: 0.7px;
+    font-weight: 500;
+    color: alpha(@c-dark, 0.62);
+    font-feature-settings: "tnum";
 }
 .ctrl-label {
     font-size: 13px;
@@ -478,9 +540,60 @@ progressbar progress {
 .ctrl-val {
     font-size: 12px;
     font-weight: 600;
-    color: alpha(@c-dark, 0.68);
+    color: alpha(@c-dark, 0.62);
     min-width: 34px;
     font-feature-settings: "tnum";
+}
+.wifi-sig {
+    font-size: 11px;
+    font-weight: 600;
+    color: alpha(@c-dark, 0.55);
+    font-feature-settings: "tnum";
+}
+.control-sheet scale trough {
+    min-height: 22px;
+    border-radius: 999px;
+    border: 1px solid alpha(@c-dark, 0.10);
+    background-color: alpha(@c-dark, 0.08);
+    padding: 0;
+}
+.control-sheet scale trough highlight {
+    min-height: 22px;
+    border-radius: 999px;
+    border: none;
+    background-color: @c-blue;
+}
+.control-sheet scale slider {
+    min-width: 20px;
+    min-height: 20px;
+    margin: -1px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.22);
+    box-shadow: none;
+}
+.control-sheet switch {
+    min-width: 40px;
+    min-height: 22px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: alpha(@c-dark, 0.20);
+    border: none;
+}
+.control-sheet switch:checked {
+    background-image: none;
+    background-color: @c-green;
+}
+.control-sheet switch slider {
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.14);
+    box-shadow: none;
 }
 button.ctrl-close-btn {
     background-image: none;
@@ -515,10 +628,5 @@ button.ctrl-pill-btn:hover {
     background-color: alpha(@c-blue, 0.14);
     border-color: alpha(@c-blue, 0.40);
     color: @c-dark;
-}
-button.ctrl-pill-btn.is-muted {
-    background-color: alpha(@c-orange, 0.16);
-    border-color: @c-orange;
-    color: @c-orange;
 }
 /* === End Control Sheet HIG Add-ons === */

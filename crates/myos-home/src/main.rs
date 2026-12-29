@@ -232,6 +232,8 @@ fn build_ui(app: &Application) {
     let (ram_card, ram_val, ram_sub, ram_bar) = stat_card("MEMORY");
     let (disk_card, disk_val, disk_sub, disk_bar) = stat_card("STORAGE");
     let (sys_card, sys_val, sys_sub, sys_bar) = stat_card("POWER & NET");
+    disk_bar.add_css_class("bar-purple");
+    sys_bar.add_css_class("bar-green");
 
     stats_row.append(&ram_card);
     stats_row.append(&disk_card);
@@ -337,12 +339,12 @@ fn refresh_ram_bat(
 
     match battery::read_default() {
         Ok(b) => {
-            let icon = match b.status {
-                battery::BatteryStatus::Charging => "⚡",
-                battery::BatteryStatus::Full => "✓",
+            let tag = match b.status {
+                battery::BatteryStatus::Charging => " · Charging",
+                battery::BatteryStatus::Full => " · Full",
                 _ => "",
             };
-            sys_val.set_text(&format!("Battery {}% {}", b.capacity, icon).trim().to_string());
+            sys_val.set_text(&format!("Battery {}%{tag}", b.capacity));
             sys_bar.set_fraction(f64::from(b.capacity.min(100)) / 100.0);
         }
         Err(_) => {
