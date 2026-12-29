@@ -164,6 +164,7 @@
               </packing>
             </child>
             <property name="name">body-grid</property>
+            <property name="margin-top">280</property>
           </object>
         </child>
         <property name="valign">end</property>
