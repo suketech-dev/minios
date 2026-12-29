@@ -226,6 +226,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
     match id.as_str() {
         "firefox-esr" | "firefox" | "org.mozilla.firefox" => "Firefox".to_string(),
         "pcmanfm" => "Files".to_string(),
+        "minios-monitor" => "System Monitor".to_string(),
         "foot" => {
             if tl.contains("top") || tl.contains("btop") || tl.contains("htop") {
                 "Monitor".to_string()

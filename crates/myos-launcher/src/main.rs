@@ -103,7 +103,7 @@ const DOCK_ITEMS: &[DockItem] = &[
         proc_name: None,
         action: DockAction::App {
             bin: "foot",
-            args: &["-a", "minios-monitor", "-e", "top"],
+            args: &["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"],
             app_id: "minios-monitor",
             toggle: false,
         },

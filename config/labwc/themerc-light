@@ -7,7 +7,7 @@ window.active.title.bg.color: #f5f5f5
 window.inactive.title.bg.color: #ebebeb
 window.active.label.text.color: #333333
 window.inactive.label.text.color: #6b6b6b
-window.label.text.justify: left
+window.label.text.justify: center
 window.active.button.unpressed.image.color: #333333
 window.inactive.button.unpressed.image.color: #777777
 window.active.button.close.unpressed.image.color: #333333
