@@ -7,7 +7,7 @@ set $launcher env GSK_RENDERER=cairo myos-launcher
 set $control env GSK_RENDERER=cairo myos-control
 
 ### Display & Appearance
-output * bg #121417 solid_color
+output * bg ~/.config/myos/wallpaper.png fill
 default_border pixel 1
 default_floating_border pixel 1
 gaps inner 6

@@ -208,116 +208,108 @@ button.dock-btn.active .dock-indicator {
     background-color: @c-blue;
 }
 
-/* === 3. Home Desktop (HIG: Airy Typography, Inset Grouped Cards) === */
+/* === 3. Home Desktop (Editorial Split Header + 4 Tiles + Unified Status — Strict 8-Color) === */
 window.home-window,
-window.home-window.background {
+window.home-window.background,
+.home {
     background-color: @c-surface;
     background-image: none;
     color: @c-dark;
 }
-.home-container {
-    margin-bottom: 64px;
+.home-content {
+    margin-bottom: 56px;
 }
-.home-brand-mini {
-    font-size: 15px;
+.home .clock {
+    font-size: 108px;
     font-weight: 600;
+    letter-spacing: -3px;
     color: @c-dark;
-    letter-spacing: -0.2px;
-}
-.home-brand-os {
-    font-size: 15px;
-    font-weight: 800;
-    color: @c-purple;
-}
-.home-brand-ver {
-    font-size: 11px;
-    font-weight: 600;
-    color: alpha(@c-dark, 0.65);
-    margin-left: 8px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.10);
-}
-.home-clock {
-    font-size: 72px;
-    font-weight: 600;
-    color: @c-dark;
-    letter-spacing: -2px;
     font-feature-settings: "tnum";
 }
-.home-date {
-    font-size: 15px;
+.home .date {
+    font-size: 18px;
     font-weight: 500;
     color: alpha(@c-dark, 0.62);
 }
-.home-card {
+.home entry,
+.home searchentry {
     background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.08);
+    background-image: none;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.14);
+    border-radius: 14px;
+    padding: 0 16px;
+    font-size: 15px;
+    box-shadow: none;
+}
+.home entry:focus-within,
+.home searchentry:focus-within {
+    border-color: @c-purple;
+}
+.home button.tile {
+    background-color: @c-light;
+    background-image: none;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.10);
     border-radius: 18px;
-    padding: 18px 20px;
+    padding: 20px;
+    box-shadow: none;
+    transition: border-color 140ms ease, background-color 140ms ease;
 }
-.home-card-title {
-    font-size: 11px;
-    font-weight: 600;
-    color: alpha(@c-dark, 0.55);
-    letter-spacing: 0.7px;
+.home button.tile:hover {
+    border-color: @c-purple;
+    background-color: alpha(@c-purple, 0.04);
 }
-.home-card-value {
-    font-size: 18px;
+.home button.tile:focus-visible {
+    outline: 2px solid @c-purple;
+    outline-offset: 2px;
+}
+.home .tile-name {
+    font-size: 16px;
     font-weight: 600;
     color: @c-dark;
-    font-feature-settings: "tnum";
 }
-.home-card-sub {
+.home .tile-key {
     font-size: 12px;
-    color: alpha(@c-dark, 0.62);
+    font-weight: 600;
+    color: alpha(@c-dark, 0.55);
+}
+.home .status {
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.10);
+    border-radius: 18px;
+    padding: 20px 26px;
+    font-size: 13px;
+}
+.home .meter-name {
+    color: alpha(@c-dark, 0.60);
+    font-weight: 600;
+}
+.home .meter-value {
+    color: @c-dark;
+    font-weight: 700;
     font-feature-settings: "tnum";
 }
-progressbar.home-progress trough {
-    min-height: 5px;
-    border-radius: 999px;
-    background-color: alpha(@c-dark, 0.10);
+.home progressbar trough {
+    min-height: 6px;
+    min-width: 0;
     border: none;
+    border-radius: 999px;
+    background-color: alpha(@c-dark, 0.12);
 }
-progressbar.home-progress progress {
-    min-height: 5px;
+.home progressbar progress {
+    min-height: 6px;
+    min-width: 6px;
+    border: none;
     border-radius: 999px;
     background-image: none;
-    background-color: @c-blue;
-}
-progressbar.home-progress.bar-purple progress {
     background-color: @c-purple;
 }
-progressbar.home-progress.bar-green progress {
+.home progressbar.mem progress {
+    background-color: @c-blue;
+}
+.home progressbar.ok progress {
     background-color: @c-green;
-}
-button.home-action-btn {
-    background-image: none;
-    background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.08);
-    border-radius: 14px;
-    min-height: 48px;
-    padding: 10px 14px;
-    color: @c-dark;
-    box-shadow: none;
-    transition: background-color 140ms ease, border-color 140ms ease;
-}
-button.home-action-btn:hover {
-    background-color: alpha(@c-blue, 0.08);
-    border-color: alpha(@c-blue, 0.45);
-}
-button.home-action-btn:active {
-    background-color: alpha(@c-blue, 0.14);
-}
-.home-action-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: @c-dark;
-}
-.home-action-key {
-    font-size: 11px;
-    color: alpha(@c-dark, 0.55);
 }
 
 /* === 4. Control Center (HIG: Concentric 18/12px Sheet, Thick Sliders) === */
@@ -630,3 +622,83 @@ button.ctrl-pill-btn:hover {
     color: @c-dark;
 }
 /* === End Control Sheet HIG Add-ons === */
+
+/* === MINIOS HOME TWILIGHT === */
+window.home-window,
+window.home-window.background {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+.home-root {
+    background-color: transparent;
+}
+
+.home-hero {
+    margin-bottom: 120px;
+}
+
+.home-clock {
+    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-size: 136px;
+    font-weight: 400;
+    letter-spacing: -4px;
+    color: @c-light;
+    font-feature-settings: "tnum";
+}
+
+.home-date {
+    font-family: "Google Sans Flex", "Noto Sans Thai", sans-serif;
+    font-size: 20px;
+    font-weight: 500;
+    color: alpha(@c-light, 0.92);
+    margin-top: 4px;
+    margin-bottom: 34px;
+}
+
+entry.home-search {
+    background-color: alpha(@c-dark, 0.72);
+    background-image: none;
+    color: @c-light;
+    border: 1.5px solid alpha(@c-blue, 0.90);
+    border-radius: 26px;
+    padding: 0 20px;
+    font-size: 15px;
+    min-height: 52px;
+    box-shadow: none;
+}
+
+entry.home-search > text > placeholder {
+    color: alpha(@c-light, 0.78);
+}
+
+entry.home-search:focus-within {
+    border-color: @c-blue;
+    background-color: alpha(@c-dark, 0.86);
+}
+
+.home-status-pill {
+    background-color: alpha(@c-dark, 0.78);
+    border: 1px solid alpha(@c-light, 0.14);
+    border-radius: 22px;
+    padding: 12px 26px;
+    margin-bottom: 92px;
+    font-size: 13px;
+    font-feature-settings: "tnum";
+}
+
+.home-stat-key {
+    color: alpha(@c-light, 0.72);
+    font-weight: 400;
+}
+
+.home-stat-val {
+    color: @c-light;
+    font-weight: 600;
+}
+
+.home-stat-ok {
+    color: @c-green;
+    font-weight: 600;
+}
