@@ -1724,3 +1724,4 @@ window.bar-window, window.bar-window.background, window.dock-window, window.dock
 }
 .home-rail-card:nth-child(2) { background-position: 0 0, -36px -260px; }
 .home-rail-card:nth-child(3) { background-position: 0 0, -36px -396px; }
+.dock-btn { min-height: 36px; min-width: 42px; /* dock-28 */ padding: 2px 7px; margin: 3px 2px; }
