@@ -292,11 +292,11 @@ fn build_ui(app: &Application) {
     window.set_keyboard_mode(KeyboardMode::Exclusive);
 
     // === Unified Dark Bento Sheet ===
-    let sheet = GtkBox::new(Orientation::Vertical, 14);
+    let sheet = GtkBox::new(Orientation::Vertical, 12);
     sheet.add_css_class("control-sheet");
     sheet.set_halign(Align::Center);
     sheet.set_valign(Align::Center);
-    sheet.set_size_request(700, -1);
+    sheet.set_size_request(680, -1);
 
     let modal_only = std::env::var("MINIOS_MODAL_ONLY").is_ok();
     if modal_only {
@@ -458,7 +458,10 @@ fn build_ui(app: &Application) {
 
     let bat_pill = build_battery_pill();
 
-    let close_btn = Button::with_label("×");
+    let close_btn = Button::new();
+    let close_img = Image::from_icon_name("window-close-symbolic");
+    close_img.set_pixel_size(14);
+    close_btn.set_child(Some(&close_img));
     close_btn.add_css_class("ctrl-close-btn");
     close_btn.set_tooltip_text(Some("Close (Esc)"));
     let win_close = window.clone();
@@ -700,12 +703,14 @@ fn build_ui(app: &Application) {
     pwr_card.append(&pwr_box);
     left_col.append(&pwr_card);
 
-    // --- Right Column: Full-Height Wi-Fi Card with Inline Password ---
-    let wifi_card = make_card(10);
+    // --- Right Column: Compact Wi-Fi Card + System Snapshot Card ---
+    let right_col = GtkBox::new(Orientation::Vertical, 12);
+
+    let wifi_card = make_card(8);
     wifi_card.set_vexpand(true);
 
     let wifi_header = GtkBox::new(Orientation::Horizontal, 8);
-    let wifi_lbl = Label::new(Some("Wi-Fi Networks"));
+    let wifi_lbl = Label::new(Some("Wi-Fi"));
     wifi_lbl.add_css_class("section-title");
     wifi_lbl.set_xalign(0.0);
     wifi_lbl.set_hexpand(true);
@@ -724,12 +729,90 @@ fn build_ui(app: &Application) {
 
     let wifi_list = GtkBox::new(Orientation::Vertical, 6);
     let wifi_scroll = ScrolledWindow::builder()
-        .min_content_height(280)
+        .min_content_height(155)
         .vexpand(true)
         .hexpand(true)
         .child(&wifi_list)
         .build();
     wifi_card.append(&wifi_scroll);
+
+    // System Snapshot Card (fills lower-right symmetrically with live metrics)
+    let sys_card = make_card(8);
+    let sys_hdr = GtkBox::new(Orientation::Horizontal, 8);
+    let sys_lbl = Label::new(Some("System"));
+    sys_lbl.add_css_class("section-title");
+    sys_lbl.set_xalign(0.0);
+    sys_lbl.set_hexpand(true);
+
+    let mon_btn = Button::with_label("Monitor");
+    mon_btn.add_css_class("ctrl-pill-btn");
+    let win_mon = window.clone();
+    mon_btn.connect_clicked(move |_| {
+        let _ = Command::new("foot")
+            .args(["--app-id=minios-monitor", "-T", "Monitor", "-e", "top"])
+            .spawn();
+        win_mon.close();
+    });
+    sys_hdr.append(&sys_lbl);
+    sys_hdr.append(&mon_btn);
+    sys_card.append(&sys_hdr);
+
+    let (mem_text, mem_frac) = match myos_core::memory::read_default() {
+        Ok(m) => (
+            format!("{:.1} / {:.1} GB ({}%)", m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0, m.percent),
+            f64::from(m.percent) / 100.0,
+        ),
+        Err(_) => ("--".to_string(), 0.0),
+    };
+    let disk_text = Command::new("df")
+        .args(["-BG", "--output=used,size", "/"])
+        .output()
+        .ok()
+        .and_then(|o| {
+            let s = String::from_utf8_lossy(&o.stdout);
+            let line = s.lines().nth(1)?;
+            let mut it = line.split_whitespace();
+            let used = it.next()?.trim_end_matches('G');
+            let total = it.next()?.trim_end_matches('G');
+            Some(format!("{used} / {total} GB"))
+        })
+        .unwrap_or_else(|| "--".to_string());
+    let uptime_text = std::fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+        .map(|secs| {
+            let mins = (secs as u64) / 60;
+            let h = mins / 60;
+            let m = mins % 60;
+            if h > 0 { format!("{h}h {m}m") } else { format!("{m}m") }
+        })
+        .unwrap_or_else(|| "--".to_string());
+
+    let mk_sys_row = |k: &str, v: &str| {
+        let r = GtkBox::new(Orientation::Horizontal, 8);
+        r.add_css_class("ctrl-sys-row");
+        let kl = Label::new(Some(k));
+        kl.add_css_class("ctrl-sys-key");
+        kl.set_xalign(0.0);
+        kl.set_hexpand(true);
+        let vl = Label::new(Some(v));
+        vl.add_css_class("ctrl-sys-val");
+        vl.set_xalign(1.0);
+        r.append(&kl);
+        r.append(&vl);
+        r
+    };
+    let mem_bar = gtk4::ProgressBar::new();
+    mem_bar.add_css_class("ctrl-sys-bar");
+    mem_bar.set_fraction(mem_frac);
+
+    sys_card.append(&mk_sys_row("Memory", &mem_text));
+    sys_card.append(&mem_bar);
+    sys_card.append(&mk_sys_row("Storage", &disk_text));
+    sys_card.append(&mk_sys_row("Uptime", &uptime_text));
+
+    right_col.append(&wifi_card);
+    right_col.append(&sys_card);
 
     populate_wifi(&wifi_list, &status_lbl, None, false);
 
@@ -759,7 +842,7 @@ fn build_ui(app: &Application) {
     });
 
     cols.append(&left_col);
-    cols.append(&wifi_card);
+    cols.append(&right_col);
     sheet.append(&cols);
     sheet.append(&status_lbl);
 

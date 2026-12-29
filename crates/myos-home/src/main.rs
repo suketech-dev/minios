@@ -395,7 +395,9 @@ fn build_ui(app: &Application) {
     view.search.connect_search_changed(move |entry| {
         if let Some(bounds) = entry.compute_bounds(&root_pos) {
             let top = (bounds.y() + bounds.height() + 8.0).round() as i32;
+            let left = bounds.x().round() as i32;
             rb.set_margin_top(top);
+            rb.set_margin_start(left);
         }
         let found = build_results(&entry.text());
         render_results(&rb, &found, &sel_c, &rs_c, &se_c);
@@ -456,6 +458,23 @@ fn build_ui(app: &Application) {
         }
     });
     view.search.add_controller(key_ctrl);
+
+    view.quick_terminal.connect_clicked(|_| {
+        run_action(&SearchAction::App("1", "foot", &["foot"]));
+    });
+    view.quick_browser.connect_clicked(|_| {
+        run_action(&SearchAction::App("2", "firefox-esr", &["firefox-esr"]));
+    });
+    view.quick_files.connect_clicked(|_| {
+        run_action(&SearchAction::App("3", "pcmanfm", &["pcmanfm"]));
+    });
+    view.quick_monitor.connect_clicked(|_| {
+        run_action(&SearchAction::App(
+            "4",
+            "minios-monitor",
+            &["foot", "--app-id=minios-monitor", "-T", "Monitor", "-e", "top"],
+        ));
+    });
 
     window.set_child(Some(&view.root));
 

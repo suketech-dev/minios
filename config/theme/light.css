@@ -316,3 +316,72 @@ entry.home-search image,
 searchentry.home-search image {
     -gtk-icon-size: 16px;
 }
+
+/* === Bento Dashboard Desktop + Compact Control Snapshot (Light) === */
+.home-clock {
+    font-size: 96px;
+    font-weight: 300;
+    margin-bottom: 2px;
+}
+.home-date {
+    font-size: 18px;
+    margin-bottom: 22px;
+}
+.home-bento-card {
+    background-color: alpha(@c-light, 0.88);
+    border: 1px solid #d0d0d0;
+    border-radius: 16px;
+    padding: 14px 16px;
+}
+.home-card-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #6b6b6b;
+}
+.home-stat-row {
+    padding: 2px 0;
+}
+button.home-quick-btn {
+    background-image: none;
+    background-color: #f5f5f5;
+    border: 1px solid #d0d0d0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    box-shadow: none;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+button.home-quick-btn:hover {
+    background-color: #ebebeb;
+    border-color: @c-blue;
+}
+.home-quick-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: @c-dark;
+}
+.home-quick-hint {
+    font-size: 11px;
+    color: #6b6b6b;
+    font-feature-settings: "tnum" 1;
+}
+.ctrl-sys-key {
+    font-size: 12px;
+    color: #6b6b6b;
+}
+.ctrl-sys-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: @c-dark;
+    font-feature-settings: "tnum" 1;
+}
+progressbar.ctrl-sys-bar trough {
+    min-height: 5px;
+    border-radius: 3px;
+    background-color: #d0d0d0;
+}
+progressbar.ctrl-sys-bar progress {
+    min-height: 5px;
+    border-radius: 3px;
+    background-color: @c-blue;
+}
