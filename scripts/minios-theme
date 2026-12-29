@@ -30,6 +30,7 @@ if [[ "$MODE" == "light" ]]; then
   C_UNFOCUSED="#d0d0d0 #ebebeb #6b6b6b #d0d0d0 #d0d0d0"
   C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
   GTK_PREFER_DARK=0
+  GTK_THEME_NAME="Adwaita"
   COLOR_SCHEME="prefer-light"
 else
   cp "$REPO_THEME/style.css" "$TMP_CSS"
@@ -39,6 +40,7 @@ else
   C_UNFOCUSED="#333333 #2a2a2a #9a9a9a #333333 #333333"
   C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
   GTK_PREFER_DARK=1
+  GTK_THEME_NAME="Adwaita-dark"
   COLOR_SCHEME="prefer-dark"
 fi
 
@@ -52,13 +54,11 @@ client.unfocused        $C_UNFOCUSED
 client.urgent           $C_URGENT
 SWAY_CONF
 
-for f in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do
-  cat > "$f" << INI
+cat > "$HOME/.config/gtk-4.0/settings.ini" << INI
 [Settings]
 gtk-application-prefer-dark-theme=$GTK_PREFER_DARK
-gtk-theme-name=Adwaita
+gtk-theme-name=$GTK_THEME_NAME
 INI
-done
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
@@ -67,13 +67,75 @@ export SWAYSOCK="${SWAYSOCK:-$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock 2>/dev/null
 
 if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface color-scheme "$COLOR_SCHEME" 2>/dev/null || true
-  gsettings set org.gnome.desktop.interface gtk-theme "Adwaita" 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME_NAME" 2>/dev/null || true
 fi
 
 if [[ -n "${SWAYSOCK:-}" ]]; then
   swaymsg "client.focused $C_FOCUSED; client.focused_inactive $C_INACTIVE; client.unfocused $C_UNFOCUSED; client.urgent $C_URGENT" >/dev/null 2>&1 || true
   [[ -f "$WALL" ]] && swaymsg "output * bg $WALL fill" >/dev/null 2>&1 || true
 fi
+
+
+# Live foot theme sync (theme.ini for new windows + OSC 10/11 for open foot PTYs)
+mkdir -p "$HOME/.config/foot"
+if [[ "$MODE" == "light" ]]; then
+  cat > "$HOME/.config/foot/theme.ini" << 'FOOT_LIGHT'
+[colors]
+alpha=1.0
+background=fafafa
+foreground=333333
+regular0=333333
+regular1=bd2c00
+regular2=2e7d32
+regular3=c9510c
+regular4=4078c0
+regular5=6e5494
+regular6=00796b
+regular7=6b6b6b
+bright0=6b6b6b
+bright1=bd2c00
+bright2=388e3c
+bright3=c9510c
+bright4=2b5b9e
+bright5=5a427a
+bright6=00695c
+bright7=333333
+FOOT_LIGHT
+  OSC_SEQ='\033]10;#333333\007\033]11;#fafafa\007'
+else
+  cat > "$HOME/.config/foot/theme.ini" << 'FOOT_DARK'
+[colors]
+alpha=1.0
+background=1e1e1e
+foreground=fafafa
+regular0=333333
+regular1=bd2c00
+regular2=6cc644
+regular3=c9510c
+regular4=4078c0
+regular5=6e5494
+regular6=4ec9b0
+regular7=f5f5f5
+bright0=6b6b6b
+bright1=e05d44
+bright2=85d65c
+bright3=e07a3d
+bright4=6b9ee0
+bright5=9478bd
+bright6=70dfd0
+bright7=fafafa
+FOOT_DARK
+  OSC_SEQ='\033]10;#fafafa\007\033]11;#1e1e1e\007'
+fi
+
+for fpid in $(pgrep -x foot 2>/dev/null || true); do
+  for cpid in $(pgrep -P "$fpid" 2>/dev/null || true); do
+    tty_dev="$(readlink -f "/proc/$cpid/fd/0" 2>/dev/null || true)"
+    if [[ "$tty_dev" == /dev/pts/* && -w "$tty_dev" ]]; then
+      printf "$OSC_SEQ" > "$tty_dev" 2>/dev/null || true
+    fi
+  done
+done
 
 if [[ "$REOPEN_CONTROL" -eq 1 ]]; then
   pkill -x myos-control 2>/dev/null || true
