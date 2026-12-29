@@ -1,11 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <defs>
-    <linearGradient id="g-mon" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fafafa" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#333333" stop-opacity="0.10"/>
-    </linearGradient>
-  </defs>
-  <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="#6cc644"/>
-  <rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="url(#g-mon)" stroke="#333333" stroke-opacity="0.20" stroke-width="1"/>
-  <path d="M7 17H11L13.5 11.5L17 21.5L19.5 15.5L21 17H25" fill="none" stroke="#333333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd06a"/><stop offset="1" stop-color="#2f7d3e"/></linearGradient><clipPath id="c"><rect width="128" height="128" rx="30"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="128" height="128" fill="url(#g)"/><path d="M0 98C28 82 52 90 74 98S110 102 128 90V128H0Z" fill="#1b1633" opacity=".22"/><path d="M0 114C34 100 66 116 92 114S118 108 128 108V128H0Z" fill="#1b1633" opacity=".28"/></g>
+<path d="M26 64h18l10-24 18 46 11-22h19" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" stroke="#fff"/>
 </svg>

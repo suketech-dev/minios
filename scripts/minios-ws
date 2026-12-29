@@ -1,0 +1,10 @@
+#!/bin/sh
+WS="$1"
+APP_ID="$2"
+shift 2
+
+swaymsg "workspace number $WS" >/dev/null
+
+if ! swaymsg -t get_tree | grep -qiE "\"(app_id|class)\": \"$APP_ID\""; then
+    nohup "$@" >/dev/null 2>&1 &
+fi
