@@ -1287,3 +1287,11 @@ button.bar-win-btn.bar-win-close:hover {
     border-color: @c-red;
     color: @c-light;
 }
+
+/* Unified 16px symbolic icon sizing (Topbar + Home Search) */
+button.bar-icon-btn image,
+menubutton.bar-power-btn image,
+entry.home-search image,
+searchentry.home-search image {
+    -gtk-icon-size: 16px;
+}

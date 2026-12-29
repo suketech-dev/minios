@@ -628,7 +628,7 @@ fn build_ui(app: &Application) {
     let pwr_box = GtkBox::new(Orientation::Horizontal, 8);
     pwr_box.set_homogeneous(true);
 
-    let (suspend_btn, _) = power_button("weather-clear-night-symbolic", "Sleep");
+    let (suspend_btn, _) = power_button("sleep-symbolic", "Sleep");
     let (reboot_btn, _) = power_button("view-refresh-symbolic", "Reboot");
     let (poweroff_btn, _) = power_button("system-shutdown-symbolic", "Shut Down");
     poweroff_btn.add_css_class("danger-btn");

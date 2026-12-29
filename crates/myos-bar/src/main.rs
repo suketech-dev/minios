@@ -123,7 +123,7 @@ fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> B
     let row = GtkBox::new(Orientation::Horizontal, 10);
     row.set_valign(Align::Center);
     let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(15);
+    img.set_pixel_size(16);
     let lbl = Label::new(Some(label));
     lbl.set_xalign(0.0);
     lbl.set_hexpand(true);
@@ -143,7 +143,7 @@ fn build_power_menu_button() -> MenuButton {
     menu.add_css_class("bar-power-menu");
     menu.set_size_request(196, -1);
 
-    let sleep_btn = power_menu_item("weather-clear-night-symbolic", "Sleep", None);
+    let sleep_btn = power_menu_item("sleep-symbolic", "Sleep", None);
     let reboot_btn = power_menu_item("view-refresh-symbolic", "Reboot…", None);
     let shutdown_btn = power_menu_item("system-shutdown-symbolic", "Shut Down…", Some("danger"));
     let sep = Separator::new(Orientation::Horizontal);
@@ -195,7 +195,7 @@ fn bar_sep() -> Separator {
 
 fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
     let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(15);
+    img.set_pixel_size(16);
     let btn = Button::new();
     btn.set_child(Some(&img));
     btn.set_tooltip_text(Some(tooltip));
@@ -336,7 +336,7 @@ fn build_ui(app: &Application) {
 
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
     let bat_img = Image::from_icon_name("battery-missing-symbolic");
-    bat_img.set_pixel_size(15);
+    bat_img.set_pixel_size(16);
     let bat_lbl = Label::new(Some("--%"));
     bat_lbl.add_css_class("bar-bat-text");
     bat_box.append(&bat_img);

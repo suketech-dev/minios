@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e5494"/><stop offset="1" stop-color="#574276"/></linearGradient><clipPath id="c"><rect width="128" height="128" rx="30"/></clipPath></defs>
-<g clip-path="url(#c)"><rect width="128" height="128" fill="url(#g)"/><path d="M0 98C28 82 52 90 74 98S110 102 128 90V128H0Z" fill="#333333" opacity=".22"/><path d="M0 114C34 100 66 116 92 114S118 108 128 108V128H0Z" fill="#333333" opacity=".28"/></g>
-<path d="M30 44a6 6 0 0 1 6-6h18l10 10h28a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6Z" fill="#fff"/><path d="M30 58h68" stroke="#6e5494" stroke-width="5"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" ><rect x="2" y="2" width="60" height="60" rx="16" fill="#6e5494"/><g transform="translate(10.4 10.4) scale(1.8)" color="#fafafa" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a1 1 0 011-1h5l2 3h9a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></g></svg>
