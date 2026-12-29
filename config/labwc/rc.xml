@@ -85,5 +85,33 @@
   </keyboard>
 
   <windowRules>
+    <windowRule identifier="*">
+      <action name="Maximize"/>
+    </windowRule>
+    <windowRule title="File Upload*">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="760" height="480"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
+    <windowRule title="Open*">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="760" height="480"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
+    <windowRule title="Save*">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="760" height="480"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
+    <windowRule title="Choose*">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="760" height="480"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
+    <windowRule title="Select*">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="760" height="480"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
   </windowRules>
 </labwc_config>
