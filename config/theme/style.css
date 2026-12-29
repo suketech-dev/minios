@@ -1699,3 +1699,28 @@ button.ctrl-hero-btn-ghost:hover {
 }
 
 .ctrl-blur-scrim { background: rgba(10, 12, 18, 0.34); }
+
+/* === FROSTED GLASS BLUR === */
+window.bar-window, window.bar-window.background, window.dock-window, window.dock-window.background {
+    background-color: transparent; background-image: none; border: none;
+}
+.bar-root {
+    background-color: transparent;
+    background-image: linear-gradient(rgba(22,24,32,0.44), rgba(22,24,32,0.44)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
+    background-size: 100% 100%, 1440px 900px; background-position: 0 0, 0px 0px; background-repeat: no-repeat;
+    border-bottom: 1px solid rgba(250,250,250,0.14);
+}
+.dock-pill {
+    background-color: transparent;
+    background-image: linear-gradient(rgba(22,24,32,0.48), rgba(22,24,32,0.48)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
+    background-size: 100% 100%, 1440px 900px; background-position: 0 0, 0px -858px; background-repeat: no-repeat;
+    border-top: 1px solid rgba(250,250,250,0.14); 
+}
+.home-rail-card {
+    background-color: transparent;
+    background-image: linear-gradient(rgba(22,24,32,0.48), rgba(22,24,32,0.48)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
+    background-size: 100% 100%, 1440px 900px; background-position: 0 0, -36px -66px; background-repeat: no-repeat;
+    border: 1px solid rgba(250,250,250,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.home-rail-card:nth-child(2) { background-position: 0 0, -36px -260px; }
+.home-rail-card:nth-child(3) { background-position: 0 0, -36px -396px; }

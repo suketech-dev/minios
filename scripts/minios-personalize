@@ -19,6 +19,8 @@ apply_wallpaper() {
   export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | head -n1 | xargs -r basename)}"
   if pgrep -x labwc >/dev/null 2>&1 && [[ -f "$wall" ]]; then
     pkill -x swaybg 2>/dev/null || true
+    myos-control --blur-wallpaper "$wall" "$HOME/.config/myos/wallpaper-blur-${mode}.png" 2>/dev/null || true
+    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
     nohup swaybg -i "$wall" -m fill >/dev/null 2>&1 &
   fi
 }

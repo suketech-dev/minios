@@ -18,6 +18,13 @@ use myos_core::{audio, battery, brightness, power, wifi, SystemRunner};
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
 fn main() -> glib::ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() == 4 && args[1] == "--blur-wallpaper" {
+        return match generate_blurred_wallpaper(&args[2], &args[3]) {
+            Ok(()) => glib::ExitCode::SUCCESS,
+            Err(e) => { eprintln!("blur-wallpaper error: {e}"); glib::ExitCode::FAILURE }
+        };
+    }
     let app = Application::builder()
         .application_id("dev.minios.control")
         .build();
@@ -1439,4 +1446,29 @@ fn capture_blurred_backdrop() -> Option<gdk::Texture> {
         (w * 3) as i32,
     );
     Some(gdk::Texture::for_pixbuf(&pb))
+}
+
+fn generate_blurred_wallpaper(input: &str, output: &str) -> Result<(), String> {
+    let pb = gtk4::gdk_pixbuf::Pixbuf::from_file(input).map_err(|e| format!("{e}"))?;
+    let (sw, sh) = (pb.width() as f64, pb.height() as f64);
+    let sc = (360.0 / sw).max(225.0 / sh);
+    let (nw, nh) = ((sw * sc).ceil() as i32, (sh * sc).ceil() as i32);
+    let scaled = pb.scale_simple(nw, nh, gtk4::gdk_pixbuf::InterpType::Bilinear).ok_or("scale")?;
+    let crop = scaled.new_subpixbuf(((nw - 360) / 2).max(0), ((nh - 225) / 2).max(0), 360.min(nw), 225.min(nh));
+    let (w, h, nc, rs) = (crop.width() as usize, crop.height() as usize, crop.n_channels() as usize, crop.rowstride() as usize);
+    let raw = crop.read_pixel_bytes();
+    let mut rgb = vec![0u8; w * h * 3];
+    for y in 0..h {
+        for x in 0..w {
+            let (si, di) = (y * rs + x * nc, (y * w + x) * 3);
+            rgb[di..di + 3].copy_from_slice(&raw[si..si + 3]);
+        }
+    }
+    box_blur_rgb(&mut rgb, w, h, 9, 3);
+    let bytes = glib::Bytes::from_owned(rgb);
+    let out = gtk4::gdk_pixbuf::Pixbuf::from_bytes(&bytes, gtk4::gdk_pixbuf::Colorspace::Rgb, false, 8, w as i32, h as i32, (w * 3) as i32);
+    let tmp = format!("{output}.tmp");
+    out.savev(&tmp, "png", &[]).map_err(|e| format!("{e}"))?;
+    std::fs::rename(&tmp, output).map_err(|e| format!("{e}"))?;
+    Ok(())
 }
