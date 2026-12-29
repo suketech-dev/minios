@@ -296,7 +296,7 @@ fn build_ui(app: &Application) {
     sheet.add_css_class("control-sheet");
     sheet.set_halign(Align::Center);
     sheet.set_valign(Align::Center);
-    sheet.set_size_request(680, -1);
+    sheet.set_size_request(660, -1);
 
     let modal_only = std::env::var("MINIOS_MODAL_ONLY").is_ok();
     if modal_only {
@@ -456,6 +456,112 @@ fn build_ui(app: &Application) {
     status_lbl.set_xalign(0.0);
     status_lbl.add_css_class("status-msg");
     status_lbl.set_visible(false);
+
+    // === Hero Profile & Wallpaper Banner (Control Center V5) ===
+    let hero_wrap = Overlay::new();
+    hero_wrap.add_css_class("ctrl-hero");
+    hero_wrap.set_overflow(gtk4::Overflow::Hidden);
+    hero_wrap.set_size_request(624, 92);
+
+    let hero_bg = {
+        let pic = gtk4::Picture::new();
+        if let Some(tex) = load_hero_texture(&current_wallpaper_path()) {
+            pic.set_paintable(Some(&tex));
+        }
+        pic.set_can_shrink(true);
+        pic.set_size_request(624, 92);
+        pic
+    };
+    hero_wrap.set_child(Some(&hero_bg));
+
+    let hero_scrim = GtkBox::new(Orientation::Horizontal, 12);
+    hero_scrim.add_css_class("ctrl-hero-scrim");
+    hero_scrim.set_hexpand(true);
+    hero_scrim.set_vexpand(true);
+    hero_scrim.set_valign(Align::Fill);
+
+    let av_path = format!(
+        "{}/.config/myos/icons/minios-avatar.svg",
+        std::env::var("HOME").unwrap_or_default()
+    );
+    let av_img = Image::from_file(&av_path);
+    av_img.set_pixel_size(48);
+    av_img.add_css_class("ctrl-hero-avatar");
+
+    let hero_meta = GtkBox::new(Orientation::Vertical, 2);
+    hero_meta.set_valign(Align::Center);
+    hero_meta.set_hexpand(true);
+    let hero_user = Label::new(Some("popsuke"));
+    hero_user.add_css_class("ctrl-hero-name");
+    hero_user.set_xalign(0.0);
+    let hero_sub = Label::new(Some(if is_light { "MiniOS · Light Glass" } else { "MiniOS · Dark Glass" }));
+    hero_sub.add_css_class("ctrl-hero-sub");
+    hero_sub.set_xalign(0.0);
+    hero_meta.append(&hero_user);
+    hero_meta.append(&hero_sub);
+
+    let hero_actions = GtkBox::new(Orientation::Horizontal, 6);
+    hero_actions.set_valign(Align::Center);
+    let av_chg = Button::with_label("Photo");
+    av_chg.add_css_class("ctrl-hero-btn");
+    av_chg.set_tooltip_text(Some("Change profile photo"));
+    let wp_chg = Button::with_label("Wallpaper");
+    wp_chg.add_css_class("ctrl-hero-btn");
+    wp_chg.set_tooltip_text(Some("Change wallpaper for current theme"));
+    let pers_rst = Button::with_label("Reset");
+    pers_rst.add_css_class("ctrl-hero-btn-ghost");
+    pers_rst.set_tooltip_text(Some("Reset photo and wallpaper to default"));
+    hero_actions.append(&av_chg);
+    hero_actions.append(&wp_chg);
+    hero_actions.append(&pers_rst);
+
+    hero_scrim.append(&av_img);
+    hero_scrim.append(&hero_meta);
+    hero_scrim.append(&hero_actions);
+    hero_wrap.add_overlay(&hero_scrim);
+    sheet.append(&hero_wrap);
+
+    {
+        let (win_c, st_c, img_c, path_c) = (window.clone(), status_lbl.clone(), av_img.clone(), av_path.clone());
+        av_chg.connect_clicked(move |_| {
+            let (st2, img2, p2) = (st_c.clone(), img_c.clone(), path_c.clone());
+            pick_image(win_c.clone(), "Choose Profile Photo", move |chosen| {
+                let (img3, p3) = (img2.clone(), p2.clone());
+                run_personalize(
+                    vec!["avatar".into(), chosen.to_string_lossy().into_owned()],
+                    st2.clone(),
+                    move || img3.set_from_file(Some(&p3)),
+                );
+            });
+        });
+    }
+    {
+        let (win_c, st_c, bg_c) = (window.clone(), status_lbl.clone(), hero_bg.clone());
+        wp_chg.connect_clicked(move |_| {
+            let (st2, bg2) = (st_c.clone(), bg_c.clone());
+            pick_image(win_c.clone(), "Choose Wallpaper", move |chosen| {
+                let bg3 = bg2.clone();
+                run_personalize(
+                    vec!["wallpaper".into(), chosen.to_string_lossy().into_owned()],
+                    st2.clone(),
+                    move || if let Some(tex) = load_hero_texture(&current_wallpaper_path()) { bg3.set_paintable(Some(&tex)); },
+                );
+            });
+        });
+    }
+    {
+        let (st_c, img_c, path_c, bg_c) = (status_lbl.clone(), av_img.clone(), av_path.clone(), hero_bg.clone());
+        pers_rst.connect_clicked(move |_| {
+            let (st2, img2, p2, bg2) = (st_c.clone(), img_c.clone(), path_c.clone(), bg_c.clone());
+            run_personalize(vec!["avatar-reset".into()], st2.clone(), move || {
+                img2.set_from_file(Some(&p2));
+                let bg3 = bg2.clone();
+                run_personalize(vec!["wallpaper-reset".into()], st2.clone(), move || {
+                    if let Some(tex) = load_hero_texture(&current_wallpaper_path()) { bg3.set_paintable(Some(&tex)); };
+                });
+            });
+        });
+    }
 
     let runner = SystemRunner;
     let wifi_on = wifi::is_enabled(&runner).unwrap_or(false);
@@ -836,90 +942,8 @@ fn build_ui(app: &Application) {
     sys_card.append(&kpi_row);
     sys_card.append(&mem_bar);
 
-    // Personalize Card (Profile Avatar & Wallpaper)
-    let pers_card = make_card(8);
-    let pers_title = Label::new(Some("PERSONALIZE"));
-    pers_title.add_css_class("ctrl-kpi-title");
-    pers_title.set_xalign(0.0);
-    pers_card.append(&pers_title);
-
-    let av_path = format!(
-        "{}/.config/myos/icons/minios-avatar.svg",
-        std::env::var("HOME").unwrap_or_default()
-    );
-    let av_row = GtkBox::new(Orientation::Horizontal, 8);
-    av_row.set_valign(Align::Center);
-    let av_img = Image::from_file(&av_path);
-    av_img.set_pixel_size(28);
-    let av_lbl = Label::new(Some("Profile Photo"));
-    av_lbl.set_hexpand(true);
-    av_lbl.set_xalign(0.0);
-    let av_chg = Button::with_label("Change");
-    let av_rst = Button::with_label("Reset");
-    av_row.append(&av_img);
-    av_row.append(&av_lbl);
-    av_row.append(&av_chg);
-    av_row.append(&av_rst);
-    pers_card.append(&av_row);
-
-    let wp_row = GtkBox::new(Orientation::Horizontal, 8);
-    wp_row.set_valign(Align::Center);
-    let wp_lbl = Label::new(Some("Wallpaper"));
-    wp_lbl.set_hexpand(true);
-    wp_lbl.set_xalign(0.0);
-    let wp_chg = Button::with_label("Change");
-    let wp_rst = Button::with_label("Reset");
-    wp_row.append(&wp_lbl);
-    wp_row.append(&wp_chg);
-    wp_row.append(&wp_rst);
-    pers_card.append(&wp_row);
-
-    {
-        let (win_c, st_c, img_c, path_c) = (window.clone(), status_lbl.clone(), av_img.clone(), av_path.clone());
-        av_chg.connect_clicked(move |_| {
-            let (st2, img2, p2) = (st_c.clone(), img_c.clone(), path_c.clone());
-            pick_image(win_c.clone(), "Choose Profile Photo", move |chosen| {
-                let (img3, p3) = (img2.clone(), p2.clone());
-                run_personalize(
-                    vec!["avatar".into(), chosen.to_string_lossy().into_owned()],
-                    st2.clone(),
-                    move || img3.set_from_file(Some(&p3)),
-                );
-            });
-        });
-    }
-    {
-        let (st_c, img_c, path_c) = (status_lbl.clone(), av_img.clone(), av_path.clone());
-        av_rst.connect_clicked(move |_| {
-            let (img2, p2) = (img_c.clone(), path_c.clone());
-            run_personalize(vec!["avatar-reset".into()], st_c.clone(), move || {
-                img2.set_from_file(Some(&p2));
-            });
-        });
-    }
-    {
-        let (win_c, st_c) = (window.clone(), status_lbl.clone());
-        wp_chg.connect_clicked(move |_| {
-            let st2 = st_c.clone();
-            pick_image(win_c.clone(), "Choose Wallpaper", move |chosen| {
-                run_personalize(
-                    vec!["wallpaper".into(), chosen.to_string_lossy().into_owned()],
-                    st2.clone(),
-                    || {},
-                );
-            });
-        });
-    }
-    {
-        let st_c = status_lbl.clone();
-        wp_rst.connect_clicked(move |_| {
-            run_personalize(vec!["wallpaper-reset".into()], st_c.clone(), || {});
-        });
-    }
-
     right_col.append(&wifi_card);
     right_col.append(&sys_card);
-    right_col.append(&pers_card);
 
     populate_wifi(&wifi_list, &status_lbl, None, false);
 
@@ -960,6 +984,33 @@ fn build_ui(app: &Application) {
     window.present();
 }
 
+
+fn current_wallpaper_path() -> PathBuf {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let mode = std::fs::read_to_string(home.join(".config/myos/theme"))
+        .map(|s| if s.trim() == "light" { "light" } else { "dark" })
+        .unwrap_or("dark");
+    let custom = home.join(format!(".config/myos/wallpaper-custom-{mode}"));
+    if custom.is_file() {
+        return custom;
+    }
+    if mode == "light" {
+        home.join("myos/config/theme/wallpaper-light.png")
+    } else {
+        home.join("myos/config/theme/wallpaper.png")
+    }
+}
+
+fn load_hero_texture(path: &PathBuf) -> Option<gdk::Texture> {
+    let pb = gtk4::gdk_pixbuf::Pixbuf::from_file_at_scale(path, 624, -1, true).ok()?;
+    let (w, h) = (pb.width(), pb.height());
+    let cropped = if h > 92 {
+        pb.new_subpixbuf(0, (h - 92) / 2, w.min(624), 92)
+    } else {
+        pb
+    };
+    Some(gdk::Texture::for_pixbuf(&cropped))
+}
 
 #[allow(deprecated)]
 fn pick_image<F: Fn(PathBuf) + 'static>(win: ApplicationWindow, title: &str, on_pick: F) {
