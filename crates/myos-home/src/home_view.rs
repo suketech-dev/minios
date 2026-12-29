@@ -1,13 +1,13 @@
-//! miniOS Home view (GTK4) — 8-Color Sunset layout.
+//! miniOS Home view (GTK4) — 8-Color Sunset layout with floating Overlay Search Dropdown.
 use gtk4::prelude::*;
 use gtk4 as gtk;
 
 pub struct HomeView {
-    pub root: gtk::Box,
+    pub root: gtk::Overlay,
     pub clock: gtk::Label,
     pub date: gtk::Label,
     pub search: gtk::SearchEntry,
-    pub search_hint: gtk::Label,
+    pub results_box: gtk::Box,
     pub mem_value: gtk::Label,
     pub disk_value: gtk::Label,
     pub wifi_name: gtk::Label,
@@ -26,16 +26,17 @@ fn stat_pair(key: &str, val_class: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
 }
 
 pub fn build() -> HomeView {
-    let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    root.add_css_class("home-root");
-    root.set_hexpand(true);
-    root.set_vexpand(true);
+    let base = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    base.add_css_class("home-root");
+    base.set_hexpand(true);
+    base.set_vexpand(true);
 
     let hero = gtk::Box::new(gtk::Orientation::Vertical, 0);
     hero.add_css_class("home-hero");
     hero.set_halign(gtk::Align::Center);
     hero.set_valign(gtk::Align::Center);
     hero.set_vexpand(true);
+    hero.set_margin_bottom(120);
 
     let clock = gtk::Label::new(Some("--:--"));
     clock.add_css_class("home-clock");
@@ -49,15 +50,9 @@ pub fn build() -> HomeView {
     search.set_size_request(480, 52);
     search.set_halign(gtk::Align::Center);
 
-    let search_hint = gtk::Label::new(None);
-    search_hint.add_css_class("home-search-hint");
-    search_hint.set_halign(gtk::Align::Center);
-    search_hint.set_visible(false);
-
     hero.append(&clock);
     hero.append(&date);
     hero.append(&search);
-    hero.append(&search_hint);
 
     let status = gtk::Box::new(gtk::Orientation::Horizontal, 28);
     status.add_css_class("home-status-pill");
@@ -73,15 +68,29 @@ pub fn build() -> HomeView {
     status.append(&disk_row);
     status.append(&wifi_row);
 
-    root.append(&hero);
-    root.append(&status);
+    base.append(&hero);
+    base.append(&status);
+
+    // Floating Layer-3 dropdown — never affects layout measurement of hero/clock
+    let root = gtk::Overlay::new();
+    root.set_child(Some(&base));
+
+    let results_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    results_box.add_css_class("home-results");
+    results_box.set_size_request(480, -1);
+    results_box.set_halign(gtk::Align::Center);
+    results_box.set_valign(gtk::Align::Start);
+    results_box.set_visible(false);
+
+    root.add_overlay(&results_box);
+    root.set_measure_overlay(&results_box, false);
 
     HomeView {
         root,
         clock,
         date,
         search,
-        search_hint,
+        results_box,
         mem_value,
         disk_value,
         wifi_name,

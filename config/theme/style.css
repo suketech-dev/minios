@@ -636,7 +636,7 @@ window.home-window.background {
 }
 
 .home-hero {
-    margin-bottom: 120px;
+    margin-bottom: 0;
 }
 
 .home-clock {
@@ -1095,4 +1095,39 @@ button.confirm-action-btn.confirm-warn {
 }
 button.confirm-action-btn.confirm-warn:hover {
     background-color: alpha(@c-orange, 0.85);
+}
+
+/* === HOME SEARCH DROPDOWN === */
+.home-results {
+    background-color: #4a4a4a;
+    border: 1px solid #6e6e6e;
+    border-radius: 14px;
+    padding: 4px;
+    box-shadow: none;
+}
+
+button.home-result-row {
+    background-color: transparent;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 0 12px;
+    box-shadow: none;
+}
+
+button.home-result-row:hover {
+    background-color: alpha(@c-light, 0.08);
+}
+
+button.home-result-row.selected {
+    background-color: alpha(@c-blue, 0.30);
+    border-color: @c-blue;
+}
+
+.home-result-label {
+    color: @c-light;
+    font-size: 15px;
+    font-weight: 500;
 }
