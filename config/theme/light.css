@@ -290,3 +290,21 @@ button.dock-btn.active:hover {
 button.dock-btn.active .dock-indicator {
     background-color: @c-blue;
 }
+
+/* === Topbar Window Controls === */
+.bar-win-title {
+    color: @c-dark;
+}
+button.bar-win-btn {
+    background-color: alpha(@c-dark, 0.06);
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.16);
+}
+button.bar-win-btn:hover {
+    background-color: alpha(@c-dark, 0.12);
+}
+button.bar-win-btn.bar-win-close:hover {
+    background-color: @c-red;
+    border-color: @c-red;
+    color: @c-light;
+}

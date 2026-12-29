@@ -1259,3 +1259,31 @@ button.dock-btn.active .dock-indicator {
     min-height: 3px;
     background-color: @c-blue;
 }
+
+/* === Topbar Window Controls === */
+.bar-win-title {
+    color: @c-light;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0 4px 0 2px;
+}
+button.bar-win-btn {
+    background-image: none;
+    background-color: alpha(@c-light, 0.10);
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.14);
+    border-radius: 6px;
+    min-width: 22px;
+    min-height: 20px;
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+button.bar-win-btn:hover {
+    background-color: alpha(@c-light, 0.22);
+}
+button.bar-win-btn.bar-win-close:hover {
+    background-color: @c-red;
+    border-color: @c-red;
+    color: @c-light;
+}

@@ -328,17 +328,28 @@ fn launch_action(action: DockAction) {
                     return;
                 }
             }
-            let focus_exact = format!("[app_id=\"^(?i){app_id}$\"] focus");
-            let focus_app = format!("[app_id=\"(?i){app_id}\"] focus");
-            let focus_cls = format!("[class=\"(?i){app_id}\"] focus");
-            let sway_focus = |crit: &str| {
+            let sway_ok = |crit: &str| {
                 Command::new("swaymsg")
                     .arg(crit)
                     .output()
                     .is_ok_and(|o| o.status.success() && sway_cmd_succeeded(&String::from_utf8_lossy(&o.stdout)))
             };
-            if !toggle && (sway_focus(&focus_exact) || sway_focus(&focus_app) || sway_focus(&focus_cls)) {
-                return;
+            if !toggle {
+                let focus_exact = format!("[app_id=\"^(?i){app_id}$\"] focus");
+                let focus_app = format!("[app_id=\"(?i){app_id}\"] focus");
+                let focus_cls = format!("[class=\"(?i){app_id}\"] focus");
+                let restore_exact = format!("[app_id=\"^(?i){app_id}$\"] scratchpad show, floating disable");
+                let restore_app = format!("[app_id=\"(?i){app_id}\"] scratchpad show, floating disable");
+                let restore_cls = format!("[class=\"(?i){app_id}\"] scratchpad show, floating disable");
+                if sway_ok(&focus_exact)
+                    || sway_ok(&focus_app)
+                    || sway_ok(&focus_cls)
+                    || sway_ok(&restore_exact)
+                    || sway_ok(&restore_app)
+                    || sway_ok(&restore_cls)
+                {
+                    return;
+                }
             }
             let mut cmd = Command::new(bin);
             cmd.args(args);
