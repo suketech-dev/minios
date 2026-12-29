@@ -26,6 +26,7 @@ exec gtklock \
     "${EXTRA_ARGS[@]}" \
     -b "$WALL" \
     -s "$CSS" \
+    -x "$HOME/.config/myos/gtklock-layout.xml" \
     -t "%H:%M" \
     -D "%A, %d %B" \
     -f
