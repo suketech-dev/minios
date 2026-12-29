@@ -135,7 +135,7 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
     } else {
         Image::from_icon_name(fallback)
     };
-    img.set_pixel_size(26);
+    img.set_pixel_size(28);
     img
 }
 
