@@ -1,0 +1,14 @@
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots >/dev/null 2>&1 &
+systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal >/dev/null 2>&1 &
+
+THEME="$(cat "$HOME/.config/myos/theme" 2>/dev/null || echo dark)"
+if [ "$THEME" = "light" ]; then
+  WALL="$HOME/myos/config/theme/wallpaper-light.png"
+else
+  WALL="$HOME/myos/config/theme/wallpaper.png"
+fi
+swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+
+GSK_RENDERER=cairo myos-home >/dev/null 2>&1 &
+GSK_RENDERER=cairo myos-bar >/dev/null 2>&1 &
+GSK_RENDERER=cairo myos-launcher >/dev/null 2>&1 &

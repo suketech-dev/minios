@@ -3,8 +3,15 @@ WS="$1"
 APP_ID="$2"
 shift 2
 
-swaymsg "workspace number $WS" >/dev/null
-
-if ! swaymsg -t get_tree | grep -qiE "\"(app_id|class)\": \"$APP_ID\""; then
-    nohup "$@" >/dev/null 2>&1 &
+if [ -n "${SWAYSOCK:-}" ]; then
+    swaymsg "workspace number $WS" >/dev/null 2>&1 || true
+    if ! swaymsg -t get_tree | grep -qiE "\"(app_id|class)\": \"$APP_ID\""; then
+        nohup "$@" >/dev/null 2>&1 &
+    fi
+    exit 0
 fi
+
+if wlrctl toplevel focus "app_id:$APP_ID" >/dev/null 2>&1; then
+    exit 0
+fi
+nohup "$@" >/dev/null 2>&1 &

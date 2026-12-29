@@ -204,6 +204,42 @@ fn running_comms() -> Vec<String> {
         .collect()
 }
 
+fn is_sway() -> bool {
+    std::env::var_os("SWAYSOCK").is_some()
+}
+
+fn wlr_open_app_ids() -> Vec<String> {
+    let Ok(out) = Command::new("wlrctl").args(["toplevel", "list"]).output() else {
+        return Vec::new();
+    };
+    if !out.status.success() {
+        return Vec::new();
+    }
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| line.split_once(':').map(|(id, _)| id.trim().to_lowercase()))
+        .filter(|id| !id.is_empty())
+        .collect()
+}
+
+fn wlr_focused_app_id(open_ids: &[String]) -> String {
+    let mut seen = Vec::new();
+    for id in open_ids {
+        if seen.iter().any(|s| s == id) {
+            continue;
+        }
+        seen.push(id.clone());
+        let ok = Command::new("wlrctl")
+            .args(["toplevel", "find", &format!("app_id:{id}"), "state:focused"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if ok {
+            return id.clone();
+        }
+    }
+    String::new()
+}
+
 fn sway_tree_compact() -> String {
     Command::new("swaymsg")
         .args(["-r", "-t", "get_tree"])
@@ -308,9 +344,13 @@ fn focused_app_from_tree(json: &str) -> String {
 fn launch_action(action: DockAction) {
     match action {
         DockAction::Workspace(num) => {
-            let _ = Command::new("swaymsg")
-                .args(["workspace", "number", &num.to_string()])
-                .status();
+            if is_sway() {
+                let _ = Command::new("swaymsg")
+                    .args(["workspace", "number", &num.to_string()])
+                    .status();
+            } else {
+                let _ = Command::new("wlrctl").args(["toplevel", "minimize"]).status();
+            }
         }
         DockAction::App {
             bin,
@@ -335,20 +375,41 @@ fn launch_action(action: DockAction) {
                     .is_ok_and(|o| o.status.success() && sway_cmd_succeeded(&String::from_utf8_lossy(&o.stdout)))
             };
             if !toggle {
-                let focus_exact = format!("[app_id=\"^(?i){app_id}$\"] focus");
-                let focus_app = format!("[app_id=\"(?i){app_id}\"] focus");
-                let focus_cls = format!("[class=\"(?i){app_id}\"] focus");
-                let restore_exact = format!("[app_id=\"^(?i){app_id}$\"] scratchpad show, floating disable");
-                let restore_app = format!("[app_id=\"(?i){app_id}\"] scratchpad show, floating disable");
-                let restore_cls = format!("[class=\"(?i){app_id}\"] scratchpad show, floating disable");
-                if sway_ok(&focus_exact)
-                    || sway_ok(&focus_app)
-                    || sway_ok(&focus_cls)
-                    || sway_ok(&restore_exact)
-                    || sway_ok(&restore_app)
-                    || sway_ok(&restore_cls)
-                {
-                    return;
+                if is_sway() {
+                    let focus_exact = format!("[app_id=\"^(?i){app_id}$\"] focus");
+                    let focus_app = format!("[app_id=\"(?i){app_id}\"] focus");
+                    let focus_cls = format!("[class=\"(?i){app_id}\"] focus");
+                    let restore_exact = format!("[app_id=\"^(?i){app_id}$\"] scratchpad show, floating disable");
+                    let restore_app = format!("[app_id=\"(?i){app_id}\"] scratchpad show, floating disable");
+                    let restore_cls = format!("[class=\"(?i){app_id}\"] scratchpad show, floating disable");
+                    if sway_ok(&focus_exact)
+                        || sway_ok(&focus_app)
+                        || sway_ok(&focus_cls)
+                        || sway_ok(&restore_exact)
+                        || sway_ok(&restore_app)
+                        || sway_ok(&restore_cls)
+                    {
+                        return;
+                    }
+                } else {
+                    let app_spec = format!("app_id:{app_id}");
+                    let is_focused = Command::new("wlrctl")
+                        .args(["toplevel", "find", &app_spec, "state:focused"])
+                        .status()
+                        .is_ok_and(|s| s.success());
+                    if is_focused {
+                        let _ = Command::new("wlrctl")
+                            .args(["toplevel", "minimize", &app_spec])
+                            .status();
+                        return;
+                    }
+                    let focused = Command::new("wlrctl")
+                        .args(["toplevel", "focus", &app_spec])
+                        .status()
+                        .is_ok_and(|s| s.success());
+                    if focused {
+                        return;
+                    }
                 }
             }
             let mut cmd = Command::new(bin);
@@ -443,9 +504,16 @@ fn build_ui(app: &Application) {
     }
 
     let update = Rc::new(move || {
-        let tree = sway_tree_compact();
-        let tree_lower = tree.to_lowercase();
-        let focus = focused_app_from_tree(&tree);
+        let (focus, tree_lower, open_ids) = if is_sway() {
+            let tree = sway_tree_compact();
+            let tl = tree.to_lowercase();
+            let f = focused_app_from_tree(&tree);
+            (f, tl, Vec::new())
+        } else {
+            let ids = wlr_open_app_ids();
+            let f = wlr_focused_app_id(&ids);
+            (f, String::new(), ids)
+        };
         let up = running_comms();
         for (proc_name, key, indicator, text, btn) in &items_ui {
             let active = if key.is_empty() {
@@ -455,7 +523,10 @@ fn build_ui(app: &Application) {
             };
             let running = proc_name
                 .is_some_and(|p| up.iter().any(|c| c.as_str() == p))
-                || (!key.is_empty() && tree_lower.contains(&format!("\"app_id\":\"{key}\"")));
+                || (!key.is_empty() && (
+                    tree_lower.contains(&format!("\"app_id\":\"{key}\""))
+                    || open_ids.iter().any(|id| id.contains(key))
+                ));
 
             text.set_visible(false);
             if active {
@@ -475,7 +546,7 @@ fn build_ui(app: &Application) {
 
     let _ = update();
     let u_timer = Rc::clone(&update);
-    glib::timeout_add_seconds_local(5, move || u_timer());
+    glib::timeout_add_local(std::time::Duration::from_millis(if is_sway() { 5000 } else { 400 }), move || u_timer());
 
     let sub_cell: Rc<RefCell<Option<gio::Subprocess>>> = Rc::new(RefCell::new(None));
     let sub_kill = Rc::clone(&sub_cell);

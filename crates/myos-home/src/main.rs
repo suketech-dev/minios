@@ -108,6 +108,12 @@ fn home_workspace_is_empty() -> bool {
     if control_is_running() {
         return false;
     }
+    if std::env::var_os("SWAYSOCK").is_none() {
+        return !std::process::Command::new("wlrctl")
+            .args(["toplevel", "find", "state:unminimized"])
+            .status()
+            .is_ok_and(|s| s.success());
+    }
     let Ok(out) = std::process::Command::new("swaymsg")
         .args(["-t", "get_workspaces"])
         .output()
@@ -269,7 +275,7 @@ fn run_action(action: &SearchAction) {
                     return;
                 }
             }
-            let _ = Command::new("swaymsg").args(["workspace", "number", ws]).status();
+            if std::env::var_os("SWAYSOCK").is_some() { let _ = Command::new("swaymsg").args(["workspace", "number", ws]).status(); }
             spawn_detached(cmd[0], &cmd[1..]);
         }
         SearchAction::Control => spawn_detached("myos-control", &[]),
@@ -281,7 +287,7 @@ fn run_action(action: &SearchAction) {
             } else {
                 format!("https://www.google.com/search?q={}", percent_encode(q))
             };
-            let _ = Command::new("swaymsg").args(["workspace", "number", "2"]).status();
+            if std::env::var_os("SWAYSOCK").is_some() { let _ = Command::new("swaymsg").args(["workspace", "number", "2"]).status(); }
             spawn_detached("firefox-esr", &[&url]);
         }
     }

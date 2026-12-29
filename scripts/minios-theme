@@ -70,6 +70,22 @@ if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME_NAME" 2>/dev/null || true
 fi
 
+
+# Live labwc window decoration & wallpaper sync
+mkdir -p "$HOME/.local/share/themes/MiniOS/openbox-3"
+if [[ "$MODE" == "light" ]]; then
+  cp "$HOME/myos/config/labwc/themerc-light" "$HOME/.local/share/themes/MiniOS/openbox-3/themerc" 2>/dev/null || true
+else
+  cp "$HOME/myos/config/labwc/themerc-dark" "$HOME/.local/share/themes/MiniOS/openbox-3/themerc" 2>/dev/null || true
+fi
+if pgrep -x labwc >/dev/null 2>&1; then
+  pkill -HUP -x labwc 2>/dev/null || true
+  if [[ -f "$WALL" ]]; then
+    pkill -x swaybg 2>/dev/null || true
+    nohup swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+  fi
+fi
+
 if [[ -n "${SWAYSOCK:-}" ]]; then
   swaymsg "client.focused $C_FOCUSED; client.focused_inactive $C_INACTIVE; client.unfocused $C_UNFOCUSED; client.urgent $C_URGENT" >/dev/null 2>&1 || true
   [[ -f "$WALL" ]] && swaymsg "output * bg $WALL fill" >/dev/null 2>&1 || true

@@ -250,58 +250,6 @@ fn find_enclosing_object(bytes: &[u8], pos: usize) -> Option<&[u8]> {
     None
 }
 
-fn app_label_from_tree(json: &str) -> Option<String> {
-    let compact: String = json.chars().filter(|c| !c.is_whitespace()).collect();
-    let bytes = compact.as_bytes();
-    for (idx, _) in compact.match_indices(r#""focused":true"#) {
-        let Some(obj_bytes) = find_enclosing_object(bytes, idx) else { continue; };
-        let Ok(obj) = std::str::from_utf8(obj_bytes) else { continue; };
-        let raw = obj
-            .split_once(r#""app_id":""#)
-            .and_then(|(_, t)| t.split('"').next())
-            .filter(|v| !v.is_empty())
-            .or_else(|| {
-                obj.split_once(r#""class":""#)
-                    .and_then(|(_, t)| t.split('"').next())
-                    .filter(|v| !v.is_empty())
-            });
-        if let Some(raw) = raw {
-            let raw_low = raw.to_lowercase();
-            let label = match raw_low.as_str() {
-                s if s.contains("minios-monitor") => "Monitor",
-                s if s.contains("foot") => "Terminal",
-                s if s.contains("firefox") => "Firefox",
-                s if s.contains("pcmanfm") => "Files",
-                other => other,
-            };
-            return Some(label.to_string());
-        }
-    }
-    None
-}
-
-fn focused_app_label() -> Option<String> {
-    let out = std::process::Command::new("swaymsg")
-        .args(["-t", "get_tree"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    app_label_from_tree(&String::from_utf8_lossy(&out.stdout))
-}
-
-#[cfg(test)]
-mod win_ctrl_tests {
-    use super::app_label_from_tree;
-
-    #[test]
-    fn finds_focused_app_across_nested_rects() {
-        let tree = r#"{"nodes":[{"app_id":"pcmanfm","rect":{"x":0,"y":0},"focused":true}]}"#;
-        assert_eq!(app_label_from_tree(tree).as_deref(), Some("Files"));
-    }
-}
-
 fn build_ui(app: &Application) {
     load_css();
 
@@ -330,7 +278,13 @@ fn build_ui(app: &Application) {
     apps_btn.set_child(Some(&build_brand_wordmark()));
     apps_btn.set_tooltip_text(Some("MiniOS Home (⌘0)"));
     apps_btn.add_css_class("bar-brand-btn");
-    apps_btn.connect_clicked(|_| spawn_reaped("swaymsg", &["workspace", "number", "0"], false));
+    apps_btn.connect_clicked(|_| {
+        if std::env::var_os("SWAYSOCK").is_some() {
+            spawn_reaped("swaymsg", &["workspace", "number", "0"], false);
+        } else {
+            spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
+        }
+    });
 
     let ver_lbl = Label::new(Some(VERSION_LABEL));
     ver_lbl.add_css_class("bar-ver-text");
@@ -339,47 +293,6 @@ fn build_ui(app: &Application) {
     left.append(&apps_btn);
     left.append(&bar_sep());
     left.append(&ver_lbl);
-
-    // Compact window controls (shown only when an app window is focused)
-    let win_ctrl = GtkBox::new(Orientation::Horizontal, 4);
-    win_ctrl.set_valign(Align::Center);
-    win_ctrl.add_css_class("bar-win-ctrl");
-    win_ctrl.append(&bar_sep());
-
-    let win_app_lbl = Label::new(None);
-    win_app_lbl.add_css_class("bar-win-title");
-    win_app_lbl.set_valign(Align::Center);
-
-    let min_btn = Button::with_label("−");
-    min_btn.add_css_class("bar-win-btn");
-    min_btn.set_tooltip_text(Some("Minimize window"));
-    min_btn.connect_clicked(|_| spawn_reaped("swaymsg", &["workspace", "number", "9"], false));
-
-    let close_btn = Button::with_label("×");
-    close_btn.add_css_class("bar-win-btn");
-    close_btn.add_css_class("bar-win-close");
-    close_btn.set_tooltip_text(Some("Close window"));
-    close_btn.connect_clicked(|_| spawn_reaped("swaymsg", &["kill"], false));
-
-    win_ctrl.append(&win_app_lbl);
-    win_ctrl.append(&min_btn);
-    win_ctrl.append(&close_btn);
-    win_ctrl.set_visible(false);
-
-    let wc_ref = win_ctrl.clone();
-    let wl_ref = win_app_lbl.clone();
-    let refresh_wc = move || {
-        match focused_app_label() {
-            Some(name) => {
-                wl_ref.set_text(&name);
-                wc_ref.set_visible(true);
-            }
-            None => wc_ref.set_visible(false),
-        }
-        glib::ControlFlow::Continue
-    };
-    let _ = refresh_wc();
-    glib::timeout_add_local(std::time::Duration::from_millis(400), refresh_wc);
 
     // === Center: Clock ===
     let clock_label = Label::new(Some("--:--"));
@@ -447,7 +360,6 @@ fn build_ui(app: &Application) {
 
     root.set_start_widget(Some(&left));
     root.set_center_widget(Some(&clock_label));
-    right.append(&win_ctrl);
     root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
