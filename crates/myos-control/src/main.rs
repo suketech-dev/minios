@@ -435,26 +435,6 @@ fn build_ui(app: &Application) {
         .and_then(|h| std::fs::read_to_string(h.join(".config/myos/theme")).ok())
         .map(|s| s.trim() == "light")
         .unwrap_or(false);
-    let theme_btn = Button::new();
-    theme_btn.add_css_class("ctrl-pill-btn");
-    let tb_box = GtkBox::new(Orientation::Horizontal, 5);
-    tb_box.set_valign(Align::Center);
-    let tb_icon = Image::from_icon_name(if is_light {
-        "weather-clear-night-symbolic"
-    } else {
-        "weather-clear-symbolic"
-    });
-    tb_icon.set_pixel_size(13);
-    let tb_lbl = Label::new(Some(if is_light { "Dark" } else { "Light" }));
-    tb_box.append(&tb_icon);
-    tb_box.append(&tb_lbl);
-    theme_btn.set_child(Some(&tb_box));
-    theme_btn.set_tooltip_text(Some("Toggle Light / Dark Mode"));
-    theme_btn.connect_clicked(|_| {
-        let _ = Command::new("minios-theme")
-            .args(["toggle", "--reopen-control"])
-            .spawn();
-    });
 
     let bat_pill = build_battery_pill();
 
@@ -468,7 +448,6 @@ fn build_ui(app: &Application) {
     close_btn.connect_clicked(move |_| win_close.close());
 
     header.append(&title);
-    header.append(&theme_btn);
     header.append(&bat_pill);
     header.append(&close_btn);
     sheet.append(&header);
@@ -503,6 +482,7 @@ fn build_ui(app: &Application) {
         if bt_on { "On" } else { "Off" },
     );
     bt_badge.add_css_class(if bt_on { "is-blue" } else { "is-off" });
+    if bt_on { bt_tile.add_css_class("is-active-blue"); }
     let bt_state = Rc::new(Cell::new(bt_on));
     let bt_state_c = Rc::clone(&bt_state);
     let bt_badge_c = bt_badge.clone();
@@ -527,7 +507,9 @@ fn build_ui(app: &Application) {
             st.set(actual);
             badge.remove_css_class("is-blue");
             badge.remove_css_class("is-off");
+            btn.remove_css_class("is-active-blue");
             if actual {
+                btn.add_css_class("is-active-blue");
                 badge.add_css_class("is-blue");
                 icon.set_icon_name(Some("bluetooth-active-symbolic"));
                 sub.set_text("On");
@@ -549,18 +531,22 @@ fn build_ui(app: &Application) {
         if mic_muted { "Off" } else { "On" },
     );
     mic_badge.add_css_class(if mic_muted { "is-off" } else { "is-purple" });
+    if !mic_muted { mic_tile.add_css_class("is-active-purple"); }
     let mb_c = mic_badge.clone();
     let mi_c = mic_icon.clone();
     let ms_c = mic_sub.clone();
+    let mt_c = mic_tile.clone();
     mic_tile.connect_clicked(move |_| {
         let muted = mic_toggle_mute();
         mb_c.remove_css_class("is-purple");
         mb_c.remove_css_class("is-off");
+        mt_c.remove_css_class("is-active-purple");
         if muted {
             mb_c.add_css_class("is-off");
             mi_c.set_icon_name(Some("microphone-sensitivity-muted-symbolic"));
             ms_c.set_text("Off");
         } else {
+            mt_c.add_css_class("is-active-purple");
             mb_c.add_css_class("is-purple");
             mi_c.set_icon_name(Some("audio-input-microphone-symbolic"));
             ms_c.set_text("On");
@@ -570,6 +556,51 @@ fn build_ui(app: &Application) {
     bento_row.append(&bt_tile);
     bento_row.append(&mic_tile);
     left_col.append(&bento_row);
+
+    let bento_row2 = GtkBox::new(Orientation::Horizontal, 10);
+    bento_row2.set_homogeneous(true);
+
+    let (theme_tile, theme_badge, _, _) = make_bento_tile(
+        if is_light { "weather-clear-symbolic" } else { "weather-clear-night-symbolic" },
+        "Theme",
+        if is_light { "Light" } else { "Dark" },
+    );
+    if is_light {
+        theme_badge.add_css_class("is-orange");
+        theme_tile.add_css_class("is-active-orange");
+    } else {
+        theme_badge.add_css_class("is-purple");
+        theme_tile.add_css_class("is-active-purple");
+    }
+    theme_tile.connect_clicked(|_| {
+        let _ = Command::new("minios-theme")
+            .args(["toggle", "--reopen-control"])
+            .spawn();
+    });
+
+    let mem_snapshot = myos_core::memory::read_default().ok();
+    let mem_pct_str = mem_snapshot
+        .as_ref()
+        .map(|m| format!("RAM {}%", m.percent))
+        .unwrap_or_else(|| "System".to_string());
+    let (mon_tile, mon_badge, _, _) = make_bento_tile(
+        "utilities-system-monitor-symbolic",
+        "Monitor",
+        &mem_pct_str,
+    );
+    mon_badge.add_css_class("is-green");
+    mon_tile.add_css_class("is-active-green");
+    let win_mon_tile = window.clone();
+    mon_tile.connect_clicked(move |_| {
+        let _ = Command::new("foot")
+            .args(["--app-id=minios-monitor", "-T", "Monitor", "-e", "top"])
+            .spawn();
+        win_mon_tile.close();
+    });
+
+    bento_row2.append(&theme_tile);
+    bento_row2.append(&mon_tile);
+    left_col.append(&bento_row2);
 
     // Sliders Card
     let sliders_card = make_card(14);
@@ -589,6 +620,7 @@ fn build_ui(app: &Application) {
         vol_val.set_text(&format!("{pct}%"));
         let _ = vol_tx.send(pct);
     });
+    vol_scale.add_css_class("slider-blue");
     sliders_card.append(&vol_wrap);
 
     let br_pct = brightness::get_state(&runner).map(|b| b.percent).unwrap_or(50);
@@ -606,6 +638,7 @@ fn build_ui(app: &Application) {
         br_val.set_text(&format!("{pct}%"));
         let _ = br_tx.send(pct);
     });
+    br_scale.add_css_class("slider-orange");
     sliders_card.append(&br_wrap);
 
     if let Some(kbd_pct) = read_kbd_backlight() {
@@ -621,14 +654,17 @@ fn build_ui(app: &Application) {
             kbd_val.set_text(&format!("{pct}%"));
             let _ = kbd_tx.send(pct);
         });
+        kbd_scale.add_css_class("slider-purple");
         sliders_card.append(&kbd_wrap);
     }
 
     left_col.append(&sliders_card);
 
     // Power Segmented Card
-    let pwr_card = make_card(8);
-    let pwr_box = GtkBox::new(Orientation::Horizontal, 8);
+    let pwr_card = GtkBox::new(Orientation::Horizontal, 0);
+    pwr_card.add_css_class("ctrl-power-footer");
+    let pwr_box = GtkBox::new(Orientation::Horizontal, 10);
+    pwr_box.set_hexpand(true);
     pwr_box.set_homogeneous(true);
 
     let (suspend_btn, _) = power_button("sleep-symbolic", "Sleep");
@@ -701,7 +737,7 @@ fn build_ui(app: &Application) {
     pwr_box.append(&reboot_btn);
     pwr_box.append(&poweroff_btn);
     pwr_card.append(&pwr_box);
-    left_col.append(&pwr_card);
+
 
     // --- Right Column: Compact Wi-Fi Card + System Snapshot Card ---
     let right_col = GtkBox::new(Orientation::Vertical, 12);
@@ -736,35 +772,17 @@ fn build_ui(app: &Application) {
         .build();
     wifi_card.append(&wifi_scroll);
 
-    // System Snapshot Card (fills lower-right symmetrically with live metrics)
-    let sys_card = make_card(8);
-    let sys_hdr = GtkBox::new(Orientation::Horizontal, 8);
-    let sys_lbl = Label::new(Some("System"));
-    sys_lbl.add_css_class("section-title");
-    sys_lbl.set_xalign(0.0);
-    sys_lbl.set_hexpand(true);
-
-    let mon_btn = Button::with_label("Monitor");
-    mon_btn.add_css_class("ctrl-pill-btn");
-    let win_mon = window.clone();
-    mon_btn.connect_clicked(move |_| {
-        let _ = Command::new("foot")
-            .args(["--app-id=minios-monitor", "-T", "Monitor", "-e", "top"])
-            .spawn();
-        win_mon.close();
-    });
-    sys_hdr.append(&sys_lbl);
-    sys_hdr.append(&mon_btn);
-    sys_card.append(&sys_hdr);
-
-    let (mem_text, mem_frac) = match myos_core::memory::read_default() {
-        Ok(m) => (
-            format!("{:.1} / {:.1} GB ({}%)", m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0, m.percent),
+    // System 3-Column KPI Strip Card
+    let sys_card = make_card(10);
+    let (mem_big, mem_sub, mem_frac) = match mem_snapshot {
+        Some(m) => (
+            format!("{}%", m.percent),
+            format!("{:.1}/{:.1} GB", m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0),
             f64::from(m.percent) / 100.0,
         ),
-        Err(_) => ("--".to_string(), 0.0),
+        None => ("--".to_string(), "--".to_string(), 0.0),
     };
-    let disk_text = Command::new("df")
+    let (disk_big, disk_sub) = Command::new("df")
         .args(["-BG", "--output=used,size", "/"])
         .output()
         .ok()
@@ -774,10 +792,10 @@ fn build_ui(app: &Application) {
             let mut it = line.split_whitespace();
             let used = it.next()?.trim_end_matches('G');
             let total = it.next()?.trim_end_matches('G');
-            Some(format!("{used} / {total} GB"))
+            Some((format!("{used} GB"), format!("of {total} GB")))
         })
-        .unwrap_or_else(|| "--".to_string());
-    let uptime_text = std::fs::read_to_string("/proc/uptime")
+        .unwrap_or_else(|| ("--".to_string(), "--".to_string()));
+    let uptime_big = std::fs::read_to_string("/proc/uptime")
         .ok()
         .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
         .map(|secs| {
@@ -788,28 +806,35 @@ fn build_ui(app: &Application) {
         })
         .unwrap_or_else(|| "--".to_string());
 
-    let mk_sys_row = |k: &str, v: &str| {
-        let r = GtkBox::new(Orientation::Horizontal, 8);
-        r.add_css_class("ctrl-sys-row");
-        let kl = Label::new(Some(k));
-        kl.add_css_class("ctrl-sys-key");
-        kl.set_xalign(0.0);
-        kl.set_hexpand(true);
-        let vl = Label::new(Some(v));
-        vl.add_css_class("ctrl-sys-val");
-        vl.set_xalign(1.0);
-        r.append(&kl);
-        r.append(&vl);
-        r
+    let kpi_row = GtkBox::new(Orientation::Horizontal, 8);
+    kpi_row.set_homogeneous(true);
+    let mk_kpi = |title: &str, big: &str, sub: &str| {
+        let bx = GtkBox::new(Orientation::Vertical, 2);
+        bx.add_css_class("ctrl-kpi-box");
+        let tl = Label::new(Some(title));
+        tl.add_css_class("ctrl-kpi-title");
+        tl.set_xalign(0.0);
+        let bl = Label::new(Some(big));
+        bl.add_css_class("ctrl-kpi-big");
+        bl.set_xalign(0.0);
+        let sl = Label::new(Some(sub));
+        sl.add_css_class("ctrl-kpi-sub");
+        sl.set_xalign(0.0);
+        bx.append(&tl);
+        bx.append(&bl);
+        bx.append(&sl);
+        bx
     };
+    kpi_row.append(&mk_kpi("MEMORY", &mem_big, &mem_sub));
+    kpi_row.append(&mk_kpi("STORAGE", &disk_big, &disk_sub));
+    kpi_row.append(&mk_kpi("UPTIME", &uptime_big, "Active"));
+
     let mem_bar = gtk4::ProgressBar::new();
     mem_bar.add_css_class("ctrl-sys-bar");
     mem_bar.set_fraction(mem_frac);
 
-    sys_card.append(&mk_sys_row("Memory", &mem_text));
+    sys_card.append(&kpi_row);
     sys_card.append(&mem_bar);
-    sys_card.append(&mk_sys_row("Storage", &disk_text));
-    sys_card.append(&mk_sys_row("Uptime", &uptime_text));
 
     right_col.append(&wifi_card);
     right_col.append(&sys_card);
@@ -844,6 +869,7 @@ fn build_ui(app: &Application) {
     cols.append(&left_col);
     cols.append(&right_col);
     sheet.append(&cols);
+    sheet.append(&pwr_card);
     sheet.append(&status_lbl);
 
     overlay.set_child(Some(&sheet));
