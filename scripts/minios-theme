@@ -1,0 +1,51 @@
+#!/bin/sh
+set -e
+STATE="$HOME/.config/myos/theme"
+BASE="$HOME/myos/config/theme/style.css"
+LIGHT="$HOME/myos/config/theme/light.css"
+OUT="$HOME/.config/myos/style.css"
+
+CUR="dark"
+[ -f "$STATE" ] && CUR=$(cat "$STATE")
+
+MODE="${1:-toggle}"
+if [ "$MODE" = "toggle" ]; then
+    if [ "$CUR" = "light" ]; then MODE="dark"; else MODE="light"; fi
+fi
+
+printf '%s' "$MODE" > "$STATE"
+if [ "$MODE" = "light" ]; then
+    cat "$BASE" "$LIGHT" > "$OUT"
+else
+    cp "$BASE" "$OUT"
+fi
+
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(basename $(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1))}"
+export SWAYSOCK="${SWAYSOCK:-$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock 2>/dev/null | head -n1)}"
+
+if [ -n "$SWAYSOCK" ]; then
+    if [ "$MODE" = "light" ]; then
+        if [ -f "$HOME/.config/myos/wallpaper-light.png" ]; then
+            swaymsg "output * bg $HOME/.config/myos/wallpaper-light.png fill" >/dev/null 2>&1 || true
+        else
+            swaymsg "output * bg #f5f5f5 solid_color" >/dev/null 2>&1 || true
+        fi
+    else
+        swaymsg "output * bg $HOME/.config/myos/wallpaper.png fill" >/dev/null 2>&1 || true
+    fi
+fi
+
+for app in myos-bar myos-launcher myos-home; do
+    pkill -x "$app" 2>/dev/null || true
+done
+sleep 0.12
+for app in myos-bar myos-launcher myos-home; do
+    nohup env GSK_RENDERER=cairo "$app" >/dev/null 2>&1 &
+done
+
+if [ "${2:-}" = "--reopen-control" ]; then
+    pkill -x myos-control 2>/dev/null || true
+    sleep 0.15
+    nohup env GSK_RENDERER=cairo myos-control >/dev/null 2>&1 &
+fi

@@ -10,9 +10,10 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, CssProvider, Image,
-    Label, Orientation, ProgressBar, Separator,
+    Label, MenuButton, Orientation, Popover, ProgressBar, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
+use myos_core::power::{self, PowerAction};
 use myos_core::{audio, battery, memory, sway, wifi, SystemRunner};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
@@ -70,6 +71,101 @@ fn toggle_control_center() {
     if !closed {
         spawn_reaped("myos-control", &[], true);
     }
+}
+
+fn open_control_modal(mode: &str) {
+    let mode = mode.to_string();
+    std::thread::spawn(move || {
+        let was_running = Command::new("pkill")
+            .args(["-x", "myos-control"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if was_running {
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        if let Ok(mut child) = Command::new("myos-control")
+            .env("GSK_RENDERER", "cairo")
+            .env("MINIOS_PREVIEW_MODAL", &mode)
+            .env("MINIOS_MODAL_ONLY", "1")
+            .spawn()
+        {
+            let _ = child.wait();
+        }
+    });
+}
+
+fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> Button {
+    let btn = Button::new();
+    btn.add_css_class("bar-power-item");
+    if let Some(cls) = extra_class {
+        btn.add_css_class(cls);
+    }
+    let row = GtkBox::new(Orientation::Horizontal, 10);
+    row.set_valign(Align::Center);
+    let img = Image::from_icon_name(icon_name);
+    img.set_pixel_size(15);
+    let lbl = Label::new(Some(label));
+    lbl.set_xalign(0.0);
+    lbl.set_hexpand(true);
+    row.append(&img);
+    row.append(&lbl);
+    btn.set_child(Some(&row));
+    btn
+}
+
+fn build_power_menu_button() -> MenuButton {
+    let popover = Popover::new();
+    popover.add_css_class("bar-power-popover");
+    popover.set_has_arrow(false);
+    popover.set_offset(0, 6);
+
+    let menu = GtkBox::new(Orientation::Vertical, 4);
+    menu.add_css_class("bar-power-menu");
+    menu.set_size_request(196, -1);
+
+    let sleep_btn = power_menu_item("weather-clear-night-symbolic", "Sleep", None);
+    let reboot_btn = power_menu_item("view-refresh-symbolic", "Reboot…", None);
+    let shutdown_btn = power_menu_item("system-shutdown-symbolic", "Shut Down…", Some("danger"));
+    let sep = Separator::new(Orientation::Horizontal);
+    sep.add_css_class("bar-power-sep");
+    let ctrl_btn = power_menu_item("preferences-system-symbolic", "Control Center", None);
+
+    let p1 = popover.clone();
+    sleep_btn.connect_clicked(move |_| {
+        p1.popdown();
+        let _ = power::execute(&SystemRunner, PowerAction::Suspend);
+    });
+    let p2 = popover.clone();
+    reboot_btn.connect_clicked(move |_| {
+        p2.popdown();
+        open_control_modal("reboot");
+    });
+    let p3 = popover.clone();
+    shutdown_btn.connect_clicked(move |_| {
+        p3.popdown();
+        open_control_modal("shutdown");
+    });
+    let p4 = popover.clone();
+    ctrl_btn.connect_clicked(move |_| {
+        p4.popdown();
+        toggle_control_center();
+    });
+
+    menu.append(&sleep_btn);
+    menu.append(&reboot_btn);
+    menu.append(&shutdown_btn);
+    menu.append(&sep);
+    menu.append(&ctrl_btn);
+    popover.set_child(Some(&menu));
+
+    let btn = MenuButton::new();
+    btn.set_icon_name("system-shutdown-symbolic");
+    btn.set_tooltip_text(Some("Power Menu"));
+    btn.add_css_class("bar-icon-btn");
+    btn.add_css_class("bar-power-btn");
+    btn.set_popover(Some(&popover));
+    btn
 }
 
 fn bar_sep() -> Separator {
@@ -192,7 +288,7 @@ fn build_ui(app: &Application) {
     bat_btn.add_css_class("bar-icon-btn");
     bat_btn.connect_clicked(|_| toggle_control_center());
 
-    let (pwr_btn, _pwr_img) = icon_button("system-shutdown-symbolic", "Power & Controls (Super+C)");
+    let pwr_btn = build_power_menu_button();
 
     right.append(&ram_btn);
     right.append(&bar_sep());

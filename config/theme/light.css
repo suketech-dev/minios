@@ -1,0 +1,258 @@
+
+/* === MINIOS LIGHT MODE (STRICT 8-COLOR, WCAG AA) === */
+window.bar-window,
+window.bar-window.background {
+    background-color: alpha(@c-light, 0.94);
+    color: @c-dark;
+    border-bottom: 1px solid alpha(@c-dark, 0.14);
+}
+.bar-root,
+.bar-brand-btn,
+.bar-icon-btn,
+.bar-lang-btn,
+.brand-mini,
+.bar-clock,
+.bar-lang-text,
+.bar-bat-text,
+menubutton.bar-power-btn > button {
+    color: @c-dark;
+}
+.brand-os { color: @c-purple; }
+.bar-ver-text { color: alpha(@c-dark, 0.65); }
+.bar-sep { background-color: alpha(@c-dark, 0.16); }
+.bar-lang-btn {
+    background-color: alpha(@c-dark, 0.06);
+    border-color: alpha(@c-dark, 0.14);
+}
+.bar-brand-btn:hover,
+.bar-icon-btn:hover,
+.bar-lang-btn:hover,
+menubutton.bar-power-btn > button:hover,
+menubutton.bar-power-btn > button:checked {
+    background-color: alpha(@c-dark, 0.08);
+    border-color: alpha(@c-purple, 0.55);
+}
+.ram-bar trough { background-color: alpha(@c-dark, 0.14); }
+
+/* Home Light */
+.home-clock { color: @c-dark; }
+.home-date { color: alpha(@c-dark, 0.72); }
+
+entry.home-search {
+    background-color: @c-light;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.22);
+}
+entry.home-search > text > placeholder { color: #6b6b6b; }
+entry.home-search:focus-within {
+    border-color: @c-blue;
+    background-color: @c-light;
+}
+
+.home-status-pill {
+    background-color: alpha(@c-light, 0.94);
+    border: 1px solid alpha(@c-dark, 0.16);
+}
+.home-stat-key { color: alpha(@c-dark, 0.70); }
+.home-stat-val { color: @c-dark; }
+.home-stat-ok  { color: @c-blue; }
+
+/* Layer-3 Search Dropdown */
+.home-results {
+    background-color: @c-light;
+    border: 1px solid alpha(@c-dark, 0.20);
+}
+button.home-result-row,
+.home-result-label { color: @c-dark; }
+button.home-result-row:hover { background-color: alpha(@c-dark, 0.06); }
+button.home-result-row.selected {
+    background-color: alpha(@c-blue, 0.16);
+    border-color: @c-blue;
+}
+
+/* Dock Light */
+.dock-pill {
+    background-color: alpha(@c-light, 0.94);
+    border: 1px solid alpha(@c-purple, 0.45);
+}
+.dock-label { color: @c-dark; }
+.dock-sep { background-color: alpha(@c-dark, 0.16); }
+.dock-btn.active { background-color: alpha(@c-dark, 0.08); }
+
+/* Control Center Light */
+.control-sheet {
+    background-color: @c-surface;
+    color: @c-dark;
+    border: 1px solid alpha(@c-purple, 0.45);
+}
+.ctrl-sheet-title,
+.section-title,
+.bento-title,
+.ctrl-label { color: @c-dark; }
+.bento-sub,
+.ctrl-val,
+.dim,
+.status-msg,
+.launcher-item-sub,
+.wifi-sig,
+.wifi-hint { color: alpha(@c-dark, 0.68); }
+
+.ctrl-bat-pill,
+.control-sheet button.ctrl-pill-btn,
+.control-sheet button.ctrl-close-btn {
+    background-color: @c-light;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.20);
+}
+.control-sheet button.ctrl-pill-btn:hover {
+    background-color: @c-purple;
+    border-color: @c-purple;
+    color: @c-light;
+}
+.control-sheet button.ctrl-close-btn:hover {
+    background-color: @c-red;
+    border-color: @c-red;
+    color: @c-light;
+}
+
+.control-sheet .card,
+.control-sheet .bento-tile {
+    background-color: @c-light;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.12);
+}
+.control-sheet .bento-tile:hover {
+    background-color: @c-surface;
+    border-color: @c-purple;
+}
+.control-sheet .bento-badge.is-off {
+    background-color: alpha(@c-dark, 0.14);
+    color: alpha(@c-dark, 0.55);
+}
+
+.control-sheet scale trough { background-color: alpha(@c-dark, 0.14); }
+.control-sheet switch {
+    background-color: alpha(@c-dark, 0.18);
+    border-color: alpha(@c-dark, 0.16);
+}
+.control-sheet entry.launcher-entry {
+    background-color: @c-light;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.24);
+}
+.control-sheet entry.launcher-entry > text > placeholder { color: #6b6b6b; }
+
+.control-sheet .launcher-item {
+    background-color: @c-surface;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.10);
+}
+.control-sheet .launcher-item:hover {
+    background-color: alpha(@c-purple, 0.08);
+    border-color: @c-purple;
+}
+.control-sheet .launcher-item.ws-active {
+    background-color: alpha(@c-green, 0.18);
+    border: 1px solid @c-green;
+    color: @c-dark;
+}
+
+.control-sheet .power-btn {
+    background-color: @c-surface;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.16);
+}
+.control-sheet .power-btn:hover {
+    background-color: alpha(@c-dark, 0.08);
+    border-color: @c-purple;
+}
+.control-sheet .power-btn.danger-btn {
+    background-color: alpha(@c-red, 0.12);
+    color: @c-red;
+    border: 1px solid @c-red;
+}
+.control-sheet .power-btn.danger-btn:hover {
+    background-color: @c-red;
+    color: @c-light;
+}
+
+/* Layer-3 Power Popover & Confirm Modal Light */
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents,
+.bar-power-menu,
+.confirm-dialog {
+    background-color: @c-light;
+    border-color: alpha(@c-dark, 0.22);
+}
+button.bar-power-item,
+button.bar-power-item.danger,
+.confirm-title { color: @c-dark; }
+.confirm-body { color: alpha(@c-dark, 0.72); }
+button.bar-power-item:hover { background-color: alpha(@c-dark, 0.08); }
+button.bar-power-item.danger:hover {
+    background-color: @c-red;
+    color: @c-light;
+}
+separator.bar-power-sep { background-color: alpha(@c-dark, 0.14); }
+
+button.confirm-cancel-btn {
+    background-color: @c-surface;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.22);
+}
+button.confirm-cancel-btn:hover,
+button.confirm-cancel-btn:focus {
+    background-color: alpha(@c-dark, 0.10);
+    border-color: @c-dark;
+}
+
+/* === LIGHT BAR ICON & RAM FIX === */
+window.bar-window image,
+.bar-root image,
+.bar-icon-btn image,
+.bar-brand-btn image,
+menubutton.bar-power-btn image,
+menubutton.bar-power-btn > button image {
+    color: #333333;
+    -gtk-icon-palette: default #333333;
+}
+
+.ram-bar trough {
+    background-color: #d4d4d4;
+    min-height: 6px;
+}
+.ram-bar progress {
+    background-color: @c-blue;
+    min-height: 6px;
+}
+
+/* === LIGHT RAM & SEARCH FINAL FIX === */
+progressbar.ram-bar > trough {
+    background-color: #d0d0d0;
+    background-image: none;
+    border: none;
+    border-radius: 3px;
+    min-width: 44px;
+    min-height: 6px;
+}
+progressbar.ram-bar > trough > progress {
+    background-color: #4078c0;
+    background-image: none;
+    border: none;
+    border-radius: 3px;
+    min-height: 6px;
+}
+
+entry.home-search placeholder,
+entry.home-search > text > placeholder,
+.control-sheet entry.launcher-entry placeholder,
+.control-sheet entry.launcher-entry > text > placeholder {
+    color: #6b6b6b;
+    opacity: 1;
+}
+entry.home-search image,
+entry.home-search > image {
+    color: #6b6b6b;
+    -gtk-icon-palette: default #6b6b6b;
+    opacity: 1;
+}

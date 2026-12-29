@@ -1131,3 +1131,68 @@ button.home-result-row.selected {
     font-size: 15px;
     font-weight: 500;
 }
+
+/* === TOPBAR POWER MENU === */
+menubutton.bar-power-btn > button {
+    background-color: transparent;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 2px 6px;
+    box-shadow: none;
+}
+menubutton.bar-power-btn > button:hover,
+menubutton.bar-power-btn > button:checked {
+    background-color: alpha(@c-light, 0.12);
+    border-color: alpha(@c-purple, 0.70);
+}
+
+popover.bar-power-popover,
+popover.bar-power-popover.background {
+    background-color: transparent;
+    background-image: none;
+    margin-right: 8px;
+}
+
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents {
+    background-color: #4a4a4a;
+    background-image: none;
+    border: 1px solid #6e6e6e;
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: none;
+}
+
+.bar-power-menu {
+    background-color: #4a4a4a;
+    border-radius: 10px;
+}
+
+button.bar-power-item {
+    background-color: transparent;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: none;
+}
+button.bar-power-item:hover {
+    background-color: alpha(@c-light, 0.12);
+}
+button.bar-power-item.danger {
+    color: @c-light;
+}
+button.bar-power-item.danger:hover {
+    background-color: @c-red;
+    color: @c-light;
+}
+
+separator.bar-power-sep {
+    background-color: alpha(@c-light, 0.14);
+    margin: 4px 6px;
+}

@@ -279,6 +279,10 @@ fn build_ui(app: &Application) {
     sheet.set_valign(Align::Center);
     sheet.set_size_request(700, -1);
 
+    let modal_only = std::env::var("MINIOS_MODAL_ONLY").is_ok();
+    if modal_only {
+        sheet.set_visible(false);
+    }
     let overlay = Overlay::new();
 
     // === Shared Confirm Dialog Overlay (Shut Down / Reboot) ===
@@ -327,8 +331,13 @@ fn build_ui(app: &Application) {
     let mb_cancel = modal_backdrop.clone();
     let pa_cancel = Rc::clone(&pending_action);
     let sh_cancel = sheet.clone();
+    let win_cancel = window.clone();
     modal_cancel.connect_clicked(move |_| {
         pa_cancel.set(None);
+        if modal_only {
+            win_cancel.close();
+            return;
+        }
         mb_cancel.set_visible(false);
         sh_cancel.set_sensitive(true);
     });
@@ -344,8 +353,12 @@ fn build_ui(app: &Application) {
             if mb_click.is_visible() {
                 if target == *mb_click.upcast_ref::<gtk4::Widget>() {
                     pa_click.set(None);
-                    mb_click.set_visible(false);
-                    sh_click.set_sensitive(true);
+                    if modal_only {
+                        w_click.close();
+                    } else {
+                        mb_click.set_visible(false);
+                        sh_click.set_sensitive(true);
+                    }
                 }
             } else if target == *w_click.upcast_ref::<gtk4::Widget>()
                 || target == *ov_click.upcast_ref::<gtk4::Widget>()
@@ -367,8 +380,12 @@ fn build_ui(app: &Application) {
         if key == gdk::Key::Escape {
             if mb_esc.is_visible() {
                 pa_esc.set(None);
-                mb_esc.set_visible(false);
-                sheet_esc.set_sensitive(true);
+                if modal_only {
+                    win_esc.close();
+                } else {
+                    mb_esc.set_visible(false);
+                    sheet_esc.set_sensitive(true);
+                }
                 return glib::Propagation::Stop;
             }
             win_esc.close();
@@ -394,6 +411,32 @@ fn build_ui(app: &Application) {
     title.set_xalign(0.0);
     title.set_hexpand(true);
 
+    let is_light = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .and_then(|h| std::fs::read_to_string(h.join(".config/myos/theme")).ok())
+        .map(|s| s.trim() == "light")
+        .unwrap_or(false);
+    let theme_btn = Button::new();
+    theme_btn.add_css_class("ctrl-pill-btn");
+    let tb_box = GtkBox::new(Orientation::Horizontal, 5);
+    tb_box.set_valign(Align::Center);
+    let tb_icon = Image::from_icon_name(if is_light {
+        "weather-clear-night-symbolic"
+    } else {
+        "weather-clear-symbolic"
+    });
+    tb_icon.set_pixel_size(13);
+    let tb_lbl = Label::new(Some(if is_light { "Dark" } else { "Light" }));
+    tb_box.append(&tb_icon);
+    tb_box.append(&tb_lbl);
+    theme_btn.set_child(Some(&tb_box));
+    theme_btn.set_tooltip_text(Some("Toggle Light / Dark Mode"));
+    theme_btn.connect_clicked(|_| {
+        let _ = Command::new("minios-theme")
+            .args(["toggle", "--reopen-control"])
+            .spawn();
+    });
+
     let bat_pill = build_battery_pill();
 
     let close_btn = Button::with_label("×");
@@ -403,6 +446,7 @@ fn build_ui(app: &Application) {
     close_btn.connect_clicked(move |_| win_close.close());
 
     header.append(&title);
+    header.append(&theme_btn);
     header.append(&bat_pill);
     header.append(&close_btn);
     sheet.append(&header);
