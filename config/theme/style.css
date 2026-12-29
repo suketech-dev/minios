@@ -683,7 +683,7 @@ entry.home-search:focus-within {
     border: 1px solid alpha(@c-light, 0.14);
     border-radius: 22px;
     padding: 12px 26px;
-    margin-bottom: 92px;
+
     font-size: 13px;
     font-feature-settings: "tnum";
 }
@@ -701,4 +701,398 @@ entry.home-search:focus-within {
 .home-stat-ok {
     color: @c-green;
     font-weight: 600;
+}
+
+/* === MINIOS 8-COLOR SUNSET === */
+.home-clock {
+    font-size: 140px;
+    font-weight: 300;
+    letter-spacing: -4px;
+    color: @c-light;
+}
+.home-date {
+    font-size: 21px;
+    font-weight: 500;
+    color: @c-light;
+}
+entry.home-search {
+    background-color: @c-dark;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.28);
+    border-radius: 30px;
+    padding: 0 22px;
+    font-size: 16px;
+    box-shadow: none;
+}
+entry.home-search > text > placeholder {
+    color: alpha(@c-light, 0.72);
+}
+entry.home-search:focus-within {
+    border-color: @c-blue;
+    outline-color: @c-blue;
+}
+.home-status-pill {
+    background-color: @c-dark;
+    border: 1px solid alpha(@c-light, 0.14);
+    border-radius: 24px;
+    padding: 12px 28px;
+    margin-bottom: 0;
+    font-size: 14px;
+}
+.home-stat-key { color: alpha(@c-light, 0.80); }
+.home-stat-val { color: @c-light; font-weight: 700; }
+.home-stat-ok  { color: @c-green; font-weight: 700; }
+
+.dock-pill {
+    background-color: #444444;
+    border: 1px solid @c-purple;
+}
+
+.home-search-hint {
+    background-color: alpha(@c-dark, 0.88);
+    color: @c-light;
+    border: 1px solid @c-purple;
+    border-radius: 14px;
+    padding: 6px 14px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+/* === MINIOS UNIFIED DARK CONTROL & BAR === */
+
+/* --- Topbar (matches Dock & Home Sunset) --- */
+window.bar-window,
+window.bar-window.background {
+    background-color: alpha(@c-dark, 0.94);
+    background-image: none;
+    color: @c-light;
+    border-bottom: 1px solid alpha(@c-purple, 0.55);
+}
+
+.bar-root {
+    background-color: transparent;
+    color: @c-light;
+}
+
+.bar-brand-btn,
+.bar-icon-btn,
+.bar-lang-btn {
+    background-color: transparent;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.bar-brand-btn:hover,
+.bar-icon-btn:hover,
+.bar-lang-btn:hover {
+    background-color: alpha(@c-light, 0.10);
+    border-color: alpha(@c-purple, 0.65);
+}
+
+.bar-lang-btn {
+    background-color: alpha(@c-light, 0.08);
+    border-color: alpha(@c-light, 0.14);
+}
+
+.brand-mini,
+.bar-clock,
+.bar-lang-text,
+.bar-bat-text {
+    color: @c-light;
+}
+
+.brand-os {
+    color: @c-green;
+}
+
+.bar-ver-text {
+    color: alpha(@c-light, 0.62);
+}
+
+.bar-sep {
+    background-color: alpha(@c-light, 0.18);
+}
+
+.ram-bar trough {
+    background-color: alpha(@c-light, 0.16);
+}
+.ram-bar progress {
+    background-color: @c-blue;
+}
+.ram-bar.ram-warn progress {
+    background-color: @c-orange;
+}
+.ram-bar.ram-crit progress {
+    background-color: @c-red;
+}
+
+/* --- Control Center Sheet (Dark 8-Color Bento matching Home & Dock) --- */
+.control-sheet {
+    background-color: @c-dark;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid @c-purple;
+    border-radius: 22px;
+    box-shadow: none;
+}
+
+.ctrl-sheet-title,
+.section-title,
+.bento-title,
+.ctrl-label {
+    color: @c-light;
+}
+
+.bento-sub,
+.ctrl-val,
+.dim,
+.status-msg,
+.launcher-item-sub,
+.wifi-sig {
+    color: alpha(@c-light, 0.72);
+}
+
+.ctrl-bat-pill,
+.ctrl-pill-btn,
+.ctrl-close-btn {
+    background-color: alpha(@c-light, 0.08);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.16);
+    box-shadow: none;
+}
+
+.ctrl-pill-btn:hover,
+.ctrl-close-btn:hover {
+    background-color: alpha(@c-light, 0.15);
+    border-color: @c-purple;
+}
+
+.control-sheet .card,
+.control-sheet .bento-tile {
+    background-color: alpha(@c-light, 0.06);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.12);
+    border-radius: 16px;
+    box-shadow: none;
+}
+
+.control-sheet .bento-tile:hover {
+    background-color: alpha(@c-light, 0.11);
+    border-color: @c-purple;
+}
+
+.control-sheet .bento-badge {
+    color: @c-light;
+}
+.control-sheet .bento-badge.is-blue   { background-color: @c-blue; }
+.control-sheet .bento-badge.is-purple { background-color: @c-purple; }
+.control-sheet .bento-badge.is-orange { background-color: @c-orange; }
+
+/* Sliders & Switch inside Control Center */
+.control-sheet scale trough {
+    background-color: alpha(@c-light, 0.15);
+    background-image: none;
+    border: none;
+}
+.control-sheet scale highlight {
+    background-color: @c-blue;
+    background-image: none;
+}
+.control-sheet scale slider {
+    background-color: @c-light;
+    background-image: none;
+    border: 1px solid alpha(@c-dark, 0.35);
+    box-shadow: none;
+}
+
+.control-sheet switch {
+    background-color: alpha(@c-light, 0.18);
+    background-image: none;
+    border: 1px solid alpha(@c-light, 0.16);
+}
+.control-sheet switch:checked {
+    background-color: @c-green;
+    border-color: @c-green;
+}
+.control-sheet switch slider {
+    background-color: @c-light;
+    background-image: none;
+    box-shadow: none;
+}
+
+/* Wi-Fi Entry & Network Rows */
+.control-sheet entry.launcher-entry {
+    background-color: alpha(@c-dark, 0.85);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.24);
+    border-radius: 14px;
+    box-shadow: none;
+}
+.control-sheet entry.launcher-entry > text > placeholder {
+    color: alpha(@c-light, 0.65);
+}
+.control-sheet entry.launcher-entry:focus-within {
+    border-color: @c-blue;
+}
+
+.control-sheet .launcher-item {
+    background-color: alpha(@c-light, 0.05);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.10);
+    border-radius: 12px;
+    box-shadow: none;
+}
+.control-sheet .launcher-item:hover {
+    background-color: alpha(@c-light, 0.10);
+    border-color: @c-purple;
+}
+.control-sheet .launcher-item.ws-active {
+    background-color: alpha(@c-green, 0.18);
+    border: 1px solid @c-green;
+    color: @c-light;
+}
+
+/* --- Power Buttons (Unified Dark Style) --- */
+.control-sheet .power-btn {
+    background-color: alpha(@c-light, 0.08);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.16);
+    border-radius: 12px;
+    box-shadow: none;
+}
+.control-sheet .power-btn:hover {
+    background-color: alpha(@c-light, 0.15);
+    border-color: @c-purple;
+}
+
+.control-sheet .power-btn.danger-btn {
+    background-color: alpha(@c-red, 0.24);
+    color: @c-light;
+    border: 1px solid @c-red;
+}
+.control-sheet .power-btn.danger-btn:hover {
+    background-color: @c-red;
+    color: @c-light;
+}
+
+/* === CONTROL POLISH V2 === */
+.control-sheet button.ctrl-pill-btn {
+    background-color: #444444;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.28);
+    border-radius: 10px;
+    padding: 4px 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.control-sheet button.ctrl-pill-btn:hover {
+    background-color: @c-purple;
+    border-color: @c-purple;
+    color: @c-light;
+}
+
+.control-sheet button.ctrl-close-btn {
+    background-color: #444444;
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.28);
+    border-radius: 999px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: none;
+}
+.control-sheet button.ctrl-close-btn:hover {
+    background-color: @c-red;
+    border-color: @c-red;
+    color: @c-light;
+}
+
+.wifi-pw-row {
+    padding: 2px 2px 4px 2px;
+}
+
+.control-sheet .bento-badge.is-off {
+    background-color: alpha(@c-light, 0.16);
+    color: alpha(@c-light, 0.50);
+}
+.wifi-hint {
+    color: alpha(@c-light, 0.55);
+    font-size: 12px;
+    padding: 14px 8px;
+}
+
+/* === CONFIRM DIALOG MODAL === */
+.confirm-backdrop {
+    background-color: rgba(0, 0, 0, 0.50);
+}
+
+.confirm-dialog {
+    background-color: #4a4a4a;
+    border: 1px solid #6e6e6e;
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: none;
+}
+
+.confirm-title {
+    color: @c-light;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.confirm-body {
+    color: alpha(@c-light, 0.78);
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+button.confirm-cancel-btn {
+    background-color: alpha(@c-light, 0.10);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid #6e6e6e;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 600;
+    box-shadow: none;
+}
+button.confirm-cancel-btn:hover,
+button.confirm-cancel-btn:focus {
+    background-color: alpha(@c-light, 0.18);
+    border-color: @c-light;
+}
+
+button.confirm-action-btn {
+    background-image: none;
+    color: @c-light;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 700;
+    box-shadow: none;
+}
+button.confirm-action-btn.confirm-danger {
+    background-color: @c-red;
+    border: 1px solid @c-red;
+}
+button.confirm-action-btn.confirm-danger:hover {
+    background-color: alpha(@c-red, 0.85);
+}
+button.confirm-action-btn.confirm-warn {
+    background-color: @c-orange;
+    border: 1px solid @c-orange;
+}
+button.confirm-action-btn.confirm-warn:hover {
+    background-color: alpha(@c-orange, 0.85);
 }

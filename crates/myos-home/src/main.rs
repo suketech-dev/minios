@@ -1,5 +1,6 @@
 mod home_view;
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -11,6 +12,13 @@ use gtk4::{Application, ApplicationWindow, CssProvider};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
+
+enum SearchAction {
+    App(&'static str, &'static str, &'static [&'static str]),
+    Control,
+    Url(String),
+    WebSearch(String),
+}
 
 fn main() -> glib::ExitCode {
     let app = Application::builder()
@@ -52,24 +60,85 @@ fn spawn_detached(cmd: &str, args: &[&str]) {
         .spawn();
 }
 
-fn handle_search(raw: &str) {
+fn percent_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 2);
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            b' ' => out.push('+'),
+            _ => {
+                let _ = write!(out, "%{b:02X}");
+            }
+        }
+    }
+    out
+}
+
+fn resolve_query(raw: &str) -> Option<(SearchAction, String)> {
     let q = raw.trim();
     if q.is_empty() {
-        return;
+        return None;
     }
     let lower = q.to_lowercase();
-    match lower.as_str() {
-        "terminal" | "term" | "foot" => spawn_detached("foot", &[]),
-        "firefox" | "browser" | "web" => spawn_detached("firefox-esr", &[]),
-        "files" | "file" | "pcmanfm" => spawn_detached("pcmanfm", &[]),
-        "monitor" | "top" | "htop" => spawn_detached("foot", &["-a", "minios-monitor", "-e", "top"]),
-        "control" | "settings" | "wifi" | "sound" => spawn_detached("myos-control", &[]),
-        _ if q.starts_with("http://") || q.starts_with("https://") => {
-            spawn_detached("firefox-esr", &[q]);
+
+    if ["terminal", "term", "foot", "cmd", "bash"].iter().any(|k| k.starts_with(&lower) || lower == *k) && lower.len() >= 2 {
+        return Some((SearchAction::App("1", "foot", &["foot"]), "↵ Open Terminal".into()));
+    }
+    if ["firefox", "browser", "web"].iter().any(|k| k.starts_with(&lower) || lower == *k) && lower.len() >= 2 {
+        return Some((SearchAction::App("2", "firefox-esr", &["firefox-esr"]), "↵ Open Firefox".into()));
+    }
+    if ["files", "file", "pcmanfm", "finder"].iter().any(|k| k.starts_with(&lower) || lower == *k) && lower.len() >= 2 {
+        return Some((SearchAction::App("3", "pcmanfm", &["pcmanfm"]), "↵ Open Files".into()));
+    }
+    if ["monitor", "top", "htop", "cpu", "ram"].iter().any(|k| k.starts_with(&lower) || lower == *k) && lower.len() >= 2 {
+        return Some((
+            SearchAction::App("4", "minios-monitor", &["foot", "-a", "minios-monitor", "-e", "top"]),
+            "↵ Open Monitor".into(),
+        ));
+    }
+    if ["control", "settings", "wifi", "sound", "power"].iter().any(|k| k.starts_with(&lower) || lower == *k) && lower.len() >= 2 {
+        return Some((SearchAction::Control, "↵ Open Control Center".into()));
+    }
+
+    if q.starts_with("http://") || q.starts_with("https://") {
+        return Some((SearchAction::Url(q.to_string()), format!("↵ Open {q} in Firefox")));
+    }
+    if !q.contains(' ') && q.contains('.') && !q.starts_with('.') && !q.ends_with('.') {
+        let url = format!("https://{q}");
+        return Some((SearchAction::Url(url.clone()), format!("↵ Open {url} in Firefox")));
+    }
+
+    Some((SearchAction::WebSearch(q.to_string()), format!("↵ Search \"{q}\" in Firefox")))
+}
+
+fn execute_search(raw: &str) {
+    let Some((action, _)) = resolve_query(raw) else { return };
+    match action {
+        SearchAction::App(ws, app_id, cmd) => {
+            if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+                let helper = home.join(".local/bin/minios-ws");
+                if helper.exists() {
+                    let mut args = vec![ws, app_id];
+                    args.extend_from_slice(cmd);
+                    spawn_detached(&helper.to_string_lossy(), &args);
+                    return;
+                }
+            }
+            let _ = Command::new("swaymsg").args(["workspace", "number", ws]).status();
+            spawn_detached(cmd[0], &cmd[1..]);
         }
-        _ => {
-            let encoded = q.replace(' ', "+");
-            let url = format!("https://duckduckgo.com/?q={encoded}");
+        SearchAction::Control => {
+            spawn_detached("myos-control", &[]);
+        }
+        SearchAction::Url(url) => {
+            let _ = Command::new("swaymsg").args(["workspace", "number", "2"]).status();
+            spawn_detached("firefox-esr", &[&url]);
+        }
+        SearchAction::WebSearch(q) => {
+            let url = format!("https://www.google.com/search?q={}", percent_encode(&q));
+            let _ = Command::new("swaymsg").args(["workspace", "number", "2"]).status();
             spawn_detached("firefox-esr", &[&url]);
         }
     }
@@ -94,11 +163,30 @@ fn build_ui(app: &Application) {
     window.set_exclusive_zone(0);
 
     let view = home_view::build();
-    let search_clear = view.search.clone();
+
+    let hint_ref = view.search_hint.clone();
+    view.search.connect_search_changed(move |entry| {
+        let text = entry.text();
+        if let Some((_, hint)) = resolve_query(&text) {
+            hint_ref.set_text(&hint);
+            hint_ref.set_visible(true);
+        } else {
+            hint_ref.set_visible(false);
+        }
+    });
+
+    let hint_clear = view.search_hint.clone();
     view.search.connect_activate(move |entry| {
         let text = entry.text();
-        handle_search(&text);
-        search_clear.set_text("");
+        execute_search(&text);
+        entry.set_text("");
+        hint_clear.set_visible(false);
+    });
+
+    let hint_esc = view.search_hint.clone();
+    view.search.connect_stop_search(move |entry| {
+        entry.set_text("");
+        hint_esc.set_visible(false);
     });
 
     window.set_child(Some(&view.root));

@@ -1,15 +1,15 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gtk4::gdk;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Entry,
-    EventControllerKey, Image, Label, Orientation, Scale, ScrolledWindow, Switch,
+    EventControllerKey, Image, Label, Orientation, Overlay, Scale, ScrolledWindow, Switch,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use myos_core::power::PowerAction;
@@ -63,6 +63,53 @@ fn set_kbd_backlight(pct: u8) {
     let _ = Command::new("brightnessctl")
         .args(["-d", "smc::kbd_backlight", "set", &format!("{pct}%")])
         .status();
+}
+
+fn bt_is_powered() -> bool {
+    Command::new("bluetoothctl")
+        .arg("show")
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).contains("Powered: yes"))
+        .unwrap_or(false)
+}
+
+fn bt_set_powered(on: bool) -> bool {
+    let _ = Command::new("bluetoothctl")
+        .args(["power", if on { "on" } else { "off" }])
+        .status();
+    bt_is_powered()
+}
+
+fn mic_is_muted() -> bool {
+    Command::new("wpctl")
+        .args(["get-volume", "@DEFAULT_AUDIO_SOURCE@"])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).contains("MUTED"))
+        .unwrap_or(false)
+}
+
+fn mic_toggle_mute() -> bool {
+    let _ = Command::new("wpctl")
+        .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+        .status();
+    mic_is_muted()
+}
+
+fn saved_wifi_names() -> HashSet<String> {
+    Command::new("nmcli")
+        .args(["-t", "-f", "NAME", "connection", "show"])
+        .output()
+        .ok()
+        .map(|o| {
+            String::from_utf8_lossy(&o.stdout)
+                .lines()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn load_css() {
@@ -225,22 +272,90 @@ fn build_ui(app: &Application) {
     window.set_exclusive_zone(-1);
     window.set_keyboard_mode(KeyboardMode::Exclusive);
 
+    let overlay = Overlay::new();
+
+    // === Shared Confirm Dialog Overlay (Shut Down / Reboot) ===
+    let modal_backdrop = GtkBox::new(Orientation::Vertical, 0);
+    modal_backdrop.add_css_class("confirm-backdrop");
+    modal_backdrop.set_hexpand(true);
+    modal_backdrop.set_vexpand(true);
+    modal_backdrop.set_visible(false);
+
+    let modal_card = GtkBox::new(Orientation::Vertical, 10);
+    modal_card.add_css_class("confirm-dialog");
+    modal_card.set_halign(Align::Center);
+    modal_card.set_valign(Align::Center);
+    modal_card.set_hexpand(true);
+    modal_card.set_vexpand(true);
+    modal_card.set_size_request(360, -1);
+
+    let modal_title = Label::new(None);
+    modal_title.add_css_class("confirm-title");
+    modal_title.set_xalign(0.0);
+
+    let modal_body = Label::new(Some("Unsaved work will be lost."));
+    modal_body.add_css_class("confirm-body");
+    modal_body.set_xalign(0.0);
+
+    let modal_btns = GtkBox::new(Orientation::Horizontal, 10);
+    modal_btns.add_css_class("confirm-actions");
+    modal_btns.set_homogeneous(true);
+
+    let modal_cancel = Button::with_label("Cancel");
+    modal_cancel.add_css_class("confirm-cancel-btn");
+
+    let modal_confirm = Button::with_label("Shut Down");
+    modal_confirm.add_css_class("confirm-action-btn");
+
+    modal_btns.append(&modal_cancel);
+    modal_btns.append(&modal_confirm);
+
+    modal_card.append(&modal_title);
+    modal_card.append(&modal_body);
+    modal_card.append(&modal_btns);
+    modal_backdrop.append(&modal_card);
+
+    let pending_action: Rc<Cell<Option<PowerAction>>> = Rc::new(Cell::new(None));
+
+    let mb_cancel = modal_backdrop.clone();
+    let pa_cancel = Rc::clone(&pending_action);
+    modal_cancel.connect_clicked(move |_| {
+        pa_cancel.set(None);
+        mb_cancel.set_visible(false);
+    });
+
     let click = gtk4::GestureClick::new();
     let w_click = window.clone();
+    let ov_click = overlay.clone();
+    let mb_click = modal_backdrop.clone();
+    let pa_click = Rc::clone(&pending_action);
     click.connect_released(move |_, _, x, y| {
-        if w_click
-            .pick(x, y, gtk4::PickFlags::DEFAULT)
-            .is_some_and(|t| t == *w_click.upcast_ref::<gtk4::Widget>())
-        {
-            w_click.close();
+        if let Some(target) = w_click.pick(x, y, gtk4::PickFlags::DEFAULT) {
+            if mb_click.is_visible() {
+                if target == *mb_click.upcast_ref::<gtk4::Widget>() {
+                    pa_click.set(None);
+                    mb_click.set_visible(false);
+                }
+            } else if target == *w_click.upcast_ref::<gtk4::Widget>()
+                || target == *ov_click.upcast_ref::<gtk4::Widget>()
+            {
+                w_click.close();
+            }
         }
     });
     window.add_controller(click);
 
     let key_ctrl = EventControllerKey::new();
     let win_esc = window.clone();
+    let mb_esc = modal_backdrop.clone();
+    let pa_esc = Rc::clone(&pending_action);
     key_ctrl.connect_key_pressed(move |_, key, _, _| {
         if key == gdk::Key::Escape {
+            if mb_esc.is_visible() {
+                pa_esc.set(None);
+                mb_esc.set_visible(false);
+                return glib::Propagation::Stop;
+            }
             win_esc.close();
             return glib::Propagation::Stop;
         }
@@ -248,14 +363,14 @@ fn build_ui(app: &Application) {
     });
     window.add_controller(key_ctrl);
 
-    // === Flagship HIG Bento Sheet ===
+    // === Unified Dark Bento Sheet ===
     let sheet = GtkBox::new(Orientation::Vertical, 14);
     sheet.add_css_class("control-sheet");
     sheet.set_halign(Align::Center);
     sheet.set_valign(Align::Center);
     sheet.set_size_request(700, -1);
 
-    // Header: Brand Title + Live Battery Pill + Close
+    // Header: Title + Battery Pill + Visible Close Button
     let header = GtkBox::new(Orientation::Horizontal, 8);
     let title = Label::new(Some("Control Center"));
     title.add_css_class("ctrl-sheet-title");
@@ -286,50 +401,94 @@ fn build_ui(app: &Application) {
         volume_percent: 50,
         muted: false,
     });
+    let bt_on = bt_is_powered();
+    let mic_muted = mic_is_muted();
 
     // === 2-Column Body ===
     let cols = GtkBox::new(Orientation::Horizontal, 14);
     cols.set_homogeneous(true);
 
-    // --- Left Column: Bento Quick Tiles + Capsule Sliders + Power ---
+    // --- Left Column: Bluetooth & Mic Quick Tiles + Sliders + Power ---
     let left_col = GtkBox::new(Orientation::Vertical, 12);
 
     let bento_row = GtkBox::new(Orientation::Horizontal, 12);
     bento_row.set_homogeneous(true);
 
-    let (wifi_tile, wifi_badge, _wifi_tile_icon, wifi_tile_sub) = make_bento_tile(
-        "network-wireless-symbolic",
-        "Wi-Fi",
-        if wifi_on { "On" } else { "Off" },
+    let (bt_tile, bt_badge, bt_icon, bt_sub) = make_bento_tile(
+        if bt_on { "bluetooth-active-symbolic" } else { "bluetooth-disabled-symbolic" },
+        "Bluetooth",
+        if bt_on { "On" } else { "Off" },
     );
-    if wifi_on {
-        wifi_badge.add_css_class("is-blue");
-    }
-
-    let (sound_tile, sound_badge, sound_tile_icon, sound_tile_sub) = make_bento_tile(
-        if audio_state.muted {
-            "audio-volume-muted-symbolic"
-        } else {
-            "audio-volume-high-symbolic"
-        },
-        "Sound",
-        &if audio_state.muted {
-            "Muted".to_string()
-        } else {
-            format!("{}%", audio_state.volume_percent)
-        },
-    );
-    sound_badge.add_css_class(if audio_state.muted {
-        "is-orange"
-    } else {
-        "is-purple"
+    bt_badge.add_css_class(if bt_on { "is-blue" } else { "is-off" });
+    let bt_state = Rc::new(Cell::new(bt_on));
+    let bt_state_c = Rc::clone(&bt_state);
+    let bt_badge_c = bt_badge.clone();
+    let bt_icon_c = bt_icon.clone();
+    let bt_sub_c = bt_sub.clone();
+    bt_tile.connect_clicked(move |btn| {
+        let next = !bt_state_c.get();
+        btn.set_sensitive(false);
+        bt_sub_c.set_text(if next { "Turning on…" } else { "Turning off…" });
+        let (btn, st, badge, icon, sub) = (
+            btn.clone(),
+            Rc::clone(&bt_state_c),
+            bt_badge_c.clone(),
+            bt_icon_c.clone(),
+            bt_sub_c.clone(),
+        );
+        glib::spawn_future_local(async move {
+            let actual = gtk4::gio::spawn_blocking(move || bt_set_powered(next))
+                .await
+                .unwrap_or(next);
+            btn.set_sensitive(true);
+            st.set(actual);
+            badge.remove_css_class("is-blue");
+            badge.remove_css_class("is-off");
+            if actual {
+                badge.add_css_class("is-blue");
+                icon.set_icon_name(Some("bluetooth-active-symbolic"));
+                sub.set_text("On");
+            } else {
+                badge.add_css_class("is-off");
+                icon.set_icon_name(Some("bluetooth-disabled-symbolic"));
+                sub.set_text("Off");
+            }
+        });
     });
 
-    bento_row.append(&wifi_tile);
-    bento_row.append(&sound_tile);
+    let (mic_tile, mic_badge, mic_icon, mic_sub) = make_bento_tile(
+        if mic_muted {
+            "microphone-sensitivity-muted-symbolic"
+        } else {
+            "audio-input-microphone-symbolic"
+        },
+        "Microphone",
+        if mic_muted { "Off" } else { "On" },
+    );
+    mic_badge.add_css_class(if mic_muted { "is-off" } else { "is-purple" });
+    let mb_c = mic_badge.clone();
+    let mi_c = mic_icon.clone();
+    let ms_c = mic_sub.clone();
+    mic_tile.connect_clicked(move |_| {
+        let muted = mic_toggle_mute();
+        mb_c.remove_css_class("is-purple");
+        mb_c.remove_css_class("is-off");
+        if muted {
+            mb_c.add_css_class("is-off");
+            mi_c.set_icon_name(Some("microphone-sensitivity-muted-symbolic"));
+            ms_c.set_text("Off");
+        } else {
+            mb_c.add_css_class("is-purple");
+            mi_c.set_icon_name(Some("audio-input-microphone-symbolic"));
+            ms_c.set_text("On");
+        }
+    });
+
+    bento_row.append(&bt_tile);
+    bento_row.append(&mic_tile);
     left_col.append(&bento_row);
 
-    // Capsule Sliders Card
+    // Sliders Card
     let sliders_card = make_card(14);
     sliders_card.set_vexpand(true);
 
@@ -342,35 +501,10 @@ fn build_ui(app: &Application) {
     let vol_tx = latest_sender(|v| {
         let _ = audio::set_volume(&SystemRunner, v);
     });
-    let st_sub_vol = sound_tile_sub.clone();
-    let s_badge_vol = sound_badge.clone();
     vol_scale.connect_value_changed(move |s| {
         let pct = s.value().round().clamp(0.0, 100.0) as u8;
         vol_val.set_text(&format!("{pct}%"));
-        if !s_badge_vol.has_css_class("is-orange") {
-            st_sub_vol.set_text(&format!("{pct}%"));
-        }
         let _ = vol_tx.send(pct);
-    });
-
-    let sb_c = sound_badge.clone();
-    let si_c = sound_tile_icon.clone();
-    let ss_c = sound_tile_sub.clone();
-    sound_tile.connect_clicked(move |_| {
-        let _ = audio::toggle_mute(&SystemRunner);
-        if let Ok(st) = audio::get_state(&SystemRunner) {
-            sb_c.remove_css_class("is-purple");
-            sb_c.remove_css_class("is-orange");
-            if st.muted {
-                sb_c.add_css_class("is-orange");
-                si_c.set_icon_name(Some("audio-volume-muted-symbolic"));
-                ss_c.set_text("Muted");
-            } else {
-                sb_c.add_css_class("is-purple");
-                si_c.set_icon_name(Some("audio-volume-high-symbolic"));
-                ss_c.set_text(&format!("{}%", st.volume_percent));
-            }
-        }
     });
     sliders_card.append(&vol_wrap);
 
@@ -415,8 +549,8 @@ fn build_ui(app: &Application) {
     pwr_box.set_homogeneous(true);
 
     let (suspend_btn, _) = power_button("weather-clear-night-symbolic", "Sleep");
-    let (reboot_btn, reboot_lbl) = power_button("view-refresh-symbolic", "Reboot");
-    let (poweroff_btn, poweroff_lbl) = power_button("system-shutdown-symbolic", "Shut Down");
+    let (reboot_btn, _) = power_button("view-refresh-symbolic", "Reboot");
+    let (poweroff_btn, _) = power_button("system-shutdown-symbolic", "Shut Down");
     poweroff_btn.add_css_class("danger-btn");
 
     let st_sus = status_lbl.clone();
@@ -428,20 +562,45 @@ fn build_ui(app: &Application) {
             win_sus.close();
         }
     });
-    attach_confirmed_power(
-        &reboot_btn,
-        reboot_lbl,
-        "Reboot",
-        PowerAction::Reboot,
-        status_lbl.clone(),
-    );
-    attach_confirmed_power(
-        &poweroff_btn,
-        poweroff_lbl,
-        "Shut Down",
-        PowerAction::PowerOff,
-        status_lbl.clone(),
-    );
+
+    let pa_exec = Rc::clone(&pending_action);
+    let mb_exec = modal_backdrop.clone();
+    let st_exec = status_lbl.clone();
+    modal_confirm.connect_clicked(move |_| {
+        if let Some(act) = pa_exec.take() {
+            mb_exec.set_visible(false);
+            if let Err(e) = power::execute(&SystemRunner, act) {
+                set_status(&st_exec, &e.to_string());
+            }
+        }
+    });
+
+    let open_confirm = {
+        let modal_backdrop = modal_backdrop.clone();
+        let modal_title = modal_title.clone();
+        let modal_confirm = modal_confirm.clone();
+        let modal_cancel = modal_cancel.clone();
+        let pending_action = Rc::clone(&pending_action);
+        move |title_text: &'static str, btn_text: &'static str, cls: &'static str, act: PowerAction| {
+            modal_title.set_text(title_text);
+            modal_confirm.set_label(btn_text);
+            modal_confirm.remove_css_class("confirm-danger");
+            modal_confirm.remove_css_class("confirm-warn");
+            modal_confirm.add_css_class(cls);
+            pending_action.set(Some(act));
+            modal_backdrop.set_visible(true);
+            modal_cancel.grab_focus();
+        }
+    };
+
+    let open_reboot = open_confirm.clone();
+    reboot_btn.connect_clicked(move |_| {
+        open_reboot("Reboot miniOS?", "Reboot", "confirm-warn", PowerAction::Reboot);
+    });
+    let open_shutdown = open_confirm;
+    poweroff_btn.connect_clicked(move |_| {
+        open_shutdown("Shut down miniOS?", "Shut Down", "confirm-danger", PowerAction::PowerOff);
+    });
 
     pwr_box.append(&suspend_btn);
     pwr_box.append(&reboot_btn);
@@ -449,8 +608,10 @@ fn build_ui(app: &Application) {
     pwr_card.append(&pwr_box);
     left_col.append(&pwr_card);
 
-    // --- Right Column: Wi-Fi Card ---
+    // --- Right Column: Full-Height Wi-Fi Card with Inline Password ---
     let wifi_card = make_card(10);
+    wifi_card.set_vexpand(true);
+
     let wifi_header = GtkBox::new(Orientation::Horizontal, 8);
     let wifi_lbl = Label::new(Some("Wi-Fi Networks"));
     wifi_lbl.add_css_class("section-title");
@@ -469,56 +630,27 @@ fn build_ui(app: &Application) {
     wifi_header.append(&wifi_switch);
     wifi_card.append(&wifi_header);
 
-    let pw_entry = Entry::builder()
-        .placeholder_text("Password (if required)")
-        .visibility(false)
-        .build();
-    pw_entry.add_css_class("launcher-entry");
-    wifi_card.append(&pw_entry);
-
     let wifi_list = GtkBox::new(Orientation::Vertical, 6);
     let wifi_scroll = ScrolledWindow::builder()
-        .min_content_height(270)
-        .max_content_height(310)
+        .min_content_height(280)
+        .vexpand(true)
+        .hexpand(true)
         .child(&wifi_list)
         .build();
     wifi_card.append(&wifi_scroll);
 
-    populate_wifi(&wifi_list, &pw_entry, &status_lbl, &wifi_tile_sub);
-
-    let sw_tile = wifi_switch.clone();
-    wifi_tile.connect_clicked(move |_| {
-        sw_tile.set_active(!sw_tile.is_active());
-    });
+    populate_wifi(&wifi_list, &status_lbl, None, false);
 
     let wl_c = wifi_list.clone();
-    let pw_c = pw_entry.clone();
     let st_c = status_lbl.clone();
-    let ws_c = wifi_tile_sub.clone();
-    refresh_btn.connect_clicked(move |_| populate_wifi(&wl_c, &pw_c, &st_c, &ws_c));
+    let rb_c = refresh_btn.clone();
+    refresh_btn.connect_clicked(move |_| populate_wifi(&wl_c, &st_c, Some(rb_c.clone()), true));
 
     let wl_sw = wifi_list.clone();
-    let pw_sw = pw_entry.clone();
     let st_sw = status_lbl.clone();
-    let wb_sw = wifi_badge.clone();
-    let wsub_sw = wifi_tile_sub.clone();
     wifi_switch.connect_state_set(move |sw, active| {
-        let (sw, list, pw, st, badge, sub) = (
-            sw.clone(),
-            wl_sw.clone(),
-            pw_sw.clone(),
-            st_sw.clone(),
-            wb_sw.clone(),
-            wsub_sw.clone(),
-        );
+        let (sw, list, st) = (sw.clone(), wl_sw.clone(), st_sw.clone());
         sw.set_sensitive(false);
-        if active {
-            badge.add_css_class("is-blue");
-            sub.set_text("Turning on…");
-        } else {
-            badge.remove_css_class("is-blue");
-            sub.set_text("Off");
-        }
         glib::spawn_future_local(async move {
             let res = gtk4::gio::spawn_blocking(move || {
                 wifi::set_enabled(&SystemRunner, active).map_err(|e| e.to_string())
@@ -526,7 +658,7 @@ fn build_ui(app: &Application) {
             .await;
             sw.set_sensitive(true);
             match res {
-                Ok(Ok(())) => populate_wifi(&list, &pw, &st, &sub),
+                Ok(Ok(())) => populate_wifi(&list, &st, None, false),
                 Ok(Err(e)) => set_status(&st, &e),
                 Err(_) => set_status(&st, "Wi-Fi task failed"),
             }
@@ -539,7 +671,9 @@ fn build_ui(app: &Application) {
     sheet.append(&cols);
     sheet.append(&status_lbl);
 
-    window.set_child(Some(&sheet));
+    overlay.set_child(Some(&sheet));
+    overlay.add_overlay(&modal_backdrop);
+    window.set_child(Some(&overlay));
     window.present();
 }
 
@@ -548,48 +682,35 @@ fn set_status(label: &Label, msg: &str) {
     label.set_visible(!msg.is_empty());
 }
 
-fn attach_confirmed_power(
-    btn: &Button,
-    lbl: Label,
-    orig: &'static str,
-    action: PowerAction,
-    status: Label,
-) {
-    let armed = Rc::new(Cell::new(false));
-    btn.connect_clicked(move |_| {
-        if !armed.get() {
-            armed.set(true);
-            lbl.set_text("Confirm?");
-            set_status(&status, &format!("Click again within 5s to {orig}"));
-            let armed_t = Rc::clone(&armed);
-            let lbl_t = lbl.clone();
-            let st_t = status.clone();
-            glib::timeout_add_local_once(Duration::from_secs(5), move || {
-                if armed_t.get() {
-                    armed_t.set(false);
-                    lbl_t.set_text(orig);
-                    set_status(&st_t, "");
-                }
-            });
-            return;
-        }
-        if let Err(e) = power::execute(&SystemRunner, action) {
-            set_status(&status, &e.to_string());
-            armed.set(false);
-            lbl.set_text(orig);
+thread_local!(static SCAN_GEN: Cell<u32> = const { Cell::new(0) });
+
+fn connect_network(list: GtkBox, status_lbl: Label, ssid: String, pw: Option<String>) {
+    list.set_sensitive(false);
+    set_status(&status_lbl, &format!("Connecting to {ssid}…"));
+    glib::spawn_future_local(async move {
+        let name = ssid.clone();
+        let res = gtk4::gio::spawn_blocking(move || {
+            wifi::connect(&SystemRunner, &name, pw.as_deref()).map_err(|e| e.to_string())
+        })
+        .await;
+        list.set_sensitive(true);
+        match res {
+            Ok(Ok(())) => {
+                set_status(&status_lbl, &format!("Connected to {ssid}"));
+                populate_wifi(&list, &status_lbl, None, false);
+            }
+            Ok(Err(e)) => set_status(&status_lbl, &e),
+            Err(_) => set_status(&status_lbl, "Connect task failed"),
         }
     });
 }
 
-thread_local!(static SCAN_GEN: Cell<u32> = const { Cell::new(0) });
-
-fn populate_wifi(list: &GtkBox, pw_entry: &Entry, status_lbl: &Label, tile_sub: &Label) {
-    let (list, pw_entry, status_lbl, tile_sub) = (
-        list.clone(),
-        pw_entry.clone(),
-        status_lbl.clone(),
-        tile_sub.clone(),
-    );
+fn populate_wifi(list: &GtkBox, status_lbl: &Label, scan_btn: Option<Button>, force_rescan: bool) {
+    let (list, status_lbl) = (list.clone(), status_lbl.clone());
+    if let Some(ref b) = scan_btn {
+        b.set_sensitive(false);
+        b.set_label("Scanning…");
+    }
     let id = SCAN_GEN.with(|g| {
         let next = g.get() + 1;
         g.set(next);
@@ -598,40 +719,48 @@ fn populate_wifi(list: &GtkBox, pw_entry: &Entry, status_lbl: &Label, tile_sub: 
     while let Some(c) = list.first_child() {
         list.remove(&c);
     }
-    let scanning = Label::new(Some("Scanning networks…"));
-    scanning.add_css_class("launcher-item-sub");
+    let scanning = Label::new(Some("Scanning…"));
+    scanning.add_css_class("wifi-hint");
     list.append(&scanning);
 
     glib::spawn_future_local(async move {
-        let res = gtk4::gio::spawn_blocking(|| {
-            wifi::list_networks(&SystemRunner).map_err(|e| e.to_string())
+        let res = gtk4::gio::spawn_blocking(move || {
+            if force_rescan {
+                let _ = Command::new("nmcli").args(["dev", "wifi", "rescan"]).status();
+            }
+            let nets = wifi::list_networks(&SystemRunner).map_err(|e| e.to_string())?;
+            let saved = saved_wifi_names();
+            Ok::<_, String>((nets, saved))
         })
         .await;
+        if let Some(ref b) = scan_btn {
+            b.set_sensitive(true);
+            b.set_label("Scan");
+        }
         if SCAN_GEN.with(Cell::get) != id {
             return;
         }
         while let Some(c) = list.first_child() {
             list.remove(&c);
         }
-        let nets = match res {
-            Ok(Ok(n)) => n,
+        let (nets, saved) = match res {
+            Ok(Ok(data)) => data,
             Ok(Err(e)) => return set_status(&status_lbl, &e),
             Err(_) => return set_status(&status_lbl, "Scan failed"),
         };
-        if let Some(active_net) = nets.iter().find(|n| n.active) {
-            tile_sub.set_text(&active_net.ssid);
-        } else if nets.is_empty() {
-            tile_sub.set_text("Off");
-        } else {
-            tile_sub.set_text("Not Connected");
-        }
 
         if nets.is_empty() {
             let empty = Label::new(Some("No Wi-Fi networks found"));
             empty.add_css_class("launcher-item-sub");
             list.append(&empty);
+            return;
         }
-        for net in nets.into_iter().take(12) {
+
+        let open_pw_box: Rc<RefCell<Option<GtkBox>>> = Rc::new(RefCell::new(None));
+
+        for net in nets.into_iter().take(16) {
+            let item_wrap = GtkBox::new(Orientation::Vertical, 6);
+
             let row = GtkBox::new(Orientation::Horizontal, 8);
             let level = match net.signal {
                 75.. => "excellent",
@@ -652,57 +781,85 @@ fn populate_wifi(list: &GtkBox, pw_entry: &Entry, status_lbl: &Label, tile_sub: 
             sig.add_css_class("wifi-sig");
             row.append(&sig);
 
+            let needs_pw = !net.security.is_empty() && !saved.contains(&net.ssid);
             if !net.security.is_empty() {
                 row.append(&Image::from_icon_name("changes-prevent-symbolic"));
             }
             if net.active {
                 row.append(&Image::from_icon_name("object-select-symbolic"));
             }
+
             let btn = Button::new();
             btn.set_child(Some(&row));
             btn.add_css_class("launcher-item");
             if net.active {
                 btn.add_css_class("ws-active");
             }
+            item_wrap.append(&btn);
 
-            let ssid = net.ssid;
-            let (l, p, s, ts) = (
-                list.clone(),
-                pw_entry.clone(),
-                status_lbl.clone(),
-                tile_sub.clone(),
-            );
-            btn.connect_clicked(move |_| {
-                let (l, p, s, ts, ssid) = (
-                    l.clone(),
-                    p.clone(),
-                    s.clone(),
-                    ts.clone(),
-                    ssid.clone(),
-                );
-                let pw = Some(p.text().to_string()).filter(|t| !t.is_empty());
-                l.set_sensitive(false);
-                set_status(&s, &format!("Connecting to {ssid}…"));
-                glib::spawn_future_local(async move {
-                    let name = ssid.clone();
-                    let res = gtk4::gio::spawn_blocking(move || {
-                        wifi::connect(&SystemRunner, &name, pw.as_deref())
-                            .map_err(|e| e.to_string())
-                    })
-                    .await;
-                    l.set_sensitive(true);
-                    match res {
-                        Ok(Ok(())) => {
-                            p.set_text("");
-                            set_status(&s, &format!("Connected to {ssid}"));
-                            populate_wifi(&l, &p, &s, &ts);
-                        }
-                        Ok(Err(e)) => set_status(&s, &e),
-                        Err(_) => set_status(&s, "Connect task failed"),
+            if !net.active && needs_pw {
+                let pw_row = GtkBox::new(Orientation::Horizontal, 6);
+                pw_row.add_css_class("wifi-pw-row");
+                pw_row.set_visible(false);
+
+                let pw_entry = Entry::builder()
+                    .placeholder_text("Enter password")
+                    .visibility(false)
+                    .hexpand(true)
+                    .build();
+                pw_entry.add_css_class("launcher-entry");
+
+                let join_btn = Button::with_label("Join");
+                join_btn.add_css_class("ctrl-pill-btn");
+
+                pw_row.append(&pw_entry);
+                pw_row.append(&join_btn);
+                item_wrap.append(&pw_row);
+
+                let ssid_enter = net.ssid.clone();
+                let (l_e, s_e) = (list.clone(), status_lbl.clone());
+                pw_entry.connect_activate(move |e| {
+                    let pw = Some(e.text().to_string()).filter(|t| !t.is_empty());
+                    connect_network(l_e.clone(), s_e.clone(), ssid_enter.clone(), pw);
+                });
+
+                let ssid_join = net.ssid.clone();
+                let (l_j, s_j, e_j) = (list.clone(), status_lbl.clone(), pw_entry.clone());
+                join_btn.connect_clicked(move |_| {
+                    let pw = Some(e_j.text().to_string()).filter(|t| !t.is_empty());
+                    connect_network(l_j.clone(), s_j.clone(), ssid_join.clone(), pw);
+                });
+
+                let pw_row_c = pw_row.clone();
+                let pw_entry_c = pw_entry.clone();
+                let open_ref = Rc::clone(&open_pw_box);
+                btn.connect_clicked(move |_| {
+                    let mut cur = open_ref.borrow_mut();
+                    let was_visible = pw_row_c.is_visible();
+                    if let Some(prev) = cur.take() {
+                        prev.set_visible(false);
+                    }
+                    if !was_visible {
+                        pw_row_c.set_visible(true);
+                        pw_entry_c.grab_focus();
+                        *cur = Some(pw_row_c.clone());
                     }
                 });
-            });
-            list.append(&btn);
+            } else if !net.active {
+                let ssid = net.ssid.clone();
+                let (l, s) = (list.clone(), status_lbl.clone());
+                btn.connect_clicked(move |_| {
+                    connect_network(l.clone(), s.clone(), ssid.clone(), None);
+                });
+            }
+
+            list.append(&item_wrap);
+        }
+        if !force_rescan && list.first_child().and_then(|c| c.next_sibling()).is_none() {
+            let hint = Label::new(Some("Press Scan to find nearby networks"));
+            hint.add_css_class("wifi-hint");
+            hint.set_halign(Align::Center);
+            list.append(&hint);
         }
     });
 }

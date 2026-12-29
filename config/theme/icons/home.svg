@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b08a"/><stop offset="1" stop-color="#b9568a"/></linearGradient><clipPath id="c"><rect width="128" height="128" rx="30"/></clipPath></defs>
-<g clip-path="url(#c)"><rect width="128" height="128" fill="url(#g)"/><path d="M0 98C28 82 52 90 74 98S110 102 128 90V128H0Z" fill="#1b1633" opacity=".22"/><path d="M0 114C34 100 66 116 92 114S118 108 128 108V128H0Z" fill="#1b1633" opacity=".28"/></g>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9510c"/><stop offset="1" stop-color="#bd2c00"/></linearGradient><clipPath id="c"><rect width="128" height="128" rx="30"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="128" height="128" fill="url(#g)"/><path d="M0 98C28 82 52 90 74 98S110 102 128 90V128H0Z" fill="#333333" opacity=".22"/><path d="M0 114C34 100 66 116 92 114S118 108 128 108V128H0Z" fill="#333333" opacity=".28"/></g>
 <path d="M32 62 64 36l32 26M42 58v32h44V58" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" stroke="#fff"/>
 </svg>

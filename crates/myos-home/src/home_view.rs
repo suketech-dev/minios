@@ -1,4 +1,4 @@
-//! miniOS Home view (GTK4) — Twilight Minimal layout, strict 8-color tokens.
+//! miniOS Home view (GTK4) — 8-Color Sunset layout.
 use gtk4::prelude::*;
 use gtk4 as gtk;
 
@@ -7,6 +7,7 @@ pub struct HomeView {
     pub clock: gtk::Label,
     pub date: gtk::Label,
     pub search: gtk::SearchEntry,
+    pub search_hint: gtk::Label,
     pub mem_value: gtk::Label,
     pub disk_value: gtk::Label,
     pub wifi_name: gtk::Label,
@@ -30,7 +31,6 @@ pub fn build() -> HomeView {
     root.set_hexpand(true);
     root.set_vexpand(true);
 
-    // Center hero stack (clock, date, search pill)
     let hero = gtk::Box::new(gtk::Orientation::Vertical, 0);
     hero.add_css_class("home-hero");
     hero.set_halign(gtk::Align::Center);
@@ -49,15 +49,21 @@ pub fn build() -> HomeView {
     search.set_size_request(480, 52);
     search.set_halign(gtk::Align::Center);
 
+    let search_hint = gtk::Label::new(None);
+    search_hint.add_css_class("home-search-hint");
+    search_hint.set_halign(gtk::Align::Center);
+    search_hint.set_visible(false);
+
     hero.append(&clock);
     hero.append(&date);
     hero.append(&search);
+    hero.append(&search_hint);
 
-    // Bottom floating status pill (clears floating Dock with margin-bottom: 92px)
     let status = gtk::Box::new(gtk::Orientation::Horizontal, 28);
     status.add_css_class("home-status-pill");
     status.set_halign(gtk::Align::Center);
     status.set_valign(gtk::Align::End);
+    status.set_margin_bottom(116);
 
     let (mem_row, _, mem_value) = stat_pair("Memory", "home-stat-val");
     let (disk_row, _, disk_value) = stat_pair("Storage", "home-stat-val");
@@ -75,6 +81,7 @@ pub fn build() -> HomeView {
         clock,
         date,
         search,
+        search_hint,
         mem_value,
         disk_value,
         wifi_name,
