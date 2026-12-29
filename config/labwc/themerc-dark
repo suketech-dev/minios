@@ -1,6 +1,6 @@
 border.width: 1
 padding.width: 10
-padding.height: 6
+padding.height: 8
 window.active.border.color: #6e5494
 window.inactive.border.color: #444444
 window.active.title.bg.color: #333333
@@ -18,3 +18,4 @@ osd.bg.color: #4a4a4a
 osd.border.color: #6e6e6e
 osd.border.width: 1
 osd.label.text.color: #fafafa
+window.titlebar.padding.height: 3
