@@ -85,8 +85,5 @@
   </keyboard>
 
   <windowRules>
-    <windowRule identifier="firefox-esr">
-      <action name="Maximize"/>
-    </windowRule>
   </windowRules>
 </labwc_config>
