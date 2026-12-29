@@ -45,8 +45,9 @@ entry.home-search {
 }
 entry.home-search > text > placeholder { color: #6b6b6b; }
 entry.home-search:focus-within {
-    border-color: @c-blue;
+    border: 2px solid @c-blue;
     background-color: @c-light;
+    outline: none;
 }
 
 .home-status-pill {

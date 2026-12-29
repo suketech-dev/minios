@@ -127,14 +127,14 @@ for_window [app_id="minios-monitor"] focus
 
 # Window titles & dynamic Dark/Light Material theme
 for_window [app_id="(?i)firefox"] title_format "%title"
-for_window [app_id="(?i)pcmanfm"] title_format "%title"
-for_window [class="(?i)pcmanfm"] title_format "%title"
+for_window [app_id="(?i)pcmanfm"] title_format "Files"
+for_window [class="(?i)pcmanfm"] title_format "Files"
 include ~/.config/myos/sway-theme.conf
 
 # Window titles & dynamic Dark/Light Material theme
 for_window [app_id="minios-monitor"] title_format "Monitor"
 for_window [app_id="(?i)firefox"] title_format "%title"
-for_window [app_id="(?i)pcmanfm"] title_format "%title"
-for_window [class="(?i)pcmanfm"] title_format "%title"
+for_window [app_id="(?i)pcmanfm"] title_format "Files"
+for_window [class="(?i)pcmanfm"] title_format "Files"
 
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=sway

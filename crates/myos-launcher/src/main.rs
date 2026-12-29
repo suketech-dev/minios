@@ -426,7 +426,6 @@ fn build_ui(app: &Application) {
         dock.append(&btn);
     }
 
-    let win = window.clone();
     let update = Rc::new(move || {
         let tree = sway_tree_compact();
         let tree_lower = tree.to_lowercase();

@@ -89,6 +89,45 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
+
+fn control_is_running() -> bool {
+    std::fs::read_dir("/proc")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| {
+            e.file_name()
+                .to_str()
+                .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))
+                && std::fs::read_to_string(e.path().join("comm"))
+                    .is_ok_and(|c| c.trim() == "myos-control")
+        })
+}
+
+fn home_workspace_is_empty() -> bool {
+    if control_is_running() {
+        return false;
+    }
+    let Ok(out) = std::process::Command::new("swaymsg")
+        .args(["-t", "get_workspaces"])
+        .output()
+    else {
+        return false;
+    };
+    if !out.status.success() {
+        return false;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    // Each workspace object contains "focused":true and "representation":null when empty
+    for chunk in compact.split(r#"{"id":"#) {
+        if chunk.contains(r#""focused":true"#) {
+            return chunk.contains(r#""representation":null"#);
+        }
+    }
+    false
+}
+
 fn load_css() {
     let provider = CssProvider::new();
     let user_css = std::env::var_os("HOME")
@@ -357,10 +396,15 @@ fn build_ui(app: &Application) {
         *is_c.borrow_mut() = found;
     });
 
+    let is_exclusive = Rc::new(Cell::new(false));
+    let win_act = window.clone();
+    let excl_act = Rc::clone(&is_exclusive);
     let rb_act = view.results_box.clone();
     let is_act = Rc::clone(&items_state);
     let sel_act = Rc::clone(&selected);
     view.search.connect_activate(move |entry| {
+        win_act.set_keyboard_mode(KeyboardMode::OnDemand);
+        excl_act.set(false);
         let items = is_act.borrow();
         if let Some(item) = items.get(sel_act.get()).or_else(|| items.first()) {
             run_action(&item.action);
@@ -440,6 +484,22 @@ fn build_ui(app: &Application) {
             se_p.set_text(&q);
         });
     }
+
+    let win_f = window.clone();
+    let search_f = view.search.clone();
+    let excl_f = Rc::clone(&is_exclusive);
+    glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
+        let want = home_workspace_is_empty();
+        if want && !excl_f.get() {
+            win_f.set_keyboard_mode(KeyboardMode::Exclusive);
+            search_f.grab_focus();
+            excl_f.set(true);
+        } else if !want && excl_f.get() {
+            win_f.set_keyboard_mode(KeyboardMode::OnDemand);
+            excl_f.set(false);
+        }
+        glib::ControlFlow::Continue
+    });
 
     window.present();
 }

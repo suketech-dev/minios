@@ -728,8 +728,8 @@ entry.home-search > text > placeholder {
     color: alpha(@c-light, 0.72);
 }
 entry.home-search:focus-within {
-    border-color: @c-blue;
-    outline-color: @c-blue;
+    border: 2px solid @c-blue;
+    outline: none;
 }
 .home-status-pill {
     background-color: @c-dark;
