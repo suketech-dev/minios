@@ -273,6 +273,11 @@ fn find_enclosing_object(bytes: &[u8], pos: usize) -> Option<&[u8]> {
     None
 }
 
+fn sway_cmd_succeeded(stdout: &str) -> bool {
+    let compact: String = stdout.chars().filter(|c| !c.is_whitespace()).collect();
+    compact.contains(r#""success":true"#)
+}
+
 fn focused_app_from_tree(json: &str) -> String {
     let bytes = json.as_bytes();
     for (idx, _) in json.match_indices("\"focused\":true") {
@@ -330,7 +335,7 @@ fn launch_action(action: DockAction) {
                 Command::new("swaymsg")
                     .arg(crit)
                     .output()
-                    .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).contains("\"success\":true"))
+                    .is_ok_and(|o| o.status.success() && sway_cmd_succeeded(&String::from_utf8_lossy(&o.stdout)))
             };
             if !toggle && (sway_focus(&focus_exact) || sway_focus(&focus_app) || sway_focus(&focus_cls)) {
                 return;
@@ -491,6 +496,7 @@ fn build_ui(app: &Application) {
 
 #[cfg(test)]
 mod tests {
+    use crate::sway_cmd_succeeded;
     use super::focused_app_from_tree;
 
     #[test]
@@ -506,5 +512,13 @@ mod tests {
     fn returns_empty_on_empty_workspace() {
         let tree = r#"{"nodes":[{"type":"workspace","name":"0","focused":true,"nodes":[]}]}"#;
         assert_eq!(focused_app_from_tree(tree), "");
+    }
+
+    #[test]
+    fn parses_pretty_sway_success() {
+        assert!(sway_cmd_succeeded("[\n  {\n    \"success\": true\n  }\n]"));
+        assert!(sway_cmd_succeeded(r#"[{"success":true}]"#));
+        assert!(!sway_cmd_succeeded(r#"[{"success": false}]"#));
+        assert!(!sway_cmd_succeeded(""));
     }
 }
