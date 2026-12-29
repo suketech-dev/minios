@@ -272,6 +272,13 @@ fn build_ui(app: &Application) {
     window.set_exclusive_zone(-1);
     window.set_keyboard_mode(KeyboardMode::Exclusive);
 
+    // === Unified Dark Bento Sheet ===
+    let sheet = GtkBox::new(Orientation::Vertical, 14);
+    sheet.add_css_class("control-sheet");
+    sheet.set_halign(Align::Center);
+    sheet.set_valign(Align::Center);
+    sheet.set_size_request(700, -1);
+
     let overlay = Overlay::new();
 
     // === Shared Confirm Dialog Overlay (Shut Down / Reboot) ===
@@ -319,9 +326,11 @@ fn build_ui(app: &Application) {
 
     let mb_cancel = modal_backdrop.clone();
     let pa_cancel = Rc::clone(&pending_action);
+    let sh_cancel = sheet.clone();
     modal_cancel.connect_clicked(move |_| {
         pa_cancel.set(None);
         mb_cancel.set_visible(false);
+        sh_cancel.set_sensitive(true);
     });
 
     let click = gtk4::GestureClick::new();
@@ -329,12 +338,14 @@ fn build_ui(app: &Application) {
     let ov_click = overlay.clone();
     let mb_click = modal_backdrop.clone();
     let pa_click = Rc::clone(&pending_action);
+    let sh_click = sheet.clone();
     click.connect_released(move |_, _, x, y| {
         if let Some(target) = w_click.pick(x, y, gtk4::PickFlags::DEFAULT) {
             if mb_click.is_visible() {
                 if target == *mb_click.upcast_ref::<gtk4::Widget>() {
                     pa_click.set(None);
                     mb_click.set_visible(false);
+                    sh_click.set_sensitive(true);
                 }
             } else if target == *w_click.upcast_ref::<gtk4::Widget>()
                 || target == *ov_click.upcast_ref::<gtk4::Widget>()
@@ -349,26 +360,32 @@ fn build_ui(app: &Application) {
     let win_esc = window.clone();
     let mb_esc = modal_backdrop.clone();
     let pa_esc = Rc::clone(&pending_action);
+    let sheet_esc = sheet.clone();
+    let mc_tab = modal_cancel.clone();
+    let mo_tab = modal_confirm.clone();
     key_ctrl.connect_key_pressed(move |_, key, _, _| {
         if key == gdk::Key::Escape {
             if mb_esc.is_visible() {
                 pa_esc.set(None);
                 mb_esc.set_visible(false);
+                sheet_esc.set_sensitive(true);
                 return glib::Propagation::Stop;
             }
             win_esc.close();
+            return glib::Propagation::Stop;
+        }
+        if mb_esc.is_visible() && (key == gdk::Key::Tab || key == gdk::Key::ISO_Left_Tab) {
+            if mc_tab.has_focus() {
+                mo_tab.grab_focus();
+            } else {
+                mc_tab.grab_focus();
+            }
             return glib::Propagation::Stop;
         }
         glib::Propagation::Proceed
     });
     window.add_controller(key_ctrl);
 
-    // === Unified Dark Bento Sheet ===
-    let sheet = GtkBox::new(Orientation::Vertical, 14);
-    sheet.add_css_class("control-sheet");
-    sheet.set_halign(Align::Center);
-    sheet.set_valign(Align::Center);
-    sheet.set_size_request(700, -1);
 
     // Header: Title + Battery Pill + Visible Close Button
     let header = GtkBox::new(Orientation::Horizontal, 8);
@@ -565,10 +582,12 @@ fn build_ui(app: &Application) {
 
     let pa_exec = Rc::clone(&pending_action);
     let mb_exec = modal_backdrop.clone();
+    let sh_exec = sheet.clone();
     let st_exec = status_lbl.clone();
     modal_confirm.connect_clicked(move |_| {
         if let Some(act) = pa_exec.take() {
             mb_exec.set_visible(false);
+            sh_exec.set_sensitive(true);
             if let Err(e) = power::execute(&SystemRunner, act) {
                 set_status(&st_exec, &e.to_string());
             }
@@ -576,6 +595,7 @@ fn build_ui(app: &Application) {
     });
 
     let open_confirm = {
+        let sheet = sheet.clone();
         let modal_backdrop = modal_backdrop.clone();
         let modal_title = modal_title.clone();
         let modal_confirm = modal_confirm.clone();
@@ -588,6 +608,7 @@ fn build_ui(app: &Application) {
             modal_confirm.remove_css_class("confirm-warn");
             modal_confirm.add_css_class(cls);
             pending_action.set(Some(act));
+            sheet.set_sensitive(false);
             modal_backdrop.set_visible(true);
             modal_cancel.grab_focus();
         }
@@ -597,10 +618,18 @@ fn build_ui(app: &Application) {
     reboot_btn.connect_clicked(move |_| {
         open_reboot("Reboot miniOS?", "Reboot", "confirm-warn", PowerAction::Reboot);
     });
-    let open_shutdown = open_confirm;
+    let open_shutdown = open_confirm.clone();
     poweroff_btn.connect_clicked(move |_| {
         open_shutdown("Shut down miniOS?", "Shut Down", "confirm-danger", PowerAction::PowerOff);
     });
+    if let Ok(mode) = std::env::var("MINIOS_PREVIEW_MODAL") {
+        let open_prev = open_confirm;
+        glib::idle_add_local_once(move || match mode.as_str() {
+            "shutdown" => open_prev("Shut down miniOS?", "Shut Down", "confirm-danger", PowerAction::PowerOff),
+            "reboot" => open_prev("Reboot miniOS?", "Reboot", "confirm-warn", PowerAction::Reboot),
+            _ => {}
+        });
+    }
 
     pwr_box.append(&suspend_btn);
     pwr_box.append(&reboot_btn);
