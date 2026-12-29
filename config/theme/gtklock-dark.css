@@ -37,27 +37,27 @@ box, grid, revealer,
 
 #minios-avatar {
     margin-top: 0;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
 }
 
 #minios-user {
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     color: @c-light;
     text-shadow: none;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 #input-field {
-    min-width: 280px;
-    min-height: 44px;
+    min-width: 216px;
+    min-height: 34px;
     border-radius: 999px;
-    padding: 0 16px;
+    padding: 0 12px;
     background-color: rgba(34, 34, 38, 0.78);
     border: 1.5px solid rgba(250, 250, 250, 0.24);
     color: @c-light;
     caret-color: @c-blue-hi;
-    font-size: 14px;
+    font-size: 13px;
     box-shadow: none;
 }
 
@@ -67,14 +67,14 @@ box, grid, revealer,
 }
 
 #unlock-button {
-    min-width: 120px;
-    min-height: 40px;
+    min-width: 96px;
+    min-height: 30px;
     border-radius: 999px;
-    padding: 0 22px;
+    padding: 0 18px;
     background-color: @c-blue;
     border: none;
     color: @c-light;
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 600;
     box-shadow: none;
 }

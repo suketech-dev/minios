@@ -37,7 +37,7 @@
     <child>
       <object class="GtkBox" id="minios-spacer">
         <property name="name">minios-spacer</property>
-        <property name="height-request">340</property>
+        <property name="height-request">360</property>
       </object>
     </child>
     <child>
@@ -49,7 +49,7 @@
           <object class="GtkGrid" id="body-grid">
             <property name="name">body-grid</property>
             <property name="halign">center</property>
-            <property name="row-spacing">10</property>
+            <property name="row-spacing">7</property>
             <property name="column-spacing">0</property>
             <child>
               <object class="GtkImage" id="minios-avatar">
@@ -78,7 +78,7 @@
             <child>
               <object class="GtkEntry" id="input-field">
                 <property name="name">input-field</property>
-                <property name="width-request">280</property>
+                <property name="width-request">216</property>
                 <property name="halign">center</property>
                 <property name="visibility">0</property>
                 <property name="caps-lock-warning">0</property>
