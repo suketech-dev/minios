@@ -1250,9 +1250,9 @@ button.dock-btn.active:hover {
     margin-top: 2px;
 }
 .dock-indicator.running {
-    min-width: 6px;
+    min-width: 8px;
     min-height: 3px;
-    background-color: alpha(@c-light, 0.55);
+    background-color: #a8a8a8;
 }
 button.dock-btn.active .dock-indicator {
     min-width: 16px;
