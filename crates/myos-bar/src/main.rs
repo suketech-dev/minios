@@ -436,9 +436,16 @@ fn build_ui(app: &Application) {
         backdrop.set_anchor(Edge::Right, true);
         backdrop.set_margin(Edge::Top, 38);
         backdrop.set_exclusive_zone(-1);
+        let scrim_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        scrim_box.set_hexpand(true);
+        scrim_box.set_vexpand(true);
+        scrim_box.add_css_class("bar-zen-scrim-box");
+        backdrop.set_child(Some(&scrim_box));
         let bd_btns = menu_btns.clone();
         let bd_c = backdrop.clone();
         let bd_click = gtk4::GestureClick::new();
+        bd_click.set_button(0);
+        bd_click.set_propagation_phase(gtk4::PropagationPhase::Capture);
         bd_click.connect_pressed(move |_, _, _, _| {
             for b in &bd_btns {
                 if let Some(p) = b.popover() {
@@ -449,7 +456,7 @@ fn build_ui(app: &Application) {
             }
             bd_c.set_visible(false);
         });
-        backdrop.add_controller(bd_click);
+        scrim_box.add_controller(bd_click);
 
         for (i, btn) in menu_btns.iter().enumerate() {
             if let Some(pop) = btn.popover() {
@@ -467,7 +474,7 @@ fn build_ui(app: &Application) {
                             o.popdown();
                         }
                     }
-                    bd_show.set_visible(true);
+                    bd_show.present();
                 });
                 let bd_hide = backdrop.clone();
                 let all_hide = menu_btns.clone();
