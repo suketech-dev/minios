@@ -5,9 +5,9 @@ ENV_FILE="$HOME/.config/labwc/environment"
 CMD="${1:-get}"
 
 read_primary() {
-  local line="us,th"
+  local line="us"
   if [[ -f "$ENV_FILE" ]]; then
-    line="$(grep -E '^XKB_DEFAULT_LAYOUT=' "$ENV_FILE" | head -n1 | cut -d= -f2- || echo "us,th")"
+    line="$(grep -E '^XKB_DEFAULT_LAYOUT=' "$ENV_FILE" | head -n1 | cut -d= -f2- || echo "us")"
   fi
   echo "${line%%,*}" | tr -d '[:space:]'
 }
@@ -23,7 +23,7 @@ case "$CMD" in
   toggle)
     mkdir -p "$(dirname "$ENV_FILE")"
     cur="$(read_primary)"
-    if [[ "$cur" == "th" ]]; then next="us,th"; else next="th,us"; fi
+    if [[ "$cur" == "th" ]]; then next="us"; else next="th"; fi
     if [[ -f "$ENV_FILE" ]] && grep -qE '^XKB_DEFAULT_LAYOUT=' "$ENV_FILE"; then
       sed -i "s/^XKB_DEFAULT_LAYOUT=.*/XKB_DEFAULT_LAYOUT=${next}/" "$ENV_FILE"
     else
