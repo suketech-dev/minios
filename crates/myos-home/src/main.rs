@@ -65,63 +65,21 @@ const APPS: &[AppDef] = &[
         keywords: &["files", "file", "pcmanfm", "folder", "finder"],
         icon_file: "files.svg",
         fallback_icon: "system-file-manager-symbolic",
-        action: || SearchAction::App("3", "dev.minios.files", &["myos-files"]),
+        action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
     },
     AppDef {
-        name: "Monitor",
-        keywords: &["monitor", "top", "htop", "cpu", "ram", "memory", "system"],
-        icon_file: "monitor.svg",
-        fallback_icon: "utilities-system-monitor-symbolic",
-        action: || SearchAction::App("4", "minios-monitor", &["env", "GSK_RENDERER=cairo", "myos-monitor"]),
-    },
-    AppDef {
-        name: "System Settings",
-        keywords: &["settings", "preferences", "control", "config", "system"],
+        name: "Open Vault",
+        keywords: &["vault", "unlock", "encrypted", "secret", "privacy"],
         icon_file: "",
-        fallback_icon: "minios-settings-system-symbolic",
-        action: || SearchAction::Command(&["myos-control"]),
+        fallback_icon: "changes-prevent-symbolic",
+        action: || SearchAction::Command(&["foot", "-e", "minios-vault", "open"]),
     },
     AppDef {
-        name: "Appearance & Wallpaper",
-        keywords: &["appearance", "theme", "wallpaper", "accent", "font", "taskbar"],
+        name: "Lock Vault",
+        keywords: &["vault", "lock", "close"],
         icon_file: "",
-        fallback_icon: "minios-settings-appearance-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "appearance"]),
-    },
-    AppDef {
-        name: "Display & Brightness",
-        keywords: &["display", "brightness", "screen", "scale", "resolution"],
-        icon_file: "",
-        fallback_icon: "minios-settings-display-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "display"]),
-    },
-    AppDef {
-        name: "Wi-Fi & Bluetooth",
-        keywords: &["wifi", "wi-fi", "network", "bluetooth", "bt", "internet"],
-        icon_file: "",
-        fallback_icon: "minios-settings-network-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "network"]),
-    },
-    AppDef {
-        name: "Sound & Volume",
-        keywords: &["sound", "audio", "volume", "speaker", "mic", "microphone"],
-        icon_file: "",
-        fallback_icon: "minios-settings-sound-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "sound"]),
-    },
-    AppDef {
-        name: "Power & Lock",
-        keywords: &["power", "battery", "sleep", "idle", "autolock"],
-        icon_file: "",
-        fallback_icon: "minios-settings-power-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "power"]),
-    },
-    AppDef {
-        name: "Privacy & Vault",
-        keywords: &["privacy", "security", "vault", "firewall", "clipboard"],
-        icon_file: "",
-        fallback_icon: "minios-settings-privacy-symbolic",
-        action: || SearchAction::Command(&["myos-control", "--page", "privacy"]),
+        fallback_icon: "changes-allow-symbolic",
+        action: || SearchAction::Command(&["minios-vault", "lock"]),
     },
     AppDef {
         name: "Lock Screen",
@@ -129,20 +87,6 @@ const APPS: &[AppDef] = &[
         icon_file: "",
         fallback_icon: "system-lock-screen-symbolic",
         action: || SearchAction::Command(&["minios-lock"]),
-    },
-    AppDef {
-        name: "Dark Glass",
-        keywords: &["dark", "night", "theme"],
-        icon_file: "",
-        fallback_icon: "weather-clear-night-symbolic",
-        action: || SearchAction::Command(&["minios-theme", "dark"]),
-    },
-    AppDef {
-        name: "Light Glass",
-        keywords: &["light", "day", "theme"],
-        icon_file: "",
-        fallback_icon: "weather-clear-symbolic",
-        action: || SearchAction::Command(&["minios-theme", "light"]),
     },
 ];
 
@@ -603,9 +547,9 @@ mod tests {
     #[test]
     fn build_results_handles_empty_and_appends_web_search() {
         assert!(build_results("   ").is_empty());
-        let res = build_results("monitor");
-        assert_eq!(res[0].label, "Monitor");
-        assert_eq!(res.last().unwrap().label, r#"Search the web for "monitor""#);
+        let res = build_results("files");
+        assert_eq!(res[0].label, "Files");
+        assert_eq!(res.last().unwrap().label, r#"Search the web for "files""#);
     }
 
     #[test]
@@ -628,7 +572,7 @@ mod tests {
     fn spotlight_calc_and_settings_deeplinks() {
         let c = build_results("1440 / 2");
         assert!(c[0].label.starts_with("= 720"));
-        let w = build_results("wifi");
-        assert_eq!(w[0].label, "Wi-Fi & Bluetooth");
+        let w = build_results("vault");
+        assert_eq!(w[0].label, "Lock Vault");
     }
 }

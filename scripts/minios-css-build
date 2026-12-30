@@ -23,5 +23,4 @@ build_bundle() {
 }
 
 build_bundle dark  "$THEME/style.css"
-build_bundle light "$THEME/light.css"
 echo "CSS_BUILD_OK"

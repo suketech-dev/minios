@@ -44,37 +44,46 @@ fn spawn_reaped(program: &str, args: &[&str], cairo: bool) {
     }
 }
 
-fn toggle_control_center() {
-    let closed = Command::new("pkill")
-        .args(["-x", "myos-control"])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !closed {
-        spawn_reaped("myos-control", &[], true);
-    }
-}
-
-fn open_control_modal(mode: &str) {
-    let mode = mode.to_string();
-    std::thread::spawn(move || {
-        let was_running = Command::new("pkill")
-            .args(["-x", "myos-control"])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if was_running {
-            std::thread::sleep(Duration::from_millis(150));
-        }
-        if let Ok(mut child) = Command::new("myos-control")
-            .env("GSK_RENDERER", "cairo")
-            .env("MINIOS_PREVIEW_MODAL", &mode)
-            .env("MINIOS_MODAL_ONLY", "1")
-            .spawn()
-        {
-            let _ = child.wait();
-        }
+fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: PowerAction) {
+    let win = gtk4::Window::builder()
+        .title(title)
+        .default_width(320)
+        .resizable(false)
+        .build();
+    win.add_css_class("bar-power-popover");
+    let bx = GtkBox::new(Orientation::Vertical, 12);
+    bx.set_margin_top(18);
+    bx.set_margin_bottom(16);
+    bx.set_margin_start(18);
+    bx.set_margin_end(18);
+    let h = Label::new(Some(title));
+    h.add_css_class("bar-pop-title");
+    h.set_xalign(0.0);
+    let b = Label::new(Some(body));
+    b.add_css_class("bar-pop-status");
+    b.set_xalign(0.0);
+    b.set_wrap(true);
+    let row = GtkBox::new(Orientation::Horizontal, 8);
+    row.set_halign(Align::End);
+    let cancel = Button::with_label("Cancel");
+    cancel.add_css_class("bar-pop-pill");
+    let ok = Button::with_label(action_lbl);
+    ok.add_css_class("bar-power-tile");
+    ok.add_css_class("danger");
+    let w1 = win.clone();
+    cancel.connect_clicked(move |_| w1.close());
+    let w2 = win.clone();
+    ok.connect_clicked(move |_| {
+        w2.close();
+        let _ = power::execute(&SystemRunner, action);
     });
+    row.append(&cancel);
+    row.append(&ok);
+    bx.append(&h);
+    bx.append(&b);
+    bx.append(&row);
+    win.set_child(Some(&bx));
+    win.present();
 }
 
 fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> Button {
@@ -159,7 +168,7 @@ fn build_system_menu_button() -> MenuButton {
     nav_box.add_css_class("bar-menu-group");
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
-    let ctrl_btn = power_menu_item("control-symbolic", "System Settings", None);
+    let ctrl_btn = power_menu_item("changes-prevent-symbolic", "Encrypted Vault", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
     nav_box.append(&about_btn);
@@ -191,7 +200,11 @@ fn build_system_menu_button() -> MenuButton {
     let p0 = popover.clone();
     ctrl_btn.connect_clicked(move |_| {
         p0.popdown();
-        toggle_control_center();
+        if myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED" {
+            spawn_reaped("minios-vault", &["lock"], false);
+        } else {
+            spawn_reaped("foot", &["-e", "minios-vault", "open"], false);
+        }
     });
     let ph = popover.clone();
     home_btn.connect_clicked(move |_| {
@@ -216,12 +229,12 @@ fn build_system_menu_button() -> MenuButton {
     let p2 = popover.clone();
     reboot_btn.connect_clicked(move |_| {
         p2.popdown();
-        open_control_modal("reboot");
+        confirm_power_action("Restart MiniOS?", "Unsaved work will be lost.", "Restart", PowerAction::Reboot);
     });
     let p3 = popover.clone();
     shutdown_btn.connect_clicked(move |_| {
         p3.popdown();
-        open_control_modal("shutdown");
+        confirm_power_action("Shut Down MiniOS?", "Unsaved work will be lost.", "Shut Down", PowerAction::PowerOff);
     });
 
     menu.append(&hdr_row);

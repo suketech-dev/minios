@@ -1,267 +1,33 @@
 #!/usr/bin/env bash
+# MiniOS v2 — Opinionated Dark Glass theme sync (atomic 0-flicker reload)
 set -euo pipefail
-
-MODE="${1:-toggle}"
-REOPEN_CONTROL=0
-for arg in "${@:2}"; do
-  [[ "$arg" == "--reopen-control" ]] && REOPEN_CONTROL=1
-done
-
-CONF_DIR="$HOME/.config/myos"
 REPO_THEME="$HOME/myos/config/theme"
-mkdir -p "$CONF_DIR" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
+CONF_DIR="$HOME/.config/myos"
+mkdir -p "$CONF_DIR" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/foot"
 
-CUR="dark"
-[[ -f "$CONF_DIR/theme" ]] && CUR="$(tr -d '[:space:]' < "$CONF_DIR/theme")"
-
-if [[ "$MODE" == "toggle" ]]; then
-  if [[ "$CUR" == "dark" ]]; then MODE="light"; else MODE="dark"; fi
-fi
-[[ "$MODE" == "dark" || "$MODE" == "light" ]] || { echo "Usage: minios-theme [dark|light|toggle] [--reopen-control]" >&2; exit 1; }
-
-echo "$MODE" > "$CONF_DIR/theme"
-
-TMP_CSS="$CONF_DIR/.style.css.tmp.$$"
-if [[ "$MODE" == "light" ]]; then
-  cat "$REPO_THEME/style.css" "$REPO_THEME/light.css" > "$TMP_CSS"
-  WALL="$REPO_THEME/wallpaper-light.png"
-  [[ -f "$CONF_DIR/wallpaper-custom-light" ]] && WALL="$CONF_DIR/wallpaper-custom-light"
-  C_FOCUSED="#d0d0d0 #fafafa #333333 #6e5494 #d0d0d0"
-  C_INACTIVE="#d0d0d0 #f5f5f5 #6b6b6b #d0d0d0 #d0d0d0"
-  C_UNFOCUSED="#d0d0d0 #ebebeb #6b6b6b #d0d0d0 #d0d0d0"
-  C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
-  GTK_PREFER_DARK=0
-  GTK_THEME_NAME="Adwaita"
-  COLOR_SCHEME="prefer-light"
-else
-  cp "$REPO_THEME/style.css" "$TMP_CSS"
-  WALL="$REPO_THEME/wallpaper.png"
-  [[ -f "$CONF_DIR/wallpaper-custom-dark" ]] && WALL="$CONF_DIR/wallpaper-custom-dark"
-  C_FOCUSED="#6e5494 #444444 #fafafa #6e5494 #6e5494"
-  C_INACTIVE="#333333 #333333 #d0d0d0 #333333 #333333"
-  C_UNFOCUSED="#333333 #2a2a2a #9a9a9a #333333 #333333"
-  C_URGENT="#bd2c00 #bd2c00 #fafafa #c9510c #bd2c00"
-  GTK_PREFER_DARK=1
-  GTK_THEME_NAME="Adwaita-dark"
-  COLOR_SCHEME="prefer-dark"
-fi
-
-ACCENT="blue"
-[[ -f "$CONF_DIR/accent" ]] && ACCENT="$(tr -d '[:space:]' < "$CONF_DIR/accent")"
-case "$ACCENT" in
-  indigo) D_HEX="#7c6cc4"; D_BG="rgba(124,108,196,0.28)"; D_BD="rgba(154,138,224,0.36)"; L_HEX="#6350b8"; L_BG="rgba(99,80,184,0.14)"; L_BD="rgba(99,80,184,0.26)" ;;
-  green)  D_HEX="#529674"; D_BG="rgba(82,150,116,0.28)";  D_BD="rgba(112,184,148,0.36)"; L_HEX="#267d52"; L_BG="rgba(38,125,82,0.14)";  L_BD="rgba(38,125,82,0.26)" ;;
-  amber)  D_HEX="#c7783c"; D_BG="rgba(199,120,60,0.28)";  D_BD="rgba(224,152,92,0.36)";  L_HEX="#b85c18"; L_BG="rgba(184,92,24,0.14)";  L_BD="rgba(184,92,24,0.26)" ;;
-  rose)   D_HEX="#c75a72"; D_BG="rgba(199,90,114,0.28)";  D_BD="rgba(226,120,144,0.36)"; L_HEX="#bd3a58"; L_BG="rgba(189,58,88,0.14)";  L_BD="rgba(189,58,88,0.26)" ;;
-  slate)  D_HEX="#768094"; D_BG="rgba(118,128,148,0.30)"; D_BD="rgba(156,166,186,0.38)"; L_HEX="#4f5868"; L_BG="rgba(79,88,104,0.14)";  L_BD="rgba(79,88,104,0.26)" ;;
-  *)      D_HEX="#5b8db8"; D_BG="rgba(91,141,184,0.28)";  D_BD="rgba(132,186,234,0.34)"; L_HEX="#006bd6"; L_BG="rgba(0,107,214,0.14)";  L_BD="rgba(0,107,214,0.24)" ;;
-esac
-if [[ "$MODE" == "light" ]]; then
-  cat >> "$TMP_CSS" << ACCENT_CSS
-button.sys-nav-btn.active,
-button.files-side-item.active,
-.files-icon-btn.active, .files-seg-btn.active,
-.files-tab-pill.active,
-flowbox.files-grid flowboxchild:selected,
-listbox.files-list row:selected,
-row.monitor-proc-row:selected,
-button.home-result-row.selected { background-image: none; background-color: $L_BG; border-color: $L_BD; color: $L_HEX; }
-.files-tab-pill.active button.files-tab-btn { color: $L_HEX; }
-button.sys-nav-btn:focus-visible { outline-color: $L_HEX; }
-.sys-detail.control-sheet switch:checked,
-popover.bar-sys-popover switch:checked,
-switch:checked,
-.sys-detail.control-sheet scale trough highlight,
-.sys-detail.control-sheet scale.slider-blue trough highlight,
-.sys-detail.control-sheet scale.slider-orange trough highlight,
-.sys-detail.control-sheet scale.slider-purple trough highlight,
-popover.bar-sys-popover scale trough highlight,
-popover scale trough highlight,
-button.dock-btn.active .dock-indicator,
-.control-sheet progressbar.ctrl-sys-bar progress,
-progressbar.files-storage-bar progress,
-progressbar.monitor-bar.is-blue progress,
-.home progressbar.mem progress { background-image: none; background-color: $L_HEX; }
-searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within, searchentry.home-zen-search:focus-within { outline-color: $L_HEX; border-color: $L_HEX; }
-window.files-window button:focus-visible, flowbox.files-grid flowboxchild:focus-visible, listbox.files-list row:focus-visible, row.monitor-proc-row:focus-visible { outline-color: $L_HEX; }
-button.wall-thumb-btn.active { border-color: $L_HEX; }
-ACCENT_CSS
-else
-  cat >> "$TMP_CSS" << ACCENT_CSS
-button.sys-nav-btn.active,
-button.files-side-item.active,
-.files-icon-btn.active, .files-seg-btn.active,
-.files-tab-pill.active,
-flowbox.files-grid flowboxchild:selected,
-listbox.files-list row:selected,
-row.monitor-proc-row:selected,
-button.home-result-row.selected { background-image: none; background-color: $D_BG; border-color: $D_BD; color: #ffffff; }
-.files-tab-pill.active button.files-tab-btn { color: #ffffff; }
-button.sys-nav-btn:focus-visible { outline-color: $D_HEX; }
-.sys-detail.control-sheet switch:checked,
-popover.bar-sys-popover switch:checked,
-switch:checked,
-.sys-detail.control-sheet scale trough highlight,
-.sys-detail.control-sheet scale.slider-blue trough highlight,
-.sys-detail.control-sheet scale.slider-orange trough highlight,
-.sys-detail.control-sheet scale.slider-purple trough highlight,
-popover.bar-sys-popover scale trough highlight,
-popover scale trough highlight,
-button.dock-btn.active .dock-indicator,
-.control-sheet progressbar.ctrl-sys-bar progress,
-progressbar.files-storage-bar progress,
-progressbar.monitor-bar.is-blue progress,
-.home progressbar.mem progress { background-image: none; background-color: $D_HEX; }
-searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within, searchentry.home-zen-search:focus-within { outline-color: $D_HEX; border-color: $D_HEX; }
-window.files-window button:focus-visible, flowbox.files-grid flowboxchild:focus-visible, listbox.files-list row:focus-visible, row.monitor-proc-row:focus-visible { outline-color: $D_HEX; }
-button.wall-thumb-btn.active { border-color: $D_HEX; }
-ACCENT_CSS
-fi
-
-FONT_MODE="default"
-[[ -f "$CONF_DIR/font_size" ]] && FONT_MODE="$(tr -d '[:space:]' < "$CONF_DIR/font_size")"
-case "$FONT_MODE" in
-  compact)     FS_PX="12"; GTK_PT="9" ;;
-  comfortable) FS_PX="14"; GTK_PT="11" ;;
-  *)           FS_PX="13"; GTK_PT="10" ;;
-esac
-cat >> "$TMP_CSS" << FONT_CSS
-window.sys-settings-window, .sys-detail, .sys-sidebar, button.sys-nav-btn, window.files-window, .files-sidebar, .files-content-col, .monitor-proc-list { font-size: ${FS_PX}px; }
-.dock-pill.compact { padding: 1px 6px; }
-.dock-pill.compact button.dock-btn { padding: 2px 5px; }
-FONT_CSS
-
-# Atomic swap triggers live CSS reload in myos-bar, myos-launcher, myos-home, myos-control (0 flicker)
+echo "dark" > "$CONF_DIR/theme"
+TMP_CSS="$(mktemp "$CONF_DIR/.style.css.XXXXXX")"
+cp "$REPO_THEME/style.css" "$TMP_CSS"
 mv -f "$TMP_CSS" "$CONF_DIR/style.css"
 
-cat > "$CONF_DIR/sway-theme.conf" << SWAY_CONF
-client.focused          $C_FOCUSED
-client.focused_inactive $C_INACTIVE
-client.unfocused        $C_UNFOCUSED
-client.urgent           $C_URGENT
-SWAY_CONF
-
 for gtk_ver in gtk-3.0 gtk-4.0; do
-  cat > "$HOME/.config/${gtk_ver}/settings.ini" << INI
+  cat > "$HOME/.config/${gtk_ver}/settings.ini" << 'INI'
 [Settings]
-gtk-application-prefer-dark-theme=$GTK_PREFER_DARK
-gtk-theme-name=$GTK_THEME_NAME
+gtk-application-prefer-dark-theme=1
+gtk-theme-name=Adwaita-dark
 gtk-icon-theme-name=MiniOS
-gtk-font-name=Google Sans Flex $GTK_PT
+gtk-font-name=Google Sans Flex 10
 INI
 done
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
-export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | head -n1 | xargs -r basename)}"
-export SWAYSOCK="${SWAYSOCK:-$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock 2>/dev/null | head -n1)}"
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 
-if command -v gsettings >/dev/null 2>&1; then
-  gsettings set org.gnome.desktop.interface color-scheme "$COLOR_SCHEME" 2>/dev/null || true
-  gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME_NAME" 2>/dev/null || true
-  gsettings set org.gnome.desktop.interface font-name "Google Sans Flex $GTK_PT" 2>/dev/null || true
+WALL="$REPO_THEME/wallpaper-dark.png"
+if [[ -f "$WALL" ]] && command -v swaybg >/dev/null 2>&1; then
+  pkill -x swaybg 2>/dev/null || true
+  nohup swaybg -i "$WALL" -m fill >/dev/null 2>&1 </dev/null &
 fi
-
-
-# Live labwc window decoration & wallpaper sync
-mkdir -p "$HOME/.local/share/themes/MiniOS/openbox-3"
-if [[ "$MODE" == "light" ]]; then
-  cp "$HOME/myos/config/labwc/themerc-light" "$HOME/.local/share/themes/MiniOS/openbox-3/themerc" 2>/dev/null || true
-else
-  cp "$HOME/myos/config/labwc/themerc-dark" "$HOME/.local/share/themes/MiniOS/openbox-3/themerc" 2>/dev/null || true
-fi
-mkdir -p "$HOME/.config/mako"
-if [[ "$MODE" == "light" ]]; then
-  cp "$HOME/myos/config/mako/config-light" "$HOME/.config/mako/config" 2>/dev/null || true
-else
-  cp "$HOME/myos/config/mako/config-dark" "$HOME/.config/mako/config" 2>/dev/null || true
-fi
-if [[ "$MODE" == "light" ]]; then
-  cp "$REPO_THEME/gtk3-light.css" "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
-else
-  cp "$REPO_THEME/gtk3-dark.css" "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
-fi
-makoctl reload >/dev/null 2>&1 || true
-if pgrep -x labwc >/dev/null 2>&1; then
-  pkill -HUP -x labwc 2>/dev/null || true
-  if [[ -f "$WALL" ]]; then
-    myos-control --blur-wallpaper "$WALL" "$HOME/.config/myos/wallpaper-blur-${MODE}.png" 2>/dev/null || true
-    pkill -x swaybg 2>/dev/null || true
-    nohup swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
-    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
-  fi
-fi
-
-if [[ -n "${SWAYSOCK:-}" ]]; then
-  swaymsg "client.focused $C_FOCUSED; client.focused_inactive $C_INACTIVE; client.unfocused $C_UNFOCUSED; client.urgent $C_URGENT" >/dev/null 2>&1 || true
-  [[ -f "$WALL" ]] && swaymsg "output * bg $WALL fill" >/dev/null 2>&1 || true
-fi
-
-
-# Live foot theme sync (theme.ini for new windows + OSC 10/11 for open foot PTYs)
-mkdir -p "$HOME/.config/foot"
-if [[ "$MODE" == "light" ]]; then
-  cat > "$HOME/.config/foot/theme.ini" << 'FOOT_LIGHT'
-[colors]
-alpha=0.93
-background=f6f6f7
-foreground=24262b
-regular0=24262b
-regular1=b8422d
-regular2=346e53
-regular3=8c5725
-regular4=3d6c94
-regular5=5d4c7a
-regular6=366d74
-regular7=6e7178
-bright0=5c5f66
-bright1=c46e4c
-bright2=5d9b7e
-bright3=c48752
-bright4=5b8db8
-bright5=8c7aa9
-bright6=5b9ea6
-bright7=1d1f23
-FOOT_LIGHT
-  OSC_SEQ='\033]10;#24262b\007\033]11;#f6f6f7\007'
-else
-  cat > "$HOME/.config/foot/theme.ini" << 'FOOT_DARK'
-[colors]
-alpha=0.90
-background=1b1d20
-foreground=f2f2f5
-regular0=2c2f34
-regular1=c46e4c
-regular2=5d9b7e
-regular3=c48752
-regular4=5b8db8
-regular5=8c7aa9
-regular6=5b9ea6
-regular7=d8dae0
-bright0=636770
-bright1=f08a77
-bright2=87b89f
-bright3=dfb083
-bright4=8db4d4
-bright5=b2a3cc
-bright6=89bcc2
-bright7=fafafa
-FOOT_DARK
-  OSC_SEQ='\033]10;#f2f2f5\007\033]11;#1b1d20\007'
-fi
-
-for fpid in $(pgrep -x foot 2>/dev/null || true); do
-  for cpid in $(pgrep -P "$fpid" 2>/dev/null || true); do
-    tty_dev="$(readlink -f "/proc/$cpid/fd/0" 2>/dev/null || true)"
-    if [[ "$tty_dev" == /dev/pts/* && -w "$tty_dev" ]]; then
-      printf "$OSC_SEQ" > "$tty_dev" 2>/dev/null || true
-    fi
-  done
-done
-
-if [[ "$REOPEN_CONTROL" -eq 1 ]]; then
-  pkill -x myos-control 2>/dev/null || true
-  while pgrep -x myos-control >/dev/null; do sleep 0.05; done
-  GSK_RENDERER=cairo nohup myos-control >/dev/null 2>&1 &
-fi
-echo "THEME_APPLIED=$MODE"
+echo "THEME_APPLIED=dark"

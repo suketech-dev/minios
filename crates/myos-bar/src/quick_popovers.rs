@@ -1,3 +1,4 @@
+use myos_core::brightness;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{self, Sender};
@@ -293,7 +294,6 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
     root.append(&status_lbl);
     root.append(&pw_box);
     root.append(&scroll);
-    root.append(&build_settings_footer("Network Settings…", "network", &popover));
     popover.set_child(Some(&root));
 
     let pw_ssid: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
@@ -485,11 +485,54 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
 
     let sinks_box = GtkBox::new(Orientation::Vertical, 4);
 
+    let br_hdr = GtkBox::new(Orientation::Horizontal, 8);
+    br_hdr.set_margin_top(6);
+    let br_title = Label::new(Some("Display"));
+    br_title.add_css_class("bar-pop-title");
+    br_title.set_xalign(0.0);
+    br_title.set_hexpand(true);
+    let br_val = Label::new(Some("--%"));
+    br_val.add_css_class("bar-pop-status");
+    br_hdr.append(&br_title);
+    br_hdr.append(&br_val);
+    let br_scale = Scale::with_range(Orientation::Horizontal, 5.0, 100.0, 1.0);
+    br_scale.set_draw_value(false);
+    br_scale.set_hexpand(true);
+    br_scale.add_css_class("slider-orange");
+    br_scale.add_css_class("bar-pop-scale");
+    let br_syncing = Rc::new(Cell::new(false));
+    let br_tx = latest_sender(|v| {
+        let _ = brightness::set_percent(&SystemRunner, v);
+    });
+    {
+        let (sy, vl, tx) = (Rc::clone(&br_syncing), br_val.clone(), br_tx.clone());
+        br_scale.connect_value_changed(move |sc| {
+            if sy.get() { return; }
+            let pct = sc.value().round().clamp(5.0, 100.0) as u8;
+            vl.set_text(&format!("{pct}%"));
+            let _ = tx.send(pct);
+        });
+    }
+    {
+        let (bs, bv, bsy) = (br_scale.clone(), br_val.clone(), Rc::clone(&br_syncing));
+        popover.connect_show(move |_| {
+            let (bs2, bv2, bsy2) = (bs.clone(), bv.clone(), Rc::clone(&bsy));
+            glib::spawn_future_local(async move {
+                if let Ok(Ok(st)) = gio::spawn_blocking(|| brightness::get_state(&SystemRunner)).await {
+                    bsy2.set(true);
+                    bs2.set_value(f64::from(st.percent.max(5)));
+                    bv2.set_text(&format!("{}%", st.percent));
+                    bsy2.set(false);
+                }
+            });
+        });
+    }
     root.append(&hdr);
     root.append(&scale);
+    root.append(&br_hdr);
+    root.append(&br_scale);
     root.append(&sinks_lbl);
     root.append(&sinks_box);
-    root.append(&build_settings_footer("Sound Settings…", "sound", &popover));
     popover.set_child(Some(&root));
 
     let syncing = Rc::new(Cell::new(false));
@@ -630,36 +673,6 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
     (btn, img)
 }
 
-pub(crate) fn build_settings_footer(label: &str, page: &str, popover: &Popover) -> GtkBox {
-    let wrap = GtkBox::new(Orientation::Vertical, 6);
-    let sep = gtk4::Separator::new(Orientation::Horizontal);
-    sep.set_margin_top(4);
-    wrap.append(&sep);
-
-    let btn = Button::new();
-    btn.add_css_class("bar-pop-row");
-    let row = GtkBox::new(Orientation::Horizontal, 8);
-    let ic = Image::from_icon_name("emblem-system-symbolic");
-    ic.set_pixel_size(13);
-    let lbl = Label::new(Some(label));
-    lbl.set_xalign(0.0);
-    lbl.set_hexpand(true);
-    let chev = Image::from_icon_name("go-next-symbolic");
-    chev.set_pixel_size(12);
-    chev.add_css_class("bar-pop-muted");
-    row.append(&ic);
-    row.append(&lbl);
-    row.append(&chev);
-    btn.set_child(Some(&row));
-
-    let (pop_c, page_s) = (popover.clone(), page.to_string());
-    btn.connect_clicked(move |_| {
-        pop_c.popdown();
-        myos_core::proc::spawn_detached_env("myos-control", &["--page", &page_s], None, &[("GSK_RENDERER", "cairo")]);
-    });
-    wrap.append(&btn);
-    wrap
-}
 
 #[cfg(test)]
 mod tests {
