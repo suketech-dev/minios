@@ -11,7 +11,7 @@ fi
 CSS="$HOME/.config/myos/gtklock-dark.css"
 WALL="$HOME/myos/config/theme/wallpaper.png"
 if [[ "$THEME" == "light" ]]; then
-    CSS="$HOME/.config/myos/gtklock-light.css"
+    CSS="$HOME/.config/myos/gtklock.css"
     WALL="$HOME/myos/config/theme/wallpaper-light.png"
 fi
 [[ -f "$HOME/.config/myos/wallpaper-custom-$THEME" ]] && WALL="$HOME/.config/myos/wallpaper-custom-$THEME"

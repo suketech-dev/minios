@@ -1,52 +1,34 @@
-# MiniOS
+# MiniOS v2 — True Minimal
 
-Lightweight custom Linux desktop shell built on **Debian 13 (`trixie`)**, **labwc**, and **Rust / GTK4**, tuned for a **MacBook Air 2015** (`1440x900`, `4 GB RAM` + `1.9G zram0`, Intel HD Graphics 6000) running from an external USB HDD.
+**1 Brain, 3 Shells, 0 Bloat Apps.**
+A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD.
 
-Designed around the **Shibui Zen Glass** Dark & Light design system (**WCAG 2.1 AA verified**).
+## 4 Pillars
 
-## Workspace Architecture (8 Crates · 71 Unit Tests)
+1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000).
+2. **Focus / Calm OS** — Opinionated Dark Glass default with zero theme/customization clutter.
+3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`) and instant lock/clipboard-clear (`minios-lock`).
+4. **Command / AI-First OS** — `myos-home` Spotlight is the single command center for apps, Vault actions, instant math, and web search.
 
-| Crate | Purpose |
-| :--- | :--- |
-| `myos-core` | GTK-free core library (audio, battery, brightness, memory, power, detached process helpers, Wi-Fi scan/connect, validation) |
-| `myos-ui` | Shared GTK4 CSS hot-reload (`~/.config/myos/style.css` via `gio::FileMonitor`) and icon utilities |
-| `myos-bar` | Top Bar (`M` menu, active app title, clock, Wi-Fi Scan & Connect, Bluetooth Scan/Pair/Connect, Sound & output switcher popovers with `Settings…` deep-links) |
-| `myos-control` | **System Settings** — 2-pane `920x600` XDG window with 8 categories (`Appearance`, `Display`, `Network & Bluetooth`, `Sound`, `Power & Lock`, `Devices & Input` + `labwc` Trackpad, `Privacy & Security` + Audit & Vault, `System` + Battery Health), bespoke symbolic SVG icons, single-instance `--page <id>` deep-linking, `MINIOS_MODAL_ONLY=1` power modal, and `--blur-wallpaper` CLI |
-| `myos-files` | Native Zen Finder file manager with Trash sidebar, QuickLook, archive support, and `gocryptfs` Encrypted Vault integration |
-| `myos-home` | Desktop overlay dashboard (clock, greeting, search, system telemetry) |
-| `myos-launcher` | Bottom Slim Taskbar / dock and application launcher |
-| `myos-monitor` | Native System Monitor (CPU, memory, storage, uptime, processes) |
+## Architecture (5 Crates, 3 Shell Binaries)
 
-## Configuration, Icons & Scripts
+| Crate | Role |
+|---|---|
+| `myos-core` | Shared system backends (Wi-Fi/NetworkManager, Bluetooth, Audio, Brightness, Battery, Power) |
+| `myos-ui` | Shared GTK4 widgets and Shibui Dark Glass helpers |
+| `myos-bar` | Top Bar with quick popovers (Wi-Fi, Bluetooth, Volume + Display Brightness, Battery, Encrypted Vault, native Restart/Shut Down dialogs, About MiniOS) |
+| `myos-home` | Zen Home & Command Spotlight (`Terminal`, `Firefox`, `Files`, `Open/Lock Vault`, `Lock Screen`, instant calculator, web search) |
+| `myos-launcher` | Slim bottom dock (`Home`, `Terminal -> foot`, `Firefox -> firefox-esr`, `Files -> pcmanfm`) |
 
-- `config/theme/parts/{dark,light}/` — Modular Shibui Zen Glass CSS assembled into `config/theme/{style.css,light.css}` via `scripts/minios-css-build` (live hot-reload path: `~/.config/myos/style.css`)
-- `config/icons/minios-settings/` — 8 bespoke symbolic SVG category icons installed into the `MiniOS` icon theme
-- `config/labwc/{rc.xml,autostart}` — Window rules, shortcuts, touchpad (`naturalScroll`, `tap`), boot-to-lock (`gtklock`), and `swayidle`
-- `config/polkit/50-minios-networkmanager.rules` — Allows `netdev`/`sudo` users to run `nmcli dev wifi rescan`
-- `scripts/` — `minios-css-build`, `minios-health`, `minios-layout`, `minios-lock`, `minios-personalize`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`
+Standard lightweight apps: **`firefox-esr`** (Web), **`foot`** (Terminal), **`pcmanfm`** (Files).
 
-## Build, Verify & Install
+## Key Directories & Scripts
 
-```bash
-export PATH="$HOME/.cargo/bin:$PATH"
-./scripts/minios-css-build
-cargo test --workspace
-cargo build --release --workspace
-./scripts/minios-health        # 7/7 checks (CSS sync, tests, -D warnings, clippy, 0 unsafe, <=1000 LOC)
-./scripts/minios-sec-check     # 8/8 security posture checks
-./install.sh --system
-```
+- `config/theme/parts/dark/` — Modular Dark Glass CSS bundled into `config/theme/style.css` via `scripts/minios-css-build`.
+- `config/labwc/` — Primary Wayland compositor config (`rc.xml`, `autostart`, `environment`, `themerc-dark`).
+- `scripts/` — `minios-css-build`, `minios-health`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`.
 
-### Quick CLI Usage
+## Quick Start
 
-```bash
-myos-control --page network    # Open or switch System Settings directly to a category
-minios-theme dark              # Switch system-wide theme (dark | light)
-minios-vault status            # Check or manage ~/Vault (status | open | lock)
-```
-
-## System Tuning & Security Hardening
-
-- **Memory & I/O:** `/dev/zram0` (`1.9G`), `intel_cpufreq` (`schedutil`), `mq-deadline` (`read_ahead_kb=1024`)
-- **Input:** `keyd` (`/etc/keyd/default.conf`) for macOS-style `Cmd` shortcuts + `labwc` libinput touchpad settings
-- **Security:** `ufw` (`22/tcp` rate-limited), key-only SSH, least-privilege `sudoers`, `sysctl` hardening, `unattended-upgrades`, `gocryptfs` Encrypted Vault, `gtklock` + `swayidle` + `wlopm`
+    ./install.sh --system      # Test, build release, install to /usr/local/bin, reload live session
+    scripts/minios-health      # Verify CSS sync, tests, 0 warnings, 0 clippy, 0 unsafe, <=1000 LOC

@@ -25,8 +25,8 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/labwc" "$HOME/.config/sway" \
          "$HOME/.config/myos" "$HOME/.config/foot" "$HOME/.config/mako" \
          "$HOME/.local/share/themes/MiniOS/openbox-3"
 
-BINS=(myos-bar myos-launcher myos-home myos-control myos-monitor myos-files)
-SCRIPTS=(minios-css-build minios-health minios-layout minios-lock minios-personalize minios-sec-check minios-theme minios-vault minios-ws)
+BINS=(myos-bar myos-launcher myos-home)
+SCRIPTS=(minios-css-build minios-health minios-layout minios-lock minios-sec-check minios-theme minios-vault minios-ws)
 
 for p in "${BINS[@]}"; do
   pkill -x "$p" 2>/dev/null || true
@@ -56,30 +56,16 @@ install -m 755 config/labwc/autostart "$HOME/.config/labwc/autostart"
 install -m 644 config/sway/config "$HOME/.config/sway/config"
 install -m 644 config/foot/foot.ini "$HOME/.config/foot/foot.ini"
 
-THEME="dark"
-[[ -f "$HOME/.config/myos/theme" ]] && THEME="$(tr -d '[:space:]' < "$HOME/.config/myos/theme")"
-if [[ "$THEME" == "light" ]]; then
-  install -m 644 config/labwc/themerc-light "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
-  install -m 644 config/mako/config-light "$HOME/.config/mako/config"
-  cat config/theme/style.css config/theme/light.css > "$HOME/.config/myos/style.css"
-  mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-light.css "$HOME/.config/gtk-3.0/gtk.css"
-else
-  install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
-  install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
-  install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
-  mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-dark.css "$HOME/.config/gtk-3.0/gtk.css"
-fi
+install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
+install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
+install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
+mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-dark.css "$HOME/.config/gtk-3.0/gtk.css"
 
 if [[ -d config/icons/MiniOS ]]; then
   mkdir -p "$HOME/.local/share/icons/MiniOS"
   cp -a config/icons/MiniOS/. "$HOME/.local/share/icons/MiniOS/"
   mkdir -p "$HOME/.config/myos/icons"
   install -m 644 config/icons/MiniOS/scalable/apps/{home,terminal,browser,files,monitor,control}.svg "$HOME/.config/myos/icons/"
-  if [[ -d config/icons/minios-settings ]]; then
-    mkdir -p "$HOME/.local/share/icons/MiniOS/scalable/actions"
-    install -m 644 config/icons/minios-settings/*.svg "$HOME/.local/share/icons/MiniOS/scalable/actions/"
-    install -m 644 config/icons/minios-settings/minios-settings-appearance-symbolic.svg "$HOME/.local/share/icons/MiniOS/scalable/actions/preferences-desktop-theme-symbolic.svg"
-  fi
   gtk-update-icon-cache -f "$HOME/.local/share/icons/MiniOS" >/dev/null 2>&1 || true
 fi
 
@@ -111,7 +97,7 @@ if [[ "$NO_RESTART" -eq 0 ]]; then
       setsid -f mako >/dev/null 2>&1 < /dev/null
     fi
     for app in myos-bar myos-home myos-launcher; do
-      setsid -f "$HOME/.local/bin/$app" >/dev/null 2>&1 < /dev/null
+      BIN_DIR="$HOME/.local/bin"; [[ "$SYSTEM_INSTALL" -eq 1 ]] && BIN_DIR="/usr/local/bin"; setsid -f "$BIN_DIR/$app" >/dev/null 2>&1 < /dev/null
     done
     sleep 0.4
   fi
