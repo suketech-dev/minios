@@ -30,10 +30,21 @@ pub fn set_enabled(runner: &impl CommandRunner, enabled: bool) -> Result<(), Cor
 }
 
 pub fn list_networks(runner: &impl CommandRunner) -> Result<Vec<WifiNetwork>, CoreError> {
-    let out = runner.run(
-        "nmcli",
-        &["-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"],
-    )?;
+    list_networks_inner(runner, false)
+}
+
+pub fn rescan_and_list(runner: &impl CommandRunner) -> Result<Vec<WifiNetwork>, CoreError> {
+    let _ = runner.run("nmcli", &["dev", "wifi", "rescan"]);
+    list_networks_inner(runner, true).or_else(|_| list_networks_inner(runner, false))
+}
+
+fn list_networks_inner(runner: &impl CommandRunner, rescan: bool) -> Result<Vec<WifiNetwork>, CoreError> {
+    let args: &[&str] = if rescan {
+        &["-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "yes"]
+    } else {
+        &["-t", "-f", "ACTIVE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list"]
+    };
+    let out = runner.run("nmcli", args)?;
 
     let mut by_ssid: HashMap<String, WifiNetwork> = HashMap::new();
     for line in out.stdout.lines().filter(|l| !l.trim().is_empty()) {
@@ -131,6 +142,25 @@ mod tests {
         assert!(is_enabled(&MockRunner::with_stdout("enabled\n")).unwrap());
         assert!(!is_enabled(&MockRunner::with_stdout("disabled\n")).unwrap());
         assert!(is_enabled(&MockRunner::with_stdout("unknown\n")).is_err());
+    }
+
+    #[test]
+    fn rescan_and_list_parses_networks() {
+        use crate::command::CommandOutput;
+        let runner = MockRunner::new(vec![
+            Ok(CommandOutput { stdout: String::new(), stderr: String::new() }),
+            Ok(CommandOutput {
+                stdout: "yes:HomeNet:88:WPA2\nno:Office:60:WPA2\n".to_string(),
+                stderr: String::new(),
+            }),
+        ]);
+        let nets = rescan_and_list(&runner).unwrap();
+        assert_eq!(nets.len(), 2);
+        assert_eq!(nets[0].ssid, "HomeNet");
+        let calls = runner.calls();
+        assert_eq!(calls.len(), 2);
+        assert!(calls[0].1.iter().any(|a| a == "rescan"));
+        assert!(calls[1].1.iter().any(|a| a == "--rescan"));
     }
 
     #[test]

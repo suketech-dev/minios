@@ -70,8 +70,25 @@ fn populate_wifi_list(
     scan_btn: Option<&Button>,
     bar_img: &Image,
 ) {
+    populate_wifi_list_opts(list_box, status_lbl, pw_box, pw_entry, pw_ssid, scan_btn, bar_img, false);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn populate_wifi_list_opts(
+    list_box: &GtkBox,
+    status_lbl: &Label,
+    pw_box: &GtkBox,
+    pw_entry: &PasswordEntry,
+    pw_ssid: &Rc<RefCell<String>>,
+    scan_btn: Option<&Button>,
+    bar_img: &Image,
+    rescan: bool,
+) {
     if let Some(b) = scan_btn {
         b.set_sensitive(false);
+        if rescan {
+            b.set_label("Scanning…");
+        }
     }
     status_lbl.set_text("Scanning…");
     let list_c = list_box.clone();
@@ -83,17 +100,23 @@ fn populate_wifi_list(
     let bar_img_c = bar_img.clone();
 
     glib::spawn_future_local(async move {
-        let res = gio::spawn_blocking(|| {
+        let res = gio::spawn_blocking(move || {
             let enabled = wifi::is_enabled(&SystemRunner).unwrap_or(false);
             if !enabled {
                 return Ok::<(bool, Vec<WifiNetwork>), String>((false, Vec::new()));
             }
-            let nets = wifi::list_networks(&SystemRunner).map_err(|e| e.to_string())?;
+            let nets = if rescan {
+                wifi::rescan_and_list(&SystemRunner)
+            } else {
+                wifi::list_networks(&SystemRunner)
+            }
+            .map_err(|e| e.to_string())?;
             Ok((true, nets))
         })
         .await;
 
         if let Some(b) = scan_c {
+            b.set_label("Scan");
             b.set_sensitive(true);
         }
 
@@ -328,7 +351,7 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
             img.clone(),
         );
         scan_btn.connect_clicked(move |_| {
-            populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb), &bi);
+            populate_wifi_list_opts(&lb, &st, &pb, &pe, &ps, Some(&sb), &bi, true);
         });
     }
 
