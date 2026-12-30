@@ -241,6 +241,13 @@ fn build_ui(app: &Application) {
     let _ = std::fs::create_dir_all(&trash_dir);
     add_side_btn(&sidebar, "Trash", "user-trash-symbolic", trash_dir);
     add_side_btn(&sidebar, "Disk (/)", "drive-harddisk-symbolic", PathBuf::from("/"));
+    let vault_btn = Button::new();
+    vault_btn.add_css_class("files-side-btn");
+    let v_row = GtkBox::new(Orientation::Horizontal, 8);
+    let v_ic = Image::from_icon_name("changes-prevent-symbolic"); v_ic.set_pixel_size(15);
+    let v_lb = Label::new(Some("Vault")); v_lb.set_xalign(0.0); v_lb.set_hexpand(true);
+    v_row.append(&v_ic); v_row.append(&v_lb); vault_btn.set_child(Some(&v_row));
+    sidebar.append(&vault_btn);
 
     let side_spacer = GtkBox::new(Orientation::Vertical, 0);
     side_spacer.set_vexpand(true);
@@ -590,6 +597,13 @@ fn build_ui(app: &Application) {
         btn.connect_clicked(move |_| nav_c(p.clone(), true));
     }
 
+    { let st = Rc::clone(&state); let rf = Rc::clone(&reload_fn); vault_btn.connect_clicked(move |_| {
+        let mnt = home_dir().join("Vault");
+        if myos_core::proc::cmd_out("minios-vault", &["status"]) == "UNLOCKED" {
+            { let mut s = st.borrow_mut(); s.current_dir = mnt.clone(); s.history.push(mnt); s.history_idx = s.history.len() - 1; }
+            if let Some(f) = rf.borrow().as_ref() { f(); }
+        } else { myos_core::proc::spawn_detached("foot", &["-e", "minios-vault", "open"], None); }
+    }); }
     // Wire Back / Forward / Up
     {
         let st = Rc::clone(&state);

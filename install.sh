@@ -26,7 +26,7 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/labwc" "$HOME/.config/sway" \
          "$HOME/.local/share/themes/MiniOS/openbox-3"
 
 BINS=(myos-bar myos-launcher myos-home myos-control myos-monitor myos-files)
-SCRIPTS=(minios-css-build minios-health minios-layout minios-lock minios-personalize minios-sec-check minios-theme minios-ws)
+SCRIPTS=(minios-css-build minios-health minios-layout minios-lock minios-personalize minios-sec-check minios-theme minios-vault minios-ws)
 
 for p in "${BINS[@]}"; do
   pkill -x "$p" 2>/dev/null || true

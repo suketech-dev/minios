@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CIPHER="$HOME/.local/share/minios-vault.cipher"
+MOUNT="$HOME/Vault"
+CMD="${1:-status}"
+
+is_mounted() {
+  mountpoint -q "$MOUNT" 2>/dev/null
+}
+
+case "$CMD" in
+  status)
+    if [[ ! -f "$CIPHER/gocryptfs.conf" ]]; then
+      echo "UNINIT"
+    elif is_mounted; then
+      echo "UNLOCKED"
+    else
+      echo "LOCKED"
+    fi
+    ;;
+  open)
+    mkdir -p "$CIPHER" "$MOUNT"
+    if [[ ! -f "$CIPHER/gocryptfs.conf" ]]; then
+      echo "=== MiniOS Encrypted Vault Setup (first time) ==="
+      gocryptfs -init "$CIPHER"
+      echo "Vault initialized. Unlocking ~/Vault..."
+    fi
+    if ! is_mounted; then
+      gocryptfs "$CIPHER" "$MOUNT"
+      echo "UNLOCKED: $MOUNT"
+    else
+      echo "ALREADY_UNLOCKED: $MOUNT"
+    fi
+    sleep 0.6
+    ;;
+  lock)
+    if is_mounted; then
+      if command -v fusermount3 >/dev/null 2>&1; then
+        fusermount3 -u "$MOUNT"
+      else
+        fusermount -u "$MOUNT"
+      fi
+      echo "LOCKED"
+    else
+      echo "ALREADY_LOCKED"
+    fi
+    ;;
+  *)
+    echo "Usage: minios-vault [status|open|lock]" >&2
+    exit 1
+    ;;
+esac
