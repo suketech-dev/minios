@@ -420,6 +420,37 @@ fn build_ui(app: &Application) {
             bt_btn.clone(),
             vol_btn.clone(),
         ];
+        // Transparent click-catcher below Top Bar so clicking ANYWHERE outside closes the open popover
+        let backdrop = ApplicationWindow::builder()
+            .application(app)
+            .decorated(false)
+            .visible(false)
+            .build();
+        backdrop.add_css_class("bar-window");
+        backdrop.init_layer_shell();
+        backdrop.set_layer(Layer::Top);
+        backdrop.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::None);
+        backdrop.set_anchor(Edge::Top, true);
+        backdrop.set_anchor(Edge::Bottom, true);
+        backdrop.set_anchor(Edge::Left, true);
+        backdrop.set_anchor(Edge::Right, true);
+        backdrop.set_margin(Edge::Top, 38);
+        backdrop.set_exclusive_zone(-1);
+        let bd_btns = menu_btns.clone();
+        let bd_c = backdrop.clone();
+        let bd_click = gtk4::GestureClick::new();
+        bd_click.connect_pressed(move |_, _, _, _| {
+            for b in &bd_btns {
+                if let Some(p) = b.popover() {
+                    if p.is_visible() {
+                        p.popdown();
+                    }
+                }
+            }
+            bd_c.set_visible(false);
+        });
+        backdrop.add_controller(bd_click);
+
         for (i, btn) in menu_btns.iter().enumerate() {
             if let Some(pop) = btn.popover() {
                 pop.set_autohide(false);
@@ -429,11 +460,23 @@ fn build_ui(app: &Application) {
                     .filter(|(j, _)| *j != i)
                     .filter_map(|(_, b)| b.popover())
                     .collect();
+                let bd_show = backdrop.clone();
                 pop.connect_show(move |_| {
                     for o in &others {
                         if o.is_visible() {
                             o.popdown();
                         }
+                    }
+                    bd_show.set_visible(true);
+                });
+                let bd_hide = backdrop.clone();
+                let all_hide = menu_btns.clone();
+                pop.connect_closed(move |_| {
+                    let any_open = all_hide
+                        .iter()
+                        .any(|b| b.popover().is_some_and(|p| p.is_visible()));
+                    if !any_open {
+                        bd_hide.set_visible(false);
                     }
                 });
             }
