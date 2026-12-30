@@ -232,15 +232,6 @@ button.dock-btn.active .dock-indicator { background-color: @c-blue; }
 button.bar-icon-btn image { -gtk-icon-size: 16px; }
 entry.home-search image { -gtk-icon-size: 16px; }
 searchentry.home-search image { -gtk-icon-size: 16px; }
-.home-clock {
-    font-size: 96px;
-    font-weight: 300;
-    margin-bottom: 2px;
-}
-.home-date {
-    font-size: 18px;
-    margin-bottom: 22px;
-}
 .home-bento-card { padding: 14px 16px; }
 .home-card-title {
     font-size: 11px;
