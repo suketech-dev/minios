@@ -1,13 +1,12 @@
-/* MiniOS — Apple HIG Edition (Strict 8-Color Palette) */
-@define-color c-dark    #333333;
-@define-color c-surface #f5f5f5;
-@define-color c-light   #fafafa;
-@define-color c-purple  #6e5494;
-@define-color c-orange  #c9510c;
-@define-color c-red     #bd2c00;
-@define-color c-green   #6cc644;
-@define-color c-blue    #4078c0;
-
+/* MiniOS — Apple HIG System Palette (Dark) */
+@define-color c-dark    #1c1c1e;
+@define-color c-surface #f2f2f7;
+@define-color c-light   #ffffff;
+@define-color c-purple  #bf5af2;
+@define-color c-orange  #ff9f0a;
+@define-color c-red     #ff453a;
+@define-color c-green   #30d158;
+@define-color c-blue    #0a84ff;
 /* === Global Base === */
 * {
     font-family: "Google Sans Flex", sans-serif;
@@ -1438,7 +1437,7 @@ button.bento-tile.is-active-green {
     padding: 8px 10px;
 }
 .ctrl-kpi-title {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: alpha(@c-light, 0.72);
@@ -1804,3 +1803,12 @@ button.about-close-btn:hover {
 .settings-badge-ok { background-color: alpha(@c-green, 0.18); color: @c-green; border: 1px solid alpha(@c-green, 0.35); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
 .settings-badge-off { background-color: rgba(250,250,250,0.08); color: rgba(250,250,250,0.65); border: 1px solid rgba(250,250,250,0.12); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
 .settings-keycap { font-family: "Google Sans Code", monospace; font-size: 11px; font-weight: 600; color: @c-light; background-color: rgba(250,250,250,0.09); border: 1px solid rgba(250,250,250,0.14); border-radius: 6px; padding: 2px 6px; }
+
+/* minios-hig-v1 */
+.bar-clock, .bar-bat-text, .ctrl-val, .ctrl-bat-pill, .home-clock, .kpi-val, .about-val {
+    font-feature-settings: "tnum" 1;
+}
+button:focus-visible, switch:focus-visible, scale:focus-visible, entry:focus-within {
+    outline: 2px solid alpha(@c-blue, 0.78);
+    outline-offset: 1px;
+}

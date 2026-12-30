@@ -1,3 +1,13 @@
+/* MiniOS — Apple HIG System Palette (Light, WCAG AA) */
+@define-color c-dark    #1d1d1f;
+@define-color c-surface #f2f2f7;
+@define-color c-light   #ffffff;
+@define-color c-purple  #af52de;
+@define-color c-orange  #ff9500;
+@define-color c-red     #ff3b30;
+@define-color c-green   #248a3d;
+@define-color c-blue    #007aff;
+
 
 /* === MINIOS LIGHT MODE (STRICT 8-COLOR, WCAG AA) === */
 window.bar-window,
@@ -461,7 +471,7 @@ button.bento-tile.is-active-green {
     padding: 8px 10px;
 }
 .ctrl-kpi-title {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.06em;
     color: #6b6b6b;
@@ -704,6 +714,6 @@ button.about-close-btn:hover {
 .control-sheet button.ctrl-seg-btn { background-image: none; background-color: transparent; box-shadow: none; border: 1px solid transparent; color: alpha(@c-dark, 0.72); }
 .control-sheet button.ctrl-seg-btn:hover { background-image: none; color: @c-dark; background-color: alpha(@c-dark, 0.06); }
 .control-sheet button.ctrl-seg-btn.active { background-image: none; background-color: @c-blue; color: @c-light; border-color: transparent; font-weight: 600; }
-.settings-badge-ok { background-color: alpha(@c-green, 0.16); color: #2f7d22; border-color: alpha(@c-green, 0.40); }
+.settings-badge-ok { background-color: alpha(@c-green, 0.16); color: @c-green; border-color: alpha(@c-green, 0.40); }
 .settings-badge-off { background-color: alpha(@c-dark, 0.06); color: alpha(@c-dark, 0.65); border-color: alpha(@c-dark, 0.12); }
 .settings-keycap { color: @c-dark; background-color: alpha(@c-dark, 0.06); border-color: alpha(@c-dark, 0.14); }
