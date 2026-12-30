@@ -740,44 +740,68 @@ fn about_row(key: &str, val: &str) -> GtkBox {
     v.add_css_class("ctrl-val");
     v.set_xalign(1.0);
     v.set_hexpand(true);
-    v.set_selectable(true);
+    v.set_selectable(false);
     row.append(&k);
     row.append(&v);
     row
 }
 
+thread_local! {
+    static ABOUT_OPEN: std::cell::RefCell<Option<gtk4::Window>> = const { std::cell::RefCell::new(None) };
+}
+
 fn show_about_dialog() {
+    if let Some(prev) = ABOUT_OPEN.with(|slot| slot.borrow_mut().take()) {
+        prev.close();
+        return;
+    }
+
     let win = gtk4::Window::builder()
         .title("About MiniOS")
         .default_width(360)
         .resizable(false)
         .build();
-    win.add_css_class("card");
+    win.add_css_class("about-window");
+    win.init_layer_shell();
+    win.set_layer(Layer::Overlay);
+    win.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::OnDemand);
 
     let root = GtkBox::new(Orientation::Vertical, 14);
-    root.set_margin_top(22);
-    root.set_margin_bottom(18);
-    root.set_margin_start(22);
-    root.set_margin_end(22);
+    root.add_css_class("about-card");
 
     let logo = Image::from_icon_name("minios-logo-symbolic");
-    logo.set_pixel_size(52);
+    logo.set_pixel_size(48);
     logo.set_halign(Align::Center);
+    logo.add_css_class("about-logo");
 
     let title = Label::new(Some("MiniOS"));
     title.set_halign(Align::Center);
-    title.add_css_class("title-2");
+    title.add_css_class("about-title");
 
     let ver = Label::new(Some(&format!("Version {VERSION_LABEL}")));
     ver.set_halign(Align::Center);
-    ver.add_css_class("dim-label");
+    ver.add_css_class("about-ver");
 
     let mem_str = memory::read_default()
-        .map(|m| format!("{:.1} / {:.1} GiB ({}%)", m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0, m.percent))
+        .map(|m| {
+            format!(
+                "{:.1} / {:.1} GiB ({}%)",
+                m.used_mb as f64 / 1024.0,
+                m.total_mb as f64 / 1024.0,
+                m.percent
+            )
+        })
         .unwrap_or_else(|_| "—".to_string());
-    let wm = if std::env::var_os("SWAYSOCK").is_some() { "sway" } else { "labwc" };
+    let wm = if std::env::var_os("SWAYSOCK").is_some() {
+        "sway"
+    } else {
+        "labwc"
+    };
 
-    let specs = GtkBox::new(Orientation::Vertical, 7);
+    let sep1 = Separator::new(Orientation::Horizontal);
+    sep1.add_css_class("about-sep");
+
+    let specs = GtkBox::new(Orientation::Vertical, 8);
     specs.append(&about_row("OS", &read_os_name()));
     specs.append(&about_row("Kernel", &read_kernel_release()));
     specs.append(&about_row("Compositor", wm));
@@ -785,8 +809,11 @@ fn show_about_dialog() {
     specs.append(&about_row("Disk (/)", &read_root_disk()));
     specs.append(&about_row("Uptime", &read_uptime()));
 
+    let sep2 = Separator::new(Orientation::Horizontal);
+    sep2.add_css_class("about-sep");
+
     let close_btn = Button::with_label("Close");
-    close_btn.add_css_class("ctrl-pill-btn");
+    close_btn.add_css_class("about-close-btn");
     close_btn.set_halign(Align::Center);
     let win_c = win.clone();
     close_btn.connect_clicked(move |_| win_c.close());
@@ -803,21 +830,34 @@ fn show_about_dialog() {
     });
     win.add_controller(key_ctrl);
 
+    win.connect_destroy(|_| {
+        ABOUT_OPEN.with(|slot| *slot.borrow_mut() = None);
+    });
+
     root.append(&logo);
     root.append(&title);
     root.append(&ver);
-    root.append(&Separator::new(Orientation::Horizontal));
+    root.append(&sep1);
     root.append(&specs);
-    root.append(&Separator::new(Orientation::Horizontal));
+    root.append(&sep2);
     root.append(&close_btn);
 
     win.set_child(Some(&root));
+    ABOUT_OPEN.with(|slot| *slot.borrow_mut() = Some(win.clone()));
     win.present();
+    close_btn.grab_focus();
 }
 
 #[cfg(test)]
 mod tests {
-    use super::friendly_app_name;
+    use super::{format_uptime, friendly_app_name};
+
+    #[test]
+    fn formats_uptime() {
+        assert_eq!(format_uptime(90_060), "1d 1h 1m");
+        assert_eq!(format_uptime(3_660), "1h 1m");
+        assert_eq!(format_uptime(125), "2m");
+    }
 
     #[test]
     fn maps_known_app_ids() {

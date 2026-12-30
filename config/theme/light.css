@@ -664,3 +664,29 @@ window.bar-window, window.bar-window.background, window.dock-window, window.dock
 .home-rail-card:nth-child(2) { background-position: 0 0, -36px -260px; }
 .home-rail-card:nth-child(3) { background-position: 0 0, -36px -396px; }
 .dock-btn { min-height: 36px; min-width: 42px; /* dock-28 */ padding: 2px 7px; margin: 3px 2px; }
+
+/* === About MiniOS Overlay (Light) === */
+.about-card {
+    background-color: rgba(250, 250, 250, 0.97);
+    border: 1px solid rgba(51, 51, 51, 0.14);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.20);
+}
+.about-logo {
+    color: @c-dark;
+    -gtk-icon-palette: default @c-dark;
+}
+.about-title { color: @c-dark; }
+.about-ver { color: alpha(@c-dark, 0.62); }
+.about-sep { background-color: alpha(@c-dark, 0.12); }
+.about-card .ctrl-label { color: alpha(@c-dark, 0.68); }
+.about-card .ctrl-val { color: @c-dark; }
+button.about-close-btn {
+    background-color: @c-light;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.22);
+}
+button.about-close-btn:hover {
+    background-color: @c-purple;
+    border-color: @c-purple;
+    color: @c-light;
+}
