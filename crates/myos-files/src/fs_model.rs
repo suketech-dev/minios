@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -15,10 +16,45 @@ pub struct FileEntry {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SortKey {
-    Name,
-    Size,
-    Modified,
+pub enum SortKey { Name, Modified, Size, Type }
+impl SortKey {
+    pub fn label(self) -> &'static str {
+        match self { Self::Name => "Name", Self::Modified => "Modified", Self::Size => "Size", Self::Type => "Type" }
+    }
+    pub fn default_dir(self) -> SortDir {
+        match self { Self::Name | Self::Type => SortDir::Asc, Self::Modified | Self::Size => SortDir::Desc }
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortDir { Asc, Desc }
+impl SortDir {
+    pub fn toggle(self) -> Self { match self { Self::Asc => Self::Desc, Self::Desc => Self::Asc } }
+    pub fn arrow(self) -> &'static str { match self { Self::Asc => "↑", Self::Desc => "↓" } }
+}
+pub fn file_ext_lower(name: &str) -> String {
+    Path::new(name).extension().and_then(|e| e.to_str()).map(|s| s.to_ascii_lowercase()).unwrap_or_default()
+}
+pub fn is_image_file(name: &str) -> bool {
+    matches!(file_ext_lower(name).as_str(), "png"|"jpg"|"jpeg"|"webp"|"gif"|"svg"|"bmp"|"ico")
+}
+pub fn is_text_previewable(name: &str) -> bool {
+    matches!(file_ext_lower(name).as_str(), "rs"|"py"|"js"|"ts"|"tsx"|"jsx"|"c"|"cpp"|"h"|"go"|"sh"|"toml"|"json"|"yaml"|"yml"|"css"|"html"|"xml"|"sql"|"md"|"txt"|"log"|"conf"|"ini"|"csv")
+        || matches!(name, "Makefile"|"Dockerfile"|"README"|"LICENSE")
+}
+pub fn read_text_preview(path: &Path, max_bytes: usize) -> Option<(String, bool)> {
+    let mut f = fs::File::open(path).ok()?;
+    let mut buf = Vec::with_capacity(max_bytes.min(16384) + 1);
+    let n = f.by_ref().take((max_bytes + 1) as u64).read_to_end(&mut buf).ok()?;
+    let trunc = n > max_bytes;
+    if trunc { buf.truncate(max_bytes); }
+    if buf[..buf.len().min(512)].contains(&0) { return None; }
+    Some((String::from_utf8_lossy(&buf).to_string(), trunc))
+}
+pub fn count_dir_items(path: &Path) -> Option<usize> { Some(fs::read_dir(path).ok()?.flatten().count()) }
+pub fn tab_title_for_path(path: &Path, home: &Path) -> String {
+    if path == home { return "Home".into(); }
+    if path == Path::new("/") { return "Disk (/)".into(); }
+    path.file_name().and_then(|s| s.to_str()).map(ToString::to_string).unwrap_or_else(|| path.to_string_lossy().into())
 }
 
 pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
@@ -55,6 +91,7 @@ pub fn read_dir_entries(
     dir: &Path,
     show_hidden: bool,
     sort_key: SortKey,
+    sort_dir: SortDir,
     filter_query: &str,
 ) -> Result<Vec<FileEntry>, String> {
     let rd = fs::read_dir(dir).map_err(|e| format!("Cannot open {}: {e}", dir.display()))?;
@@ -96,16 +133,14 @@ pub fn read_dir_entries(
     }
 
     items.sort_by(|a, b| {
-        b.is_dir.cmp(&a.is_dir).then_with(|| match sort_key {
-            SortKey::Name => a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()),
-            SortKey::Size => b
-                .size
-                .cmp(&a.size)
-                .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())),
-            SortKey::Modified => b
-                .modified_secs
-                .cmp(&a.modified_secs)
-                .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())),
+        b.is_dir.cmp(&a.is_dir).then_with(|| {
+            let o = match sort_key {
+                SortKey::Name => a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()),
+                SortKey::Size => a.size.cmp(&b.size).then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())),
+                SortKey::Modified => a.modified_secs.cmp(&b.modified_secs).then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())),
+                SortKey::Type => file_ext_lower(&a.name).cmp(&file_ext_lower(&b.name)).then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())),
+            };
+            match sort_dir { SortDir::Asc => o, SortDir::Desc => o.reverse() }
         })
     });
     Ok(items)
@@ -290,5 +325,47 @@ mod tests {
             Some("note (copy).txt")
         );
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn detects_image_and_text_preview_types() {
+        assert!(is_image_file("shot.PNG"));
+        assert!(!is_image_file("notes.txt"));
+        assert!(is_text_previewable("main.rs"));
+        assert!(!is_text_previewable("archive.zip"));
+    }
+    #[test]
+    fn previews_text_and_rejects_binary() {
+        let tmp = std::env::temp_dir().join("minios_files_test_prev");
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).ok();
+        let t = tmp.join("a.txt");
+        fs::write(&t, "hello minios").ok();
+        let (sn, tr) = read_text_preview(&t, 5).unwrap();
+        assert_eq!(sn, "hello");
+        assert!(tr);
+        let b = tmp.join("b.bin");
+        fs::write(&b, b"\x89PNG\0\0IHDR").ok();
+        assert!(read_text_preview(&b, 64).is_none());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    #[test]
+    fn sorts_by_type_and_direction() {
+        let tmp = std::env::temp_dir().join("minios_files_test_sort");
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).ok();
+        fs::write(tmp.join("z.css"), "a").ok();
+        fs::write(tmp.join("a.txt"), "bb").ok();
+        let asc = read_dir_entries(&tmp, false, SortKey::Type, SortDir::Asc, "").unwrap();
+        assert_eq!(asc[0].name, "z.css");
+        let desc = read_dir_entries(&tmp, false, SortKey::Size, SortDir::Desc, "").unwrap();
+        assert_eq!(desc[0].name, "a.txt");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    #[test]
+    fn computes_tab_titles() {
+        let h = PathBuf::from("/home/popsuke");
+        assert_eq!(tab_title_for_path(&h, &h), "Home");
+        assert_eq!(tab_title_for_path(Path::new("/"), &h), "Disk (/)");
     }
 }

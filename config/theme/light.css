@@ -1500,3 +1500,20 @@ button.files-pill-btn {
   border-top-color: rgba(30, 30, 34, 0.10);
 }
 button.files-ctx-danger { color: #b8422d; }
+
+/* === myos-files Phase 2 (Light) === */
+button.files-sort-btn { background-color: rgba(30, 30, 34, 0.045); border-color: rgba(30, 30, 34, 0.10); color: #1d1d1f; }
+button.files-sort-btn:hover { background-color: rgba(30, 30, 34, 0.08); }
+.files-tabbar { background-color: #f3f3f6; border-bottom-color: rgba(30, 30, 34, 0.08); }
+.files-tab-pill { background-color: rgba(30, 30, 34, 0.04); border-color: rgba(30, 30, 34, 0.08); }
+.files-tab-pill.active { background-color: rgba(91, 141, 184, 0.16); border-color: rgba(91, 141, 184, 0.34); }
+button.files-tab-btn, button.files-tab-close, button.files-tab-add { color: #1d1d1f; }
+.files-tab-pill.active button.files-tab-btn { color: #3d6c94; }
+button.files-tab-close:hover, button.files-tab-add:hover { background-color: rgba(30, 30, 34, 0.07); }
+.files-thumb-frame { background-color: #ffffff; border-color: rgba(30, 30, 34, 0.10); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+.files-quicklook { background-color: #f3f3f6; }
+.files-ql-preview { background-color: #ffffff; border-color: rgba(30, 30, 34, 0.09); }
+.files-ql-name { color: #1d1d1f; }
+.files-ql-meta { background-color: rgba(255, 255, 255, 0.85); border-color: rgba(30, 30, 34, 0.08); }
+.files-ql-meta-key { color: #6e6e73; }
+.files-ql-meta-val, .files-ql-code { color: #1d1d1f; }

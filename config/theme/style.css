@@ -2746,3 +2746,53 @@ button.files-pill-btn {
 .files-status-muted { font-size: 11.5px; color: #8e8e93; }
 .files-empty-lbl { font-size: 13px; color: #8e8e93; }
 button.files-ctx-danger { color: #f08a77; }
+
+/* === myos-files Phase 2 (Dark) === */
+button.files-sort-btn {
+  background-image: none; background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px;
+  color: rgba(242, 242, 247, 0.88); font-size: 12px; font-weight: 500;
+  min-height: 26px; padding: 2px 10px; box-shadow: none;
+}
+button.files-sort-btn:hover { background-color: rgba(255, 255, 255, 0.10); }
+.files-tabbar {
+  padding: 5px 12px; background-color: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.files-tab-pill {
+  background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px; padding: 1px 4px;
+}
+.files-tab-pill.active {
+  background-color: rgba(91, 141, 184, 0.22); border-color: rgba(91, 141, 184, 0.36);
+}
+button.files-tab-btn, button.files-tab-close, button.files-tab-add {
+  background-image: none; background-color: transparent; border: none; box-shadow: none;
+  color: rgba(242, 242, 247, 0.86); font-size: 12px; min-height: 22px; min-width: 22px; padding: 0 6px;
+}
+.files-tab-pill.active button.files-tab-btn { color: #9cc2df; font-weight: 600; }
+button.files-tab-close { padding: 0 3px; opacity: 0.65; }
+button.files-tab-close:hover, button.files-tab-add:hover {
+  opacity: 1.0; background-color: rgba(255, 255, 255, 0.09); border-radius: 6px;
+}
+.files-thumb-frame {
+  border-radius: 7px; background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.10); padding: 2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.files-quicklook { background-color: rgba(255, 255, 255, 0.025); padding: 12px 14px; }
+.files-ql-preview {
+  background-color: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px; padding: 8px;
+}
+.files-ql-name { font-size: 13.5px; font-weight: 600; color: #f5f5f7; }
+.files-ql-meta {
+  background-color: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px; padding: 10px 12px;
+}
+.files-ql-meta-key { font-size: 11.5px; color: rgba(235, 235, 245, 0.55); }
+.files-ql-meta-val {
+  font-size: 11.5px; font-weight: 500; color: rgba(245, 245, 247, 0.90);
+  font-feature-settings: "tnum" 1;
+}
+.files-ql-code { font-family: "Google Sans Code", monospace; font-size: 11px; color: rgba(242, 242, 247, 0.88); }
