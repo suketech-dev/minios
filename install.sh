@@ -112,4 +112,8 @@ if [[ "$NO_RESTART" -eq 0 ]]; then
   fi
 fi
 
+if [[ "${SYSTEM_INSTALL:-0}" -eq 1 ]] && [[ -f config/polkit/50-minios-networkmanager.rules ]]; then
+  sudo install -m 644 config/polkit/50-minios-networkmanager.rules /etc/polkit-1/rules.d/50-minios-networkmanager.rules
+fi
+
 echo "==> MiniOS installed! (Use --system to also sync /usr/local/bin)"
