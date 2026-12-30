@@ -58,17 +58,43 @@ case "$ACCENT" in
 esac
 if [[ "$MODE" == "light" ]]; then
   cat >> "$TMP_CSS" << ACCENT_CSS
-button.sys-nav-btn.active { background-image: none; background-color: $L_BG; border-color: $L_BD; color: $L_HEX; }
+button.sys-nav-btn.active,
+button.files-side-item.active,
+.files-tab-pill.active,
+flowbox.files-grid flowboxchild:selected,
+listbox.files-list row:selected,
+row.monitor-proc-row:selected,
+button.home-result-row.selected { background-image: none; background-color: $L_BG; border-color: $L_BD; color: $L_HEX; }
+.files-tab-pill.active button.files-tab-btn { color: $L_HEX; }
 button.sys-nav-btn:focus-visible { outline-color: $L_HEX; }
-.sys-detail switch:checked { background-color: $L_HEX; }
-.sys-detail scale trough highlight { background-color: $L_HEX; }
+.sys-detail switch:checked,
+.sys-detail scale trough highlight,
+popover scale trough highlight,
+button.dock-btn.active .dock-indicator,
+progressbar.ctrl-sys-bar progress,
+progressbar.files-storage-bar progress,
+progressbar.monitor-bar.is-blue progress,
+.home progressbar.mem progress { background-color: $L_HEX; }
 ACCENT_CSS
 else
   cat >> "$TMP_CSS" << ACCENT_CSS
-button.sys-nav-btn.active { background-image: none; background-color: $D_BG; border-color: $D_BD; color: #ffffff; }
+button.sys-nav-btn.active,
+button.files-side-item.active,
+.files-tab-pill.active,
+flowbox.files-grid flowboxchild:selected,
+listbox.files-list row:selected,
+row.monitor-proc-row:selected,
+button.home-result-row.selected { background-image: none; background-color: $D_BG; border-color: $D_BD; color: #ffffff; }
+.files-tab-pill.active button.files-tab-btn { color: #ffffff; }
 button.sys-nav-btn:focus-visible { outline-color: $D_HEX; }
-.sys-detail switch:checked { background-color: $D_HEX; }
-.sys-detail scale trough highlight { background-color: $D_HEX; }
+.sys-detail switch:checked,
+.sys-detail scale trough highlight,
+popover scale trough highlight,
+button.dock-btn.active .dock-indicator,
+progressbar.ctrl-sys-bar progress,
+progressbar.files-storage-bar progress,
+progressbar.monitor-bar.is-blue progress,
+.home progressbar.mem progress { background-color: $D_HEX; }
 ACCENT_CSS
 fi
 
