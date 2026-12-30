@@ -43,11 +43,13 @@ pub(crate) fn rewrite_autostart_idle(autostart: &str, lock_secs: Option<u32>) ->
     while out.last().is_some_and(|l| l.trim().is_empty()) { out.pop(); }
     if let Some(secs) = lock_secs {
         let off = secs + 180;
+        let susp = secs + 300;
         out.push(String::new());
-        out.push(format!("# Auto-lock ({}m), display off ({}m), and lock before sleep", secs / 60, off / 60));
+        out.push(format!("# Auto-lock ({}m), display off ({}m), suspend ({}m), and lock before sleep", secs / 60, off / 60, susp / 60));
         out.push("swayidle -w \\".into());
         out.push(format!("  timeout {secs} 'minios-lock -d' \\"));
         out.push(format!("  timeout {off} 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' \\"));
+        out.push(format!("  timeout {susp} 'systemctl suspend' \\"));
         out.push("  before-sleep 'minios-lock -d' \\".into());
         out.push("  after-resume 'wlopm --on \"*\"' \\".into());
         out.push("  lock 'minios-lock -d' >/dev/null 2>&1 &".into());
@@ -70,11 +72,24 @@ fn apply_autolock(lock_secs: Option<u32>) -> Result<(), String> {
     if repo.exists() { let _ = std::fs::write(&repo, &updated); }
     let _ = Command::new("pkill").args(["-x", "swayidle"]).status();
     if let Some(secs) = lock_secs {
-        let off = secs + 180;
-        let cmd = format!(
-            "setsid -f swayidle -w timeout {secs} 'minios-lock -d' timeout {off} 'wlopm --off \"*\"' resume 'wlopm --on \"*\"' before-sleep 'minios-lock -d' after-resume 'wlopm --on \"*\"' lock 'minios-lock -d' >/dev/null 2>&1"
-        );
-        Command::new("sh").args(["-c", &cmd]).status().map_err(|e| e.to_string())?;
+        let off = (secs + 180).to_string();
+        let susp = (secs + 300).to_string();
+        let secs_s = secs.to_string();
+        Command::new("setsid")
+            .args([
+                "-f", "swayidle", "-w",
+                "timeout", &secs_s, "minios-lock -d",
+                "timeout", &off, "wlopm --off \"*\"", "resume", "wlopm --on \"*\"",
+                "timeout", &susp, "systemctl suspend",
+                "before-sleep", "minios-lock -d",
+                "after-resume", "wlopm --on \"*\"",
+                "lock", "minios-lock -d",
+            ])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -263,6 +278,7 @@ mod tests {
         let w5 = rewrite_autostart_idle(base, Some(300));
         assert_eq!(parse_autolock_secs(&w5), Some(300));
         assert!(w5.contains("timeout 480"));
+        assert!(w5.contains("timeout 600 'systemctl suspend'"));
         let w10 = rewrite_autostart_idle(&w5, Some(600));
         assert_eq!(parse_autolock_secs(&w10), Some(600));
         assert!(!w10.contains("timeout 300"));
