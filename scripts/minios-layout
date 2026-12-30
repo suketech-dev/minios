@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ENV_FILE="$HOME/.config/labwc/environment"
+CMD="${1:-get}"
+
+read_primary() {
+  local line="us,th"
+  if [[ -f "$ENV_FILE" ]]; then
+    line="$(grep -E '^XKB_DEFAULT_LAYOUT=' "$ENV_FILE" | head -n1 | cut -d= -f2- || echo "us,th")"
+  fi
+  echo "${line%%,*}" | tr -d '[:space:]'
+}
+
+label_for() {
+  if [[ "$1" == "th" ]]; then echo "TH"; else echo "EN"; fi
+}
+
+case "$CMD" in
+  get)
+    label_for "$(read_primary)"
+    ;;
+  toggle)
+    mkdir -p "$(dirname "$ENV_FILE")"
+    cur="$(read_primary)"
+    if [[ "$cur" == "th" ]]; then next="us,th"; else next="th,us"; fi
+    if [[ -f "$ENV_FILE" ]] && grep -qE '^XKB_DEFAULT_LAYOUT=' "$ENV_FILE"; then
+      sed -i "s/^XKB_DEFAULT_LAYOUT=.*/XKB_DEFAULT_LAYOUT=${next}/" "$ENV_FILE"
+    else
+      printf 'XKB_DEFAULT_LAYOUT=%s
+' "$next" >> "$ENV_FILE"
+    fi
+    pkill -HUP -x labwc 2>/dev/null || true
+    label_for "${next%%,*}"
+    ;;
+  *)
+    echo "Usage: minios-layout [get|toggle]" >&2
+    exit 1
+    ;;
+esac

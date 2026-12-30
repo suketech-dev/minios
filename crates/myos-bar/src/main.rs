@@ -372,7 +372,7 @@ fn build_ui(app: &Application) {
     lang_lbl.add_css_class("bar-lang-text");
     let lang_btn = Button::new();
     lang_btn.set_child(Some(&lang_lbl));
-    lang_btn.set_tooltip_text(Some("Keyboard Layout (Caps Lock / Click to switch)"));
+    lang_btn.set_tooltip_text(Some("Keyboard Layout (Click or ⌘Space)"));
     lang_btn.add_css_class("bar-lang-btn");
     let lang_lbl_click = lang_lbl.clone();
     let lang_cache_click = Rc::clone(&lang_cache);
@@ -380,6 +380,12 @@ fn build_ui(app: &Application) {
         if std::env::var_os("SWAYSOCK").is_some() {
             let _ = sway::switch_keyboard_layout_next(&SystemRunner);
             refresh_layout(&lang_lbl_click, &lang_cache_click);
+        } else if let Ok(out) = Command::new("minios-layout").arg("toggle").output() {
+            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if code == "EN" || code == "TH" {
+                lang_lbl_click.set_text(&code);
+                *lang_cache_click.borrow_mut() = code;
+            }
         }
     });
 
@@ -502,7 +508,16 @@ fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) {
 }
 
 fn refresh_layout(label: &Label, cache: &RefCell<String>) {
-    if std::env::var_os("SWAYSOCK").is_none() { return; }
+    if std::env::var_os("SWAYSOCK").is_none() {
+        if let Ok(out) = Command::new("minios-layout").arg("get").output() {
+            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if (code == "EN" || code == "TH") && *cache.borrow() != code {
+                label.set_text(&code);
+                *cache.borrow_mut() = code;
+            }
+        }
+        return;
+    }
     if let Ok(code) = sway::get_keyboard_layout(&SystemRunner) {
         if *cache.borrow() != code {
             label.set_text(&code);
