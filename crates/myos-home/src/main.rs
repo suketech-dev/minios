@@ -294,8 +294,15 @@ fn show_ai_answer(box_w: &GtkBox, prompt: String) {
     body.set_selectable(true);
     let actions = GtkBox::new(Orientation::Horizontal, 8);
     actions.set_visible(false);
+    let scroller = gtk4::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .vscrollbar_policy(gtk4::PolicyType::Automatic)
+        .propagate_natural_height(true)
+        .max_content_height(240)
+        .child(&body)
+        .build();
     card.append(&hdr);
-    card.append(&body);
+    card.append(&scroller);
     card.append(&actions);
     box_w.append(&card);
     box_w.set_visible(true);
@@ -328,6 +335,42 @@ fn show_ai_answer(box_w: &GtkBox, prompt: String) {
         actions.append(&close_btn);
         actions.set_visible(true);
     });
+}
+
+fn show_power_confirm(box_w: &GtkBox, kind: brain::PowerKind) {
+    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
+    let (title, btn_lbl) = match kind {
+        brain::PowerKind::Reboot => ("Restart this computer now?", "Restart"),
+        brain::PowerKind::PowerOff => ("Shut down this computer now?", "Shut Down"),
+        brain::PowerKind::Suspend => ("Suspend this computer?", "Sleep"),
+    };
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("home-ai-card");
+    let hdr = Label::new(Some("Confirm System Action"));
+    hdr.add_css_class("home-ai-header");
+    hdr.set_xalign(0.0);
+    let msg = Label::new(Some(title));
+    msg.add_css_class("home-ai-body");
+    msg.set_xalign(0.0);
+    let actions = GtkBox::new(Orientation::Horizontal, 8);
+    let ok = Button::with_label(btn_lbl);
+    ok.add_css_class("home-ai-btn");
+    let b1 = box_w.clone();
+    ok.connect_clicked(move |_| {
+        b1.set_visible(false);
+        brain::execute(&brain::BrainAction::Power(kind));
+    });
+    let cancel = Button::with_label("Cancel");
+    cancel.add_css_class("home-ai-btn");
+    let b2 = box_w.clone();
+    cancel.connect_clicked(move |_| b2.set_visible(false));
+    actions.append(&ok);
+    actions.append(&cancel);
+    card.append(&hdr);
+    card.append(&msg);
+    card.append(&actions);
+    box_w.append(&card);
+    box_w.set_visible(true);
 }
 
 fn update_selection(rows: &[Button], idx: usize) {
@@ -388,6 +431,8 @@ fn render_results(
         btn.connect_clicked(move |_| {
             if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
                 show_ai_answer(&box_c, p.clone());
+            } else if let SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff))) = act {
+                show_power_confirm(&box_c, k);
             } else {
                 run_action(&act);
                 entry_c.set_text("");
@@ -459,6 +504,8 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
         if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
             show_ai_answer(&rb_act, p);
+        } else if let Some(SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff)))) = picked {
+            show_power_confirm(&rb_act, k);
         } else {
             if let Some(act) = picked { run_action(&act); }
             if win_act.layer() == Layer::Overlay {

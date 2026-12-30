@@ -107,17 +107,22 @@ pub fn search_files_in_roots(raw: &str, home: &Path, roots: &[PathBuf], max_hits
     hits
 }
 
+fn toast(title: &str, body: &str) {
+    spawn_detached_env("notify-send", &["-a", "MiniOS", "-t", "2200", title, body], None, &[]);
+}
+
 pub fn execute(action: &BrainAction) {
     let act = action.clone();
     std::thread::spawn(move || match act {
-        BrainAction::SetVolume(v) => { let _ = audio::set_volume(&SystemRunner, v); }
-        BrainAction::ToggleMute => { let _ = audio::toggle_mute(&SystemRunner); }
-        BrainAction::SetBrightness(v) => { let _ = brightness::set_percent(&SystemRunner, v); }
+        BrainAction::SetVolume(v) => { if audio::set_volume(&SystemRunner, v).is_ok() { toast("Volume", &format!("Set to {v}%")); } }
+        BrainAction::ToggleMute => { if audio::toggle_mute(&SystemRunner).is_ok() { toast("Audio", "Toggled mute"); } }
+        BrainAction::SetBrightness(v) => { if brightness::set_percent(&SystemRunner, v).is_ok() { toast("Brightness", &format!("Set to {v}%")); } }
         BrainAction::NightShift(true) => {
             let _ = Command::new("pkill").args(["-x", "wlsunset"]).status();
             spawn_detached_env("wlsunset", &["-T", "4200", "-t", "4199"], None, &[]);
+            toast("Night Shift", "Enabled (4200K)");
         }
-        BrainAction::NightShift(false) => { let _ = Command::new("pkill").args(["-x", "wlsunset"]).status(); }
+        BrainAction::NightShift(false) => { let _ = Command::new("pkill").args(["-x", "wlsunset"]).status(); toast("Night Shift", "Disabled"); }
         BrainAction::Power(k) => {
             let pa = match k { PowerKind::Suspend => PowerAction::Suspend, PowerKind::Reboot => PowerAction::Reboot, PowerKind::PowerOff => PowerAction::PowerOff };
             let _ = power::execute(&SystemRunner, pa);
