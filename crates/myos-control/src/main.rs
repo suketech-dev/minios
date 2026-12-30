@@ -18,7 +18,7 @@ use gtk4::{
     Image, Label, Orientation, Overlay, ScrolledWindow, Stack, StackTransitionType, Switch,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-use myos_core::power::PowerAction;
+use myos_core::power::{self, PowerAction};
 use myos_core::{audio, brightness, wifi, SystemRunner};
 
 use blur::{capture_blurred_backdrop, generate_blurred_wallpaper};
@@ -140,6 +140,27 @@ fn build_ui(app: &Application) {
         mb_cancel.set_visible(false);
         sh_cancel.set_sensitive(true);
     });
+
+    let pa_confirm = Rc::clone(&pending_action);
+    let win_confirm = window.clone();
+    modal_confirm.connect_clicked(move |_| {
+        if let Some(action) = pa_confirm.get() {
+            pa_confirm.set(None);
+            let _ = power::execute(&SystemRunner, action);
+            win_confirm.close();
+        }
+    });
+
+    if let Ok(mode) = std::env::var("MINIOS_PREVIEW_MODAL") {
+        if let Some((action, title_text, btn_text)) = parse_preview_modal(&mode) {
+            pending_action.set(Some(action));
+            modal_title.set_text(title_text);
+            modal_confirm.set_label(btn_text);
+            modal_backdrop.set_visible(true);
+            sheet.set_sensitive(false);
+            modal_cancel.grab_focus();
+        }
+    }
 
     let click = gtk4::GestureClick::new();
     let w_click = window.clone();
@@ -830,4 +851,36 @@ fn build_ui(app: &Application) {
         window.set_child(Some(&overlay));
     }
     window.present();
+}
+
+
+fn parse_preview_modal(mode: &str) -> Option<(PowerAction, &'static str, &'static str)> {
+    match mode.trim().to_ascii_lowercase().as_str() {
+        "reboot" => Some((PowerAction::Reboot, "Reboot MiniOS?", "Reboot")),
+        "shutdown" | "poweroff" => Some((PowerAction::PowerOff, "Shut Down MiniOS?", "Shut Down")),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod modal_tests {
+    use super::*;
+
+    #[test]
+    fn parses_preview_modal_modes() {
+        assert!(matches!(
+            parse_preview_modal("reboot"),
+            Some((PowerAction::Reboot, "Reboot MiniOS?", "Reboot"))
+        ));
+        assert!(matches!(
+            parse_preview_modal(" shutdown "),
+            Some((PowerAction::PowerOff, "Shut Down MiniOS?", "Shut Down"))
+        ));
+        assert!(matches!(
+            parse_preview_modal("PowerOff"),
+            Some((PowerAction::PowerOff, "Shut Down MiniOS?", "Shut Down"))
+        ));
+        assert!(parse_preview_modal("invalid").is_none());
+        assert!(parse_preview_modal("").is_none());
+    }
 }
