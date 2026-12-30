@@ -1517,3 +1517,15 @@ button.files-tab-close:hover, button.files-tab-add:hover { background-color: rgb
 .files-ql-meta { background-color: rgba(255, 255, 255, 0.85); border-color: rgba(30, 30, 34, 0.08); }
 .files-ql-meta-key { color: #6e6e73; }
 .files-ql-meta-val, .files-ql-code { color: #1d1d1f; }
+
+/* === myos-files Phase 3 (Light + WCAG) === */
+.files-op-bar { background-color: rgba(91, 141, 184, 0.10); border-top-color: rgba(91, 141, 184, 0.24); }
+.files-side-hdr { color: #59595e; }
+.files-status-muted { color: #59595e; }
+.files-ql-meta-key { color: #59595e; }
+window.files-window button:focus-visible,
+flowbox.files-grid flowboxchild:focus-visible,
+listbox.files-list row:focus-visible {
+  outline: 2px solid #3d6c94;
+  outline-offset: -2px;
+}

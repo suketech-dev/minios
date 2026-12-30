@@ -1,3 +1,4 @@
+mod archive;
 mod fs_model;
 mod quicklook;
 mod thumb_cache;
@@ -21,6 +22,7 @@ use fs_model::{
     breadcrumb_segments, copy_recursive, disk_usage, format_age, format_size, read_dir_entries,
     is_image_file, safe_unique_copy_path, tab_title_for_path, FileEntry, SortDir, SortKey,
 };
+use archive::{compress_to_zip, extract_archive, is_archive_file};
 use quicklook::QuickLookPane;
 use thumb_cache::{decode_scaled_image, raw_to_texture, ThumbCache};
 
@@ -440,8 +442,21 @@ fn build_ui(app: &Application) {
     status_bar.append(&status_left);
     status_bar.append(&status_right);
 
+    let op_bar = GtkBox::new(Orientation::Horizontal, 8);
+    op_bar.add_css_class("files-op-bar");
+    op_bar.set_visible(false);
+    let op_lbl = Label::new(Some("Working…"));
+    op_lbl.add_css_class("files-inline-lbl");
+    let op_prog = ProgressBar::new();
+    op_prog.add_css_class("files-storage-bar");
+    op_prog.set_hexpand(true);
+    op_prog.set_valign(Align::Center);
+    op_bar.append(&op_lbl);
+    op_bar.append(&op_prog);
+
     content_col.append(&inline_bar);
     content_col.append(&view_stack);
+    content_col.append(&op_bar);
     content_col.append(&status_bar);
 
     let ql_pane = QuickLookPane::new();
@@ -584,6 +599,9 @@ fn build_ui(app: &Application) {
         let il_lbl = inline_lbl.clone();
         let il_ent = inline_entry.clone();
         let st_r = status_right.clone();
+        let op_b = op_bar.clone();
+        let op_l = op_lbl.clone();
+        let op_p = op_prog.clone();
         let cc = content_col.clone();
 
         Rc::new(move |x: f64, y: f64, target: Option<FileEntry>| {
@@ -680,6 +698,44 @@ fn build_ui(app: &Application) {
                     ie.grab_focus();
                 });
 
+                if !entry.is_dir && is_archive_file(&entry.name) {
+                    let ex_b = add_item("Extract Here", "package-x-generic-symbolic", false);
+                    let (p_ex, cur_d, pop_c, rf_c, sr_c) = (entry.path.clone(), st.borrow().current_dir.clone(), pop.clone(), Rc::clone(&rf), st_r.clone());
+                    let (ob, ol, opw) = (op_b.clone(), op_l.clone(), op_p.clone());
+                    ex_b.connect_clicked(move |_| {
+                        pop_c.popdown();
+                        ol.set_text("Extracting…"); ob.set_visible(true); opw.pulse();
+                        let (p2, d2, sr2, rf2, ob2, op2) = (p_ex.clone(), cur_d.clone(), sr_c.clone(), Rc::clone(&rf_c), ob.clone(), opw.clone());
+                        glib::spawn_future_local(async move {
+                            let tid = glib::timeout_add_local(std::time::Duration::from_millis(120), move || { op2.pulse(); glib::ControlFlow::Continue });
+                            let res = gio::spawn_blocking(move || extract_archive(&p2, &d2)).await;
+                            tid.remove(); ob2.set_visible(false);
+                            match res {
+                                Ok(Ok(_)) => { sr2.set_text("Extracted"); if let Some(r) = rf2.borrow().as_ref() { r(); } }
+                                Ok(Err(e)) => sr2.set_text(&format!("Extract failed: {e}")),
+                                Err(_) => sr2.set_text("Extract failed"),
+                            }
+                        });
+                    });
+                }
+                let zip_b = add_item("Compress to .zip", "package-x-generic-symbolic", false);
+                let (p_zp, pop_c, rf_c, sr_c) = (entry.path.clone(), pop.clone(), Rc::clone(&rf), st_r.clone());
+                let (ob, ol, opw) = (op_b.clone(), op_l.clone(), op_p.clone());
+                zip_b.connect_clicked(move |_| {
+                    pop_c.popdown();
+                    ol.set_text("Compressing…"); ob.set_visible(true); opw.pulse();
+                    let (p2, sr2, rf2, ob2, op2) = (p_zp.clone(), sr_c.clone(), Rc::clone(&rf_c), ob.clone(), opw.clone());
+                    glib::spawn_future_local(async move {
+                        let tid = glib::timeout_add_local(std::time::Duration::from_millis(120), move || { op2.pulse(); glib::ControlFlow::Continue });
+                        let res = gio::spawn_blocking(move || compress_to_zip(&p2)).await;
+                        tid.remove(); ob2.set_visible(false);
+                        match res {
+                            Ok(Ok(_)) => { sr2.set_text("Archive created"); if let Some(r) = rf2.borrow().as_ref() { r(); } }
+                            Ok(Err(e)) => sr2.set_text(&format!("Zip failed: {e}")),
+                            Err(_) => sr2.set_text("Zip failed"),
+                        }
+                    });
+                });
                 let path_b = add_item("Copy Path", "insert-link-symbolic", false);
                 let p_str = entry.path.to_string_lossy().to_string();
                 let pop_c = pop.clone();
@@ -1431,6 +1487,10 @@ fn build_ui(app: &Application) {
         let ct_k = Rc::clone(&close_tab);
         let tf_k = Rc::clone(&rebuild_tabbar);
         let ss_k = Rc::clone(&syncing_search);
+        let gb_k = grid_btn.clone();
+        let lb_k = list_btn.clone();
+        let ub_k = up_btn.clone();
+        let nav_k = Rc::clone(&navigate_to);
 
         key_ctrl.connect_key_pressed(move |_, key, _, mods| {
             let ctrl = mods.contains(gdk::ModifierType::CONTROL_MASK);
@@ -1476,6 +1536,29 @@ fn build_ui(app: &Application) {
                 ss_k.set(true); se.set_text(&q); ss_k.set(false);
                 tf_k(); rf();
                 return glib::Propagation::Stop;
+            }
+            if ctrl && key == gdk::Key::_1 { gb_k.emit_clicked(); return glib::Propagation::Stop; }
+            if ctrl && key == gdk::Key::_2 { lb_k.emit_clicked(); return glib::Propagation::Stop; }
+            if key == gdk::Key::BackSpace && !typing && !ctrl && !alt {
+                ub_k.emit_clicked(); return glib::Propagation::Stop;
+            }
+            if (key == gdk::Key::Return || key == gdk::Key::KP_Enter) && !typing && !ctrl && !alt {
+                if let Some(p) = st.borrow().selected_path.clone() {
+                    if p.is_dir() { nav_k(p, true); } else { open_path(&p); }
+                    return glib::Propagation::Stop;
+                }
+            }
+            if ctrl && !typing && (key == gdk::Key::c || key == gdk::Key::C) {
+                if let Some(p) = st.borrow().selected_path.clone() {
+                    st.borrow_mut().clipboard = Some(ClipOp::Copy(p)); sr.set_text("Copied");
+                    return glib::Propagation::Stop;
+                }
+            }
+            if ctrl && !typing && (key == gdk::Key::x || key == gdk::Key::X) {
+                if let Some(p) = st.borrow().selected_path.clone() {
+                    st.borrow_mut().clipboard = Some(ClipOp::Cut(p)); sr.set_text("Ready to move");
+                    return glib::Propagation::Stop;
+                }
             }
             if ctrl && (key == gdk::Key::f || key == gdk::Key::F) {
                 se.grab_focus();

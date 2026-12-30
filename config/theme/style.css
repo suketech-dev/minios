@@ -2796,3 +2796,15 @@ button.files-tab-close:hover, button.files-tab-add:hover {
   font-feature-settings: "tnum" 1;
 }
 .files-ql-code { font-family: "Google Sans Code", monospace; font-size: 11px; color: rgba(242, 242, 247, 0.88); }
+
+/* === myos-files Phase 3 (Dark + WCAG) === */
+.files-op-bar { padding: 6px 16px; background-color: rgba(91, 141, 184, 0.12); border-top: 1px solid rgba(91, 141, 184, 0.28); }
+.files-side-hdr { color: rgba(235, 235, 245, 0.62); }
+.files-status-muted { color: #aeaeb2; }
+.files-ql-meta-key { color: rgba(235, 235, 245, 0.68); }
+window.files-window button:focus-visible,
+flowbox.files-grid flowboxchild:focus-visible,
+listbox.files-list row:focus-visible {
+  outline: 2px solid #9cc2df;
+  outline-offset: -2px;
+}
