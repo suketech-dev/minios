@@ -61,6 +61,7 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
     #[allow(deprecated)]
     hero_bg.set_keep_aspect_ratio(false);
     hero_bg.set_size_request(-1, 108);
+    hero_wrap.set_hexpand(true);
     hero_wrap.set_child(Some(&hero_bg));
 
     let hero_scrim = GtkBox::new(Orientation::Horizontal, 12);

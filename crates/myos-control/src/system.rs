@@ -93,10 +93,10 @@ pub(crate) fn current_wallpaper_path() -> PathBuf {
 }
 
 pub(crate) fn load_hero_texture(path: &PathBuf) -> Option<gdk::Texture> {
-    let pb = gtk4::gdk_pixbuf::Pixbuf::from_file_at_scale(path, 624, -1, true).ok()?;
+    let pb = gtk4::gdk_pixbuf::Pixbuf::from_file_at_scale(path, 680, -1, true).ok()?;
     let (w, h) = (pb.width(), pb.height());
-    let cropped = if h > 92 {
-        pb.new_subpixbuf(0, (h - 92) / 2, w.min(624), 92)
+    let cropped = if h > 108 {
+        pb.new_subpixbuf(0, (h - 108) / 2, w.min(680), 108)
     } else {
         pb
     };
