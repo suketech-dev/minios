@@ -134,18 +134,12 @@ fn set_badge(b: &Label, ok: bool, ok_t: &str, off_t: &str) {
     b.add_css_class(if ok { "settings-badge-ok" } else { "settings-badge-off" });
 }
 
-pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
-    let cols = GtkBox::new(Orientation::Horizontal, 12);
-    cols.set_homogeneous(true);
-    let left = GtkBox::new(Orientation::Vertical, 12);
-    let right = GtkBox::new(Orientation::Vertical, 12);
-
-    // 1. Lock & Display
+pub(crate) fn build_autolock_card(status_lbl: &Label) -> GtkBox {
     let lock_card = make_card(10);
-    let lt = Label::new(Some("Lock & Display"));
+    let lt = Label::new(Some("Auto-Lock & Suspend"));
     lt.add_css_class("section-title");
     lt.set_xalign(0.0);
-    let ls = Label::new(Some("Auto-lock screen & turn off display"));
+    let ls = Label::new(Some("Lock screen and turn off display after inactivity"));
     ls.add_css_class("bento-sub");
     ls.set_xalign(0.0);
     let (live_auto, _) = autostart_paths();
@@ -161,15 +155,32 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
         seg.append(&b);
         (b, *val)
     }).collect());
+    for (btn, val) in seg_btns.iter() {
+        let (all, st, chosen) = (seg_btns.clone(), status_lbl.clone(), *val);
+        btn.connect_clicked(move |_| {
+            for (b, v) in all.iter() {
+                if *v == chosen { b.add_css_class("active"); } else { b.remove_css_class("active"); }
+            }
+            match apply_autolock(chosen) {
+                Ok(()) => set_status(&st, &chosen.map_or_else(|| "Auto-lock disabled".into(), |s| format!("Auto-lock set to {} min", s / 60))),
+                Err(e) => set_status(&st, &format!("Auto-lock error: {e}")),
+            }
+        });
+    }
+    lock_card.append(&lt);
+    lock_card.append(&ls);
+    lock_card.append(&seg);
+    lock_card
+}
 
-    // 3. Security Status
+pub(crate) fn build_security_card(status_lbl: &Label) -> GtkBox {
     let sec_card = make_card(8);
     let sec_head = GtkBox::new(Orientation::Horizontal, 8);
-    let st_t = Label::new(Some("Security"));
+    let st_t = Label::new(Some("Security Audit"));
     st_t.add_css_class("section-title");
     st_t.set_xalign(0.0);
     st_t.set_hexpand(true);
-    let sec_audit = Button::with_label("Audit");
+    let sec_audit = Button::with_label("Run Audit");
     sec_audit.add_css_class("ctrl-pill-btn");
     sec_head.append(&st_t);
     sec_head.append(&sec_audit);
@@ -205,30 +216,73 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     };
     run_sec_probe(false);
     { let f = Rc::clone(&run_sec_probe); sec_audit.connect_clicked(move |_| f(true)); }
+    sec_card
+}
 
-    for (btn, val) in seg_btns.iter() {
-        let (all, st, bl, chosen) = (seg_btns.clone(), status_lbl.clone(), b_lck.clone(), *val);
-        btn.connect_clicked(move |_| {
-            for (b, v) in all.iter() {
-                if *v == chosen { b.add_css_class("active"); } else { b.remove_css_class("active"); }
-            }
-            match apply_autolock(chosen) {
-                Ok(()) => {
-                    set_status(&st, &chosen.map_or_else(|| "Auto-lock disabled".into(), |s| format!("Auto-lock set to {} min", s / 60)));
-                    set_badge(&bl, chosen.is_some(), "Active", "Off");
-                }
-                Err(e) => set_status(&st, &format!("Auto-lock error: {e}")),
-            }
+pub(crate) fn build_vault_card(status_lbl: &Label) -> GtkBox {
+    let card = make_card(8);
+    let head = GtkBox::new(Orientation::Horizontal, 8);
+    let title = Label::new(Some("Encrypted Vault"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    title.set_hexpand(true);
+    let badge = Label::new(Some("Checking…"));
+    badge.add_css_class("settings-badge");
+    head.append(&title);
+    head.append(&badge);
+    let sub = Label::new(Some("AES-256-GCM encrypted folder (~/Vault via gocryptfs)"));
+    sub.add_css_class("bento-sub");
+    sub.set_xalign(0.0);
+    let actions = GtkBox::new(Orientation::Horizontal, 8);
+    let open_btn = Button::with_label("Open Vault");
+    open_btn.add_css_class("ctrl-pill-btn");
+    let lock_btn = Button::with_label("Lock Vault");
+    lock_btn.add_css_class("ctrl-pill-btn");
+    actions.append(&open_btn);
+    actions.append(&lock_btn);
+    let refresh_v: Rc<dyn Fn()> = {
+        let (bd, lb) = (badge.clone(), lock_btn.clone());
+        Rc::new(move || {
+            let (bd, lb) = (bd.clone(), lb.clone());
+            glib::spawn_future_local(async move {
+                let st = gio::spawn_blocking(|| cmd_out_any("minios-vault", &["status"])).await.unwrap_or_default();
+                let unlocked = st.to_ascii_lowercase().contains("unlocked");
+                set_badge(&bd, unlocked, "Unlocked", "Locked");
+                lb.set_sensitive(unlocked);
+            });
+        })
+    };
+    refresh_v();
+    {
+        let (st, rf) = (status_lbl.clone(), Rc::clone(&refresh_v));
+        open_btn.connect_clicked(move |_| {
+            myos_core::proc::spawn_detached("foot", &["-T", "MiniOS Vault", "minios-vault", "open"], None);
+            set_status(&st, "Opening Encrypted Vault…");
+            let rf2 = Rc::clone(&rf);
+            glib::timeout_add_local_once(std::time::Duration::from_secs(2), move || rf2());
         });
     }
-    lock_card.append(&lt);
-    lock_card.append(&ls);
-    lock_card.append(&seg);
+    {
+        let (st, rf) = (status_lbl.clone(), Rc::clone(&refresh_v));
+        lock_btn.connect_clicked(move |_| {
+            let (st2, rf2) = (st.clone(), Rc::clone(&rf));
+            glib::spawn_future_local(async move {
+                let out = gio::spawn_blocking(|| cmd_out_any("minios-vault", &["lock"])).await.unwrap_or_default();
+                set_status(&st2, if out.is_empty() { "Vault locked" } else { out.lines().last().unwrap_or("Vault locked") });
+                rf2();
+            });
+        });
+    }
+    card.append(&head);
+    card.append(&sub);
+    card.append(&actions);
+    card
+}
 
-    // 4. Keyboard & macOS Cmd Shortcuts
+pub(crate) fn build_keyboard_shortcuts_card(status_lbl: &Label) -> GtkBox {
     let kb_card = make_card(8);
     let kb_head = GtkBox::new(Orientation::Horizontal, 8);
-    let kb_t = Label::new(Some("Keyboard & Cmd"));
+    let kb_t = Label::new(Some("Keyboard & macOS Shortcuts"));
     kb_t.add_css_class("section-title");
     kb_t.set_xalign(0.0);
     kb_t.set_hexpand(true);
@@ -245,7 +299,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     kb_head.append(&kb_t);
     kb_head.append(&lbtn);
     kb_card.append(&kb_head);
-    for (k, d) in [("⌘Tab", "Switch apps"), ("⌘Q / ⌘W", "Close window"), ("⌘C / ⌘V", "Copy / Paste"), ("⌘← / ⌘→", "Line start / end"), ("⌘,", "Control Center"), ("⌘L", "Lock screen"), ("⌘⇧3", "Screenshot"), ("⌘Space", "EN / TH layout")] {
+    for (k, d) in [("⌘Tab", "Switch apps"), ("⌘Q / ⌘W", "Close window"), ("⌘C / ⌘V", "Copy / Paste"), ("⌘← / ⌘→", "Line start / end"), ("⌘,", "System Settings"), ("⌘L", "Lock screen"), ("⌘⇧3", "Screenshot"), ("⌘Space", "EN / TH layout")] {
         let row = GtkBox::new(Orientation::Horizontal, 8);
         let kl = Label::new(Some(k));
         kl.add_css_class("settings-keycap");
@@ -258,14 +312,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
         row.append(&dl);
         kb_card.append(&row);
     }
-
-    left.append(&lock_card);
-    left.append(&sec_card);
-    right.append(&kb_card);
-    right.append(&crate::display_ui::build_display_card(status_lbl));
-    cols.append(&left);
-    cols.append(&right);
-    cols
+    kb_card
 }
 
 #[cfg(test)]

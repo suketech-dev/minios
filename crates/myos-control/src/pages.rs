@@ -1,0 +1,335 @@
+use std::cell::Cell;
+use std::process::Command;
+use std::rc::Rc;
+
+use gtk4::glib;
+use gtk4::prelude::*;
+use gtk4::{Align, ApplicationWindow, Box as GtkBox, Button, Image, Label, Orientation, Overlay};
+use myos_core::{brightness, SystemRunner};
+
+use crate::system::{
+    bt_is_powered, bt_set_powered, current_wallpaper_path, latest_sender, load_hero_texture,
+    mic_is_muted, mic_toggle_mute, read_kbd_backlight, set_kbd_backlight,
+};
+use crate::widgets::{make_bento_tile, make_card, slider_block};
+use crate::{display_ui, personalize_ui, settings_ui};
+
+fn page_shell(title: &str, subtitle: &str) -> GtkBox {
+    let page = GtkBox::new(Orientation::Vertical, 14);
+    page.add_css_class("sys-page");
+    let hdr = GtkBox::new(Orientation::Vertical, 2);
+    let t = Label::new(Some(title));
+    t.add_css_class("sys-page-title");
+    t.set_xalign(0.0);
+    let s = Label::new(Some(subtitle));
+    s.add_css_class("sys-page-sub");
+    s.set_xalign(0.0);
+    hdr.append(&t);
+    hdr.append(&s);
+    page.append(&hdr);
+    page
+}
+
+pub(crate) fn build_appearance_page(
+    window: &ApplicationWindow,
+    status_lbl: &Label,
+    is_light: bool,
+) -> GtkBox {
+    let page = page_shell("Appearance", "Theme, wallpaper, and profile identity");
+
+    let hero_wrap = Overlay::new();
+    hero_wrap.add_css_class("ctrl-hero");
+    hero_wrap.set_overflow(gtk4::Overflow::Hidden);
+    hero_wrap.set_size_request(-1, 108);
+
+    let hero_bg = gtk4::Picture::new();
+    if let Some(tex) = load_hero_texture(&current_wallpaper_path()) {
+        hero_bg.set_paintable(Some(&tex));
+    }
+    hero_bg.set_can_shrink(true);
+    hero_bg.set_size_request(-1, 108);
+    hero_wrap.set_child(Some(&hero_bg));
+
+    let hero_scrim = GtkBox::new(Orientation::Horizontal, 12);
+    hero_scrim.add_css_class("ctrl-hero-scrim");
+    hero_scrim.set_hexpand(true);
+    hero_scrim.set_vexpand(true);
+    hero_scrim.set_valign(Align::Fill);
+
+    let av_path = format!("{}/.config/myos/icons/minios-avatar.svg", std::env::var("HOME").unwrap_or_default());
+    let av_img = Image::from_file(&av_path);
+    av_img.set_pixel_size(52);
+    av_img.add_css_class("ctrl-hero-avatar");
+
+    let meta = GtkBox::new(Orientation::Vertical, 2);
+    meta.set_valign(Align::Center);
+    meta.set_hexpand(true);
+    let user = Label::new(Some(&std::env::var("USER").unwrap_or_else(|_| "user".into())));
+    user.add_css_class("ctrl-hero-name");
+    user.set_xalign(0.0);
+    let sub = Label::new(Some(if is_light { "MiniOS · Light Glass" } else { "MiniOS · Dark Glass" }));
+    sub.add_css_class("ctrl-hero-sub");
+    sub.set_xalign(0.0);
+    meta.append(&user);
+    meta.append(&sub);
+
+    let actions = GtkBox::new(Orientation::Horizontal, 6);
+    actions.set_valign(Align::Center);
+    let av_btn = Button::with_label("Photo");
+    av_btn.add_css_class("ctrl-hero-btn");
+    let wp_btn = Button::with_label("Wallpaper");
+    wp_btn.add_css_class("ctrl-hero-btn");
+    let rst_btn = Button::with_label("Reset");
+    rst_btn.add_css_class("ctrl-hero-btn-ghost");
+    actions.append(&av_btn);
+    actions.append(&wp_btn);
+    actions.append(&rst_btn);
+
+    hero_scrim.append(&av_img);
+    hero_scrim.append(&meta);
+    hero_scrim.append(&actions);
+    hero_wrap.add_overlay(&hero_scrim);
+    page.append(&hero_wrap);
+
+    {
+        let (wc, sc, ic, pc) = (window.clone(), status_lbl.clone(), av_img.clone(), av_path.clone());
+        av_btn.connect_clicked(move |_| {
+            let (s2, i2, p2) = (sc.clone(), ic.clone(), pc.clone());
+            personalize_ui::pick_image(wc.clone(), "Choose Profile Photo", move |chosen| {
+                let (i3, p3) = (i2.clone(), p2.clone());
+                personalize_ui::run_personalize(
+                    vec!["avatar".into(), chosen.to_string_lossy().into_owned()],
+                    s2.clone(),
+                    move || i3.set_from_file(Some(&p3)),
+                );
+            });
+        });
+    }
+    {
+        let (wc, sc, bc) = (window.clone(), status_lbl.clone(), hero_bg.clone());
+        wp_btn.connect_clicked(move |_| {
+            let (s2, b2) = (sc.clone(), bc.clone());
+            personalize_ui::pick_image(wc.clone(), "Choose Wallpaper", move |chosen| {
+                let b3 = b2.clone();
+                personalize_ui::run_personalize(
+                    vec!["wallpaper".into(), chosen.to_string_lossy().into_owned()],
+                    s2.clone(),
+                    move || if let Some(t) = load_hero_texture(&current_wallpaper_path()) { b3.set_paintable(Some(&t)); },
+                );
+            });
+        });
+    }
+    {
+        let (sc, ic, pc, bc) = (status_lbl.clone(), av_img, av_path, hero_bg);
+        rst_btn.connect_clicked(move |_| {
+            let (s2, i2, p2, b2) = (sc.clone(), ic.clone(), pc.clone(), bc.clone());
+            personalize_ui::run_personalize(vec!["avatar-reset".into()], s2.clone(), move || {
+                i2.set_from_file(Some(&p2));
+                let b3 = b2.clone();
+                personalize_ui::run_personalize(vec!["wallpaper-reset".into()], s2.clone(), move || {
+                    if let Some(t) = load_hero_texture(&current_wallpaper_path()) { b3.set_paintable(Some(&t)); }
+                });
+            });
+        });
+    }
+
+    // Theme Mode Card
+    let theme_card = make_card(10);
+    let tt = Label::new(Some("Theme Mode"));
+    tt.add_css_class("section-title");
+    tt.set_xalign(0.0);
+    let ts = Label::new(Some("Switch system-wide Zen Glass between Dark and Light"));
+    ts.add_css_class("bento-sub");
+    ts.set_xalign(0.0);
+    let seg = GtkBox::new(Orientation::Horizontal, 6);
+    seg.add_css_class("ctrl-seg");
+    seg.set_homogeneous(true);
+    let dark_btn = Button::with_label("Dark Glass");
+    dark_btn.add_css_class("ctrl-seg-btn");
+    let light_btn = Button::with_label("Light Glass");
+    light_btn.add_css_class("ctrl-seg-btn");
+    if is_light { light_btn.add_css_class("active"); } else { dark_btn.add_css_class("active"); }
+    let switch_theme = move |target_light: bool| {
+        if target_light == is_light { return; }
+        if let Ok(mut ch) = Command::new("minios-theme").args(["toggle", "--reopen-control"]).spawn() {
+            std::thread::spawn(move || { let _ = ch.wait(); });
+        }
+    };
+    dark_btn.connect_clicked(move |_| switch_theme(false));
+    light_btn.connect_clicked(move |_| switch_theme(true));
+    seg.append(&dark_btn);
+    seg.append(&light_btn);
+    theme_card.append(&tt);
+    theme_card.append(&ts);
+    theme_card.append(&seg);
+    page.append(&theme_card);
+    page
+}
+
+pub(crate) fn build_display_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Display", "Screen brightness, HiDPI scaling, and monitors");
+    let br_card = make_card(12);
+    let br_pct = brightness::get_state(&SystemRunner).map(|b| b.percent).unwrap_or(50);
+    let (br_wrap, br_scale, br_val) = slider_block("display-brightness-symbolic", "Screen Brightness", br_pct.max(1), 1.0);
+    let br_tx = latest_sender(|v| { let _ = brightness::set_percent(&SystemRunner, v); });
+    br_scale.connect_value_changed(move |s| {
+        let pct = s.value().round().clamp(1.0, 100.0) as u8;
+        br_val.set_text(&format!("{pct}%"));
+        let _ = br_tx.send(pct);
+    });
+    br_scale.add_css_class("slider-orange");
+    br_card.append(&br_wrap);
+    page.append(&br_card);
+    page.append(&display_ui::build_display_card(status_lbl));
+    page
+}
+
+pub(crate) fn build_power_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Power & Lock", "Screen lock timeout, suspend, and system resources");
+    page.append(&settings_ui::build_autolock_card(status_lbl));
+
+    let sys_card = make_card(10);
+    let head = GtkBox::new(Orientation::Horizontal, 8);
+    let st = Label::new(Some("System Snapshot"));
+    st.add_css_class("section-title");
+    st.set_xalign(0.0);
+    st.set_hexpand(true);
+    let mon_btn = Button::with_label("Open System Monitor");
+    mon_btn.add_css_class("ctrl-pill-btn");
+    mon_btn.connect_clicked(|_| {
+        if let Ok(mut ch) = Command::new("env").args(["GSK_RENDERER=cairo", "myos-monitor"]).spawn() {
+            std::thread::spawn(move || { let _ = ch.wait(); });
+        }
+    });
+    head.append(&st);
+    head.append(&mon_btn);
+
+    let (mem_big, mem_sub, mem_frac) = match myos_core::memory::read_default().ok() {
+        Some(m) => (format!("{}%", m.percent), format!("{:.1}/{:.1} GB", m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0), f64::from(m.percent) / 100.0),
+        None => ("--".into(), "--".into(), 0.0),
+    };
+    let (disk_big, disk_sub) = Command::new("df").args(["-BG", "--output=used,size", "/"]).output().ok().and_then(|o| {
+        let s = String::from_utf8_lossy(&o.stdout);
+        let mut it = s.lines().nth(1)?.split_whitespace();
+        Some((format!("{} GB", it.next()?.trim_end_matches('G')), format!("of {} GB", it.next()?.trim_end_matches('G'))))
+    }).unwrap_or_else(|| ("--".into(), "--".into()));
+    let uptime_big = std::fs::read_to_string("/proc/uptime").ok()
+        .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+        .map(|secs| { let m = (secs as u64) / 60; if m >= 60 { format!("{}h {}m", m / 60, m % 60) } else { format!("{m}m") } })
+        .unwrap_or_else(|| "--".into());
+
+    let kpi = GtkBox::new(Orientation::Horizontal, 8);
+    kpi.set_homogeneous(true);
+    for (k, v, sub) in [("MEMORY", mem_big, mem_sub), ("STORAGE", disk_big, disk_sub), ("UPTIME", uptime_big, "Active".into())] {
+        let bx = GtkBox::new(Orientation::Vertical, 2);
+        bx.add_css_class("ctrl-kpi-box");
+        for (txt, cls) in [(k, "ctrl-kpi-title"), (v.as_str(), "ctrl-kpi-big"), (sub.as_str(), "ctrl-kpi-sub")] {
+            let l = Label::new(Some(txt));
+            l.add_css_class(cls);
+            l.set_xalign(0.0);
+            bx.append(&l);
+        }
+        kpi.append(&bx);
+    }
+    let bar = gtk4::ProgressBar::new();
+    bar.add_css_class("ctrl-sys-bar");
+    bar.set_fraction(mem_frac);
+    sys_card.append(&head);
+    sys_card.append(&kpi);
+    sys_card.append(&bar);
+    page.append(&sys_card);
+    page
+}
+
+pub(crate) fn build_privacy_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Privacy & Security", "Firewall, SSH hardening, and Encrypted Vault");
+    page.append(&settings_ui::build_security_card(status_lbl));
+    page.append(&settings_ui::build_vault_card(status_lbl));
+    page
+}
+
+pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Devices & Input", "Bluetooth, microphone, keyboard backlight, and shortcuts");
+    let row = GtkBox::new(Orientation::Horizontal, 12);
+    row.set_homogeneous(true);
+
+    let bt_on = bt_is_powered();
+    let (bt_tile, bt_badge, bt_icon, bt_sub) = make_bento_tile(
+        if bt_on { "bluetooth-active-symbolic" } else { "bluetooth-disabled-symbolic" },
+        "Bluetooth",
+        if bt_on { "On" } else { "Off" },
+    );
+    bt_badge.add_css_class(if bt_on { "is-blue" } else { "is-off" });
+    if bt_on { bt_tile.add_css_class("is-active-blue"); }
+    let bt_state = Rc::new(Cell::new(bt_on));
+    bt_tile.connect_clicked(move |btn| {
+        let next = !bt_state.get();
+        btn.set_sensitive(false);
+        bt_sub.set_text(if next { "Turning on…" } else { "Turning off…" });
+        let (btn, st, badge, icon, sub) = (btn.clone(), Rc::clone(&bt_state), bt_badge.clone(), bt_icon.clone(), bt_sub.clone());
+        glib::spawn_future_local(async move {
+            let actual = gtk4::gio::spawn_blocking(move || bt_set_powered(next)).await.unwrap_or(next);
+            btn.set_sensitive(true);
+            st.set(actual);
+            badge.remove_css_class("is-blue");
+            badge.remove_css_class("is-off");
+            btn.remove_css_class("is-active-blue");
+            if actual {
+                btn.add_css_class("is-active-blue");
+                badge.add_css_class("is-blue");
+                icon.set_icon_name(Some("bluetooth-active-symbolic"));
+                sub.set_text("On");
+            } else {
+                badge.add_css_class("is-off");
+                icon.set_icon_name(Some("bluetooth-disabled-symbolic"));
+                sub.set_text("Off");
+            }
+        });
+    });
+
+    let mic_muted = mic_is_muted();
+    let (mic_tile, mic_badge, mic_icon, mic_sub) = make_bento_tile(
+        if mic_muted { "microphone-sensitivity-muted-symbolic" } else { "audio-input-microphone-symbolic" },
+        "Microphone",
+        if mic_muted { "Off" } else { "On" },
+    );
+    mic_badge.add_css_class(if mic_muted { "is-off" } else { "is-purple" });
+    if !mic_muted { mic_tile.add_css_class("is-active-purple"); }
+    let mt_c = mic_tile.clone();
+    mic_tile.connect_clicked(move |_| {
+        let muted = mic_toggle_mute();
+        mic_badge.remove_css_class("is-purple");
+        mic_badge.remove_css_class("is-off");
+        mt_c.remove_css_class("is-active-purple");
+        if muted {
+            mic_badge.add_css_class("is-off");
+            mic_icon.set_icon_name(Some("microphone-sensitivity-muted-symbolic"));
+            mic_sub.set_text("Off");
+        } else {
+            mt_c.add_css_class("is-active-purple");
+            mic_badge.add_css_class("is-purple");
+            mic_icon.set_icon_name(Some("audio-input-microphone-symbolic"));
+            mic_sub.set_text("On");
+        }
+    });
+    row.append(&bt_tile);
+    row.append(&mic_tile);
+    page.append(&row);
+
+    if let Some(kbd_pct) = read_kbd_backlight() {
+        let kcard = make_card(10);
+        let (kw, ks, kv) = slider_block("keyboard-brightness-symbolic", "Keyboard Backlight", kbd_pct, 0.0);
+        let tx = latest_sender(set_kbd_backlight);
+        ks.connect_value_changed(move |s| {
+            let pct = s.value().round().clamp(0.0, 100.0) as u8;
+            kv.set_text(&format!("{pct}%"));
+            let _ = tx.send(pct);
+        });
+        ks.add_css_class("slider-purple");
+        kcard.append(&kw);
+        page.append(&kcard);
+    }
+
+    page.append(&settings_ui::build_keyboard_shortcuts_card(status_lbl));
+    page
+}

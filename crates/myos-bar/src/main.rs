@@ -159,7 +159,7 @@ fn build_system_menu_button() -> MenuButton {
     nav_box.add_css_class("bar-menu-group");
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
-    let ctrl_btn = power_menu_item("control-symbolic", "Control Center", None);
+    let ctrl_btn = power_menu_item("control-symbolic", "System Settings", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
     nav_box.append(&about_btn);
@@ -255,7 +255,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
                 "Terminal".to_string()
             }
         }
-        "myos-control" => "Control Center".to_string(),
+        "myos-control" => "System Settings".to_string(),
         "xdg-desktop-portal-gtk" => "File Picker".to_string(),
         "myos-home" | "" => "Desktop".to_string(),
         _ => {
