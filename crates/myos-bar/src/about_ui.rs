@@ -1,6 +1,6 @@
 use std::process::Command;
 use gtk4::prelude::*;
-use gtk4::{Align, Box as GtkBox, Button, Image, Label, Orientation, Separator};
+use gtk4::{Align, Box as GtkBox, Button, CenterBox, Image, Label, Orientation, Separator};
 use gtk4_layer_shell::{Layer, LayerShell};
 use myos_core::memory;
 use crate::VERSION_LABEL;
@@ -66,15 +66,17 @@ fn read_root_disk() -> String {
 
 fn about_row(key: &str, val: &str) -> GtkBox {
     let row = GtkBox::new(Orientation::Horizontal, 12);
+    row.add_css_class("about-row");
     let k = Label::new(Some(key));
-    k.add_css_class("ctrl-label");
+    k.add_css_class("about-key");
     k.set_xalign(0.0);
-    k.set_size_request(88, -1);
+    k.set_size_request(86, -1);
     let v = Label::new(Some(val));
-    v.add_css_class("ctrl-val");
+    v.add_css_class("about-val");
     v.set_xalign(1.0);
     v.set_hexpand(true);
     v.set_selectable(false);
+    v.set_ellipsize(gtk4::pango::EllipsizeMode::End);
     row.append(&k);
     row.append(&v);
     row
@@ -96,7 +98,7 @@ pub(crate) fn show_about_dialog() {
 
     let win = gtk4::Window::builder()
         .title("About MiniOS")
-        .default_width(360)
+        .default_width(356)
         .resizable(false)
         .build();
     win.add_css_class("about-window");
@@ -107,10 +109,20 @@ pub(crate) fn show_about_dialog() {
     let root = GtkBox::new(Orientation::Vertical, 14);
     root.add_css_class("about-card");
 
+    let hero = GtkBox::new(Orientation::Vertical, 6);
+    hero.set_halign(Align::Center);
+
+    let emblem = CenterBox::new();
+    emblem.add_css_class("about-emblem");
+    emblem.set_size_request(56, 56);
+    emblem.set_halign(Align::Center);
+    emblem.set_valign(Align::Center);
     let logo = Image::from_icon_name("minios-logo-symbolic");
-    logo.set_pixel_size(48);
+    logo.set_pixel_size(26);
     logo.set_halign(Align::Center);
+    logo.set_valign(Align::Center);
     logo.add_css_class("about-logo");
+    emblem.set_center_widget(Some(&logo));
 
     let title = Label::new(Some("MiniOS"));
     title.set_halign(Align::Center);
@@ -118,7 +130,11 @@ pub(crate) fn show_about_dialog() {
 
     let ver = Label::new(Some(&format!("Version {VERSION_LABEL}")));
     ver.set_halign(Align::Center);
-    ver.add_css_class("about-ver");
+    ver.add_css_class("about-ver-pill");
+
+    hero.append(&emblem);
+    hero.append(&title);
+    hero.append(&ver);
 
     let mem_str = memory::read_default()
         .map(|m| {
@@ -136,19 +152,25 @@ pub(crate) fn show_about_dialog() {
         "labwc"
     };
 
-    let sep1 = Separator::new(Orientation::Horizontal);
-    sep1.add_css_class("about-sep");
+    let rows = [
+        ("OS", read_os_name()),
+        ("Kernel", read_kernel_release()),
+        ("Compositor", wm.to_string()),
+        ("Memory", mem_str),
+        ("Disk (/)", read_root_disk()),
+        ("Uptime", read_uptime()),
+    ];
 
-    let specs = GtkBox::new(Orientation::Vertical, 8);
-    specs.append(&about_row("OS", &read_os_name()));
-    specs.append(&about_row("Kernel", &read_kernel_release()));
-    specs.append(&about_row("Compositor", wm));
-    specs.append(&about_row("Memory", &mem_str));
-    specs.append(&about_row("Disk (/)", &read_root_disk()));
-    specs.append(&about_row("Uptime", &read_uptime()));
-
-    let sep2 = Separator::new(Orientation::Horizontal);
-    sep2.add_css_class("about-sep");
+    let specs = GtkBox::new(Orientation::Vertical, 0);
+    specs.add_css_class("about-specs-card");
+    for (i, (k, v)) in rows.iter().enumerate() {
+        if i > 0 {
+            let sep = Separator::new(Orientation::Horizontal);
+            sep.add_css_class("about-sep");
+            specs.append(&sep);
+        }
+        specs.append(&about_row(k, v));
+    }
 
     let close_btn = Button::with_label("Close");
     close_btn.add_css_class("about-close-btn");
@@ -176,12 +198,8 @@ pub(crate) fn show_about_dialog() {
         ABOUT_OPEN.with(|slot| *slot.borrow_mut() = None);
     });
 
-    root.append(&logo);
-    root.append(&title);
-    root.append(&ver);
-    root.append(&sep1);
+    root.append(&hero);
     root.append(&specs);
-    root.append(&sep2);
     root.append(&close_btn);
 
     win.set_child(Some(&root));
