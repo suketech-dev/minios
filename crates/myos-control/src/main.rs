@@ -101,8 +101,8 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
     let window = ApplicationWindow::builder()
         .application(app)
         .title("System Settings")
-        .default_width(920)
-        .default_height(600)
+        .default_width(980)
+        .default_height(620)
         .build();
     window.add_css_class("sys-settings-window");
 
@@ -114,7 +114,9 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
     // === Left Sidebar ===
     let sidebar = GtkBox::new(Orientation::Vertical, 10);
     sidebar.add_css_class("sys-sidebar");
-    sidebar.set_size_request(228, -1);
+    sidebar.set_size_request(240, -1);
+    sidebar.set_hexpand_set(true);
+    sidebar.set_hexpand(false);
 
     let chip = GtkBox::new(Orientation::Horizontal, 10);
     chip.add_css_class("sys-user-chip");
@@ -167,6 +169,8 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
         sc.set_policy(PolicyType::Never, PolicyType::Automatic);
         sc.set_hexpand(true);
         sc.set_vexpand(true);
+        page.set_size_request(680, -1);
+        page.set_halign(Align::Center);
         sc.set_child(Some(&page));
         stack.add_named(&sc, Some(id));
 
