@@ -2461,6 +2461,8 @@ button.wall-thumb-btn { padding: 3px; border-radius: 12px; background-color: rgb
 button.wall-thumb-btn:hover { border-color: rgba(255, 255, 255, 0.35); }
 button.wall-thumb-btn.active { border-color: #ffffff; }
 .wall-thumb-pic { border-radius: 8px; }
+.monitor-proc-num { font-feature-settings: "tnum" 1; }
+.monitor-proc-row:focus-visible, .monitor-search:focus-within { outline: 2px solid #5b8db8; outline-offset: -2px; }
 /* === Top Bar Display Pills & Zen Quick Popovers (Dark) === */
 .bar-display-pill {
   padding: 2px 8px;

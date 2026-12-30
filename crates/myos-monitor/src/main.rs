@@ -22,7 +22,7 @@ use metrics::{
 };
 
 const HISTORY_LEN: usize = 60;
-const REFRESH_MS: u64 = 1500;
+const REFRESH_MS: u64 = 2000;
 const MAX_VISIBLE_PROCS: usize = 80;
 
 fn is_light_theme() -> bool {
@@ -102,6 +102,31 @@ fn build_bento_metric_card(
     (card, value, badge, sub, bar)
 }
 
+fn format_cmdline_bytes(raw: &[u8]) -> Option<String> {
+    let text: String = raw
+        .split(|&b| b == 0)
+        .filter(|s| !s.is_empty())
+        .map(|s| String::from_utf8_lossy(s))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if trimmed.chars().count() > 160 {
+        let mut out: String = trimmed.chars().take(159).collect();
+        out.push('…');
+        Some(out)
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+fn read_proc_cmdline(pid: i32) -> Option<String> {
+    let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+    format_cmdline_bytes(&raw)
+}
+
 fn make_proc_row(p: &ProcEntry) -> ListBoxRow {
     let row = ListBoxRow::new();
     row.add_css_class("monitor-proc-row");
@@ -123,6 +148,7 @@ fn make_proc_row(p: &ProcEntry) -> ListBoxRow {
     pid_lbl.add_css_class("monitor-proc-num");
     pid_lbl.set_width_chars(7);
     pid_lbl.set_xalign(1.0);
+    pid_lbl.set_margin_end(12);
 
     let user_lbl = Label::new(Some(&p.user));
     user_lbl.add_css_class("monitor-proc-user");
@@ -150,6 +176,9 @@ fn make_proc_row(p: &ProcEntry) -> ListBoxRow {
     hbox.append(&user_lbl);
     hbox.append(&cpu_lbl);
     hbox.append(&mem_lbl);
+    if let Some(cmd) = read_proc_cmdline(p.pid) {
+        row.set_tooltip_text(Some(&cmd));
+    }
     row.set_child(Some(&hbox));
     row
 }
@@ -375,6 +404,7 @@ fn build_ui(app: &Application) {
     let hdr_pid = Label::new(Some("PID"));
     hdr_pid.set_width_chars(7);
     hdr_pid.set_xalign(1.0);
+    hdr_pid.set_margin_end(12);
 
     let hdr_user = Label::new(Some("User"));
     hdr_user.set_width_chars(10);
@@ -774,4 +804,18 @@ fn main() {
     let app = Application::builder().build();
     app.connect_activate(build_ui);
     app.run();
+}
+
+#[cfg(test)]
+mod monitor_ui_tests {
+    use super::format_cmdline_bytes;
+
+    #[test]
+    fn formats_proc_cmdline() {
+        assert_eq!(format_cmdline_bytes(b""), None);
+        assert_eq!(
+            format_cmdline_bytes(b"/usr/bin/firefox\0--profile\0/tmp/a\0"),
+            Some("/usr/bin/firefox --profile /tmp/a".to_string())
+        );
+    }
 }
