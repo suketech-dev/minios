@@ -10,7 +10,6 @@ use std::time::Duration;
 use gtk4::gdk;
 use gtk4::gio;
 use gtk4::glib;
-use myos_core::{memory, wifi, SystemRunner};
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, EventControllerKey,
@@ -409,9 +408,6 @@ fn build_ui(app: &Application) {
     window.set_child(Some(&view.root));
 
     refresh_clock(&view.clock, &view.date);
-    refresh_stats(&view.mem_value, &view.disk_value);
-    let wifi_busy = Rc::new(Cell::new(false));
-    refresh_wifi_async(&view.wifi_name, &view.wifi_pct, &wifi_busy);
 
     let clock = view.clock.clone();
     let date = view.date.clone();
@@ -420,20 +416,6 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
-    let mem = view.mem_value.clone();
-    let disk = view.disk_value.clone();
-    glib::timeout_add_local(Duration::from_secs(5), move || {
-        refresh_stats(&mem, &disk);
-        glib::ControlFlow::Continue
-    });
-
-    let wn = view.wifi_name.clone();
-    let wp = view.wifi_pct.clone();
-    let wb = Rc::clone(&wifi_busy);
-    glib::timeout_add_local(Duration::from_secs(15), move || {
-        refresh_wifi_async(&wn, &wp, &wb);
-        glib::ControlFlow::Continue
-    });
 
     if let Ok(q) = std::env::var("MINIOS_PREVIEW_SEARCH") {
         let se_p = view.search.clone();
@@ -479,57 +461,6 @@ fn refresh_clock(clock: &gtk4::Label, date: &gtk4::Label) {
     }
 }
 
-fn read_mem_gb() -> Option<(f64, f64)> {
-    let m = memory::read_default().ok()?;
-    Some((m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0))
-}
-
-fn read_disk_gb() -> Option<(u64, u64)> {
-    let out = Command::new("df")
-        .args(["-BG", "--output=used,size", "/"])
-        .output()
-        .ok()?;
-    let line = String::from_utf8_lossy(&out.stdout).lines().nth(1)?.to_string();
-    let mut parts = line.split_whitespace();
-    let used = parts.next()?.trim_end_matches('G').parse::<u64>().ok()?;
-    let total = parts.next()?.trim_end_matches('G').parse::<u64>().ok()?;
-    Some((used, total))
-}
-
-fn refresh_stats(mem: &gtk4::Label, disk: &gtk4::Label) {
-    if let Some((used, total)) = read_mem_gb() {
-        mem.set_text(&format!("{used:.1} / {total:.1} GB"));
-    }
-    if let Some((used, total)) = read_disk_gb() {
-        disk.set_text(&format!("{used} / {total} GB"));
-    }
-}
-
-fn query_wifi_home() -> (String, String) {
-    let runner = SystemRunner;
-    if !wifi::is_enabled(&runner).unwrap_or(false) {
-        return ("Wi-Fi".to_string(), "Off".to_string());
-    }
-    if let Some(net) = wifi::list_networks(&runner)
-        .ok()
-        .and_then(|nets| nets.into_iter().find(|n| n.active))
-    {
-        return (net.ssid, format!("{}%", net.signal));
-    }
-    ("Wi-Fi".to_string(), "Off".to_string())
-}
-
-fn refresh_wifi_async(name: &gtk4::Label, pct: &gtk4::Label, busy: &Rc<Cell<bool>>) {
-    if busy.replace(true) { return; }
-    let (n, p, flag) = (name.clone(), pct.clone(), Rc::clone(busy));
-    glib::spawn_future_local(async move {
-        if let Ok((ssid, sig)) = gio::spawn_blocking(query_wifi_home).await {
-            n.set_text(&ssid);
-            p.set_text(&sig);
-        }
-        flag.set(false);
-    });
-}
 
 #[cfg(test)]
 mod tests {
