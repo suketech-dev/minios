@@ -67,14 +67,20 @@ row.monitor-proc-row:selected,
 button.home-result-row.selected { background-image: none; background-color: $L_BG; border-color: $L_BD; color: $L_HEX; }
 .files-tab-pill.active button.files-tab-btn { color: $L_HEX; }
 button.sys-nav-btn:focus-visible { outline-color: $L_HEX; }
-.sys-detail switch:checked,
-.sys-detail scale trough highlight,
+.sys-detail.control-sheet switch:checked,
+popover.bar-sys-popover switch:checked,
+switch:checked,
+.sys-detail.control-sheet scale trough highlight,
+.sys-detail.control-sheet scale.slider-blue trough highlight,
+.sys-detail.control-sheet scale.slider-orange trough highlight,
+.sys-detail.control-sheet scale.slider-purple trough highlight,
+popover.bar-sys-popover scale trough highlight,
 popover scale trough highlight,
 button.dock-btn.active .dock-indicator,
-progressbar.ctrl-sys-bar progress,
+.control-sheet progressbar.ctrl-sys-bar progress,
 progressbar.files-storage-bar progress,
 progressbar.monitor-bar.is-blue progress,
-.home progressbar.mem progress { background-color: $L_HEX; }
+.home progressbar.mem progress { background-image: none; background-color: $L_HEX; }
 ACCENT_CSS
 else
   cat >> "$TMP_CSS" << ACCENT_CSS
@@ -87,14 +93,20 @@ row.monitor-proc-row:selected,
 button.home-result-row.selected { background-image: none; background-color: $D_BG; border-color: $D_BD; color: #ffffff; }
 .files-tab-pill.active button.files-tab-btn { color: #ffffff; }
 button.sys-nav-btn:focus-visible { outline-color: $D_HEX; }
-.sys-detail switch:checked,
-.sys-detail scale trough highlight,
+.sys-detail.control-sheet switch:checked,
+popover.bar-sys-popover switch:checked,
+switch:checked,
+.sys-detail.control-sheet scale trough highlight,
+.sys-detail.control-sheet scale.slider-blue trough highlight,
+.sys-detail.control-sheet scale.slider-orange trough highlight,
+.sys-detail.control-sheet scale.slider-purple trough highlight,
+popover.bar-sys-popover scale trough highlight,
 popover scale trough highlight,
 button.dock-btn.active .dock-indicator,
-progressbar.ctrl-sys-bar progress,
+.control-sheet progressbar.ctrl-sys-bar progress,
 progressbar.files-storage-bar progress,
 progressbar.monitor-bar.is-blue progress,
-.home progressbar.mem progress { background-color: $D_HEX; }
+.home progressbar.mem progress { background-image: none; background-color: $D_HEX; }
 ACCENT_CSS
 fi
 
