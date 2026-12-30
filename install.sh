@@ -74,6 +74,11 @@ if [[ -d config/icons/MiniOS ]]; then
   gtk-update-icon-cache -f "$HOME/.local/share/icons/MiniOS" >/dev/null 2>&1 || true
 fi
 
+if [[ -d config/pcmanfm/actions ]]; then
+  mkdir -p "$HOME/.local/share/file-manager/actions"
+  install -m 644 config/pcmanfm/actions/*.desktop "$HOME/.local/share/file-manager/actions/"
+fi
+
 PROFILE="$HOME/.bash_profile"
 touch "$PROFILE"
 if ! grep -q 'HOME/.local/bin' "$PROFILE"; then

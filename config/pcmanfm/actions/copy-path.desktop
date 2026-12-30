@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Action
+Name=Copy Path
+Icon=edit-copy
+Profiles=any;
+
+[X-Action-Profile any]
+MimeTypes=all/all;
+Exec=sh -c 'printf %s "$1" | wl-copy' _ %f

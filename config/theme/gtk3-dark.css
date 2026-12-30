@@ -85,3 +85,66 @@ scrollbar slider {
 scrollbar slider:hover {
   background-color: rgba(255, 255, 255, 0.38);
 }
+/* Toolbar icon contrast & disabled states */
+toolbar button:not(:disabled) image {
+  -gtk-icon-effect: highlight;
+}
+toolbar button:disabled {
+  opacity: 0.35;
+}
+/* Context & Dropdown Menus */
+menu {
+  background-color: #2c2c2e;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 4px;
+}
+menu menuitem {
+  border-radius: 6px;
+  padding: 5px 12px;
+}
+menu menuitem:hover {
+  background-color: #0a84ff;
+  color: #ffffff;
+}
+menu separator {
+  background-color: rgba(255, 255, 255, 0.10);
+  margin: 4px 8px;
+}
+/* Tabs */
+notebook > header {
+  background-color: #242426;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+notebook > header tab {
+  background: transparent;
+  color: #aeaeb2;
+  padding: 5px 12px;
+  border-radius: 8px 8px 0 0;
+}
+notebook > header tab:checked {
+  background-color: #1c1c1e;
+  color: #ffffff;
+}
+/* Dialogs & Buttons */
+dialog button {
+  background-color: rgba(255, 255, 255, 0.10);
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 5px 14px;
+}
+dialog button:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+dialog button.suggested-action {
+  background-color: #0a84ff;
+  border-color: #0a84ff;
+  color: #ffffff;
+}
+dialog button.destructive-action {
+  background-color: #ff453a;
+  border-color: #ff453a;
+  color: #ffffff;
+}

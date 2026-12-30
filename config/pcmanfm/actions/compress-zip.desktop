@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Action
+Name=Compress to .zip
+Icon=application-zip
+Profiles=any;
+
+[X-Action-Profile any]
+MimeTypes=all/all;
+Exec=sh -c 'cd "$(dirname "$1")" && b="$(basename "$1")" && zip -r "${b}.zip" "$b"' _ %f
