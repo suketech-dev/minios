@@ -1,14 +1,14 @@
-# MiniOS v2 — True Minimal
+# MiniOS v2 — True Minimal (`v0.3.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
-A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD.
+A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~141 MiB combined RAM for all 3 shells).
 
 ## 4 Pillars
 
-1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000).
-2. **Focus / Calm OS** — Opinionated Dark Glass default with zero theme/customization clutter.
-3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`) and instant lock/clipboard-clear (`minios-lock`).
-4. **Command / AI-First OS** — `myos-home` Spotlight is the single command center for apps, Vault actions, instant math, and web search.
+1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000, ~665 MiB total OS RAM).
+2. **Focus / Calm OS** — Opinionated Dark Glass default with zero theme/customization clutter, built-in Do Not Disturb, and a calm RAM-only Focus Timer.
+3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`), instant lock/clipboard-clear (`minios-lock`), `swayidle` auto-lock, and an amber Top Bar indicator whenever Vault is unlocked.
+4. **Command / AI-First OS** — `myos-home` Spotlight (`Alt+Space` / `Super+S` over any window) is the single command center for apps, cached file search, system controls, RAM-only clipboard, screenshots, terminal commands, calculator, and Gemini AI.
 
 ## Architecture (5 Crates, 3 Shell Binaries)
 
@@ -16,19 +16,49 @@ A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on
 |---|---|
 | `myos-core` | Shared system backends (Wi-Fi/NetworkManager, Bluetooth, Audio, Brightness, Battery, Power) |
 | `myos-ui` | Shared GTK4 widgets and Shibui Dark Glass helpers |
-| `myos-bar` | Top Bar with quick popovers (Wi-Fi, Bluetooth, Volume + Display Brightness, Battery, Encrypted Vault, native Restart/Shut Down dialogs, About MiniOS) |
-| `myos-home` | Zen Home & Command Spotlight (`Terminal`, `Firefox`, `Files`, `Open/Lock Vault`, `Lock Screen`, instant calculator, web search) |
-| `myos-launcher` | Slim bottom dock (`Home`, `Terminal -> foot`, `Firefox -> firefox-esr`, `Files -> pcmanfm`) |
+| `myos-bar` | Borderless Dark Glass Top Bar + quick popovers (Wi-Fi, Bluetooth, Volume + Display Brightness, Battery, Vault, Restart/Shut Down, About) + 0px-when-idle dynamic pills (Vault Unlocked amber 1-click lock, Focus Timer `tnum` countdown) |
+| `myos-home` | Zen Home & Global Spotlight Overlay (`Alt+Space` / `Super+S`) — single command center ("1 Brain") |
+| `myos-launcher` | Centered Floating Dark Glass Pill Dock (`Home`, `Terminal -> foot`, `Firefox -> firefox-esr`, `Files -> pcmanfm`) |
 
 Standard lightweight apps: **`firefox-esr`** (Web), **`foot`** (Terminal), **`pcmanfm`** (Files).
 
+## Spotlight Commands & Shortcuts
+
+| Input / Shortcut | Action |
+|---|---|
+| `Alt+Space` / `Super+S` | Toggle Global Spotlight Overlay (`Esc` to dismiss) |
+| `Super+Space` | Toggle Keyboard Layout (`EN` / `TH` via `minios-layout`) |
+| `Super+L` / `Super+Return` | Lock Screen + Vault (`minios-lock`) / Open `foot` Terminal |
+| `? <prompt>` | Ask Gemini AI in a scrollable inline Dark Glass card (`Copy` / `Open Gemini Web`) |
+| `! <natural language>` | AI Shell Assistant (`minios-ai --cmd`) with preview card (`Run in Terminal` / `Copy` / `Cancel`) |
+| `> <command>` | Run command directly in `foot` terminal |
+| `f <query>` (or 3+ chars) | 30s in-memory cached local file search |
+| `clip` / `clip <q>` / `clip clear` | RAM-only clipboard history (8 items, never written to disk) |
+| `shot` / `shot full` | Screenshot selection (`slurp`+`grim`) or full screen -> clipboard (`wl-copy`) |
+| `focus <1..240>[m]` / `focus stop` | RAM-only Focus Timer (`tnum` Top Bar pill) + auto Do Not Disturb (`makoctl`) |
+| `vol N` / `mute` / `bright N` / `night on|off` | Audio, display brightness, and 4200K Night Shift (`wlsunset`) |
+| `sleep` / `reboot` / `shutdown` | Power actions (`reboot`/`shutdown` show inline confirm card) |
+
+## AI Setup (`scripts/minios-ai`)
+
+Zero-dependency Python stdlib client using `x-goog-api-key` header (`gemini-flash-lite-latest` default with 10s timeout and auto-fallback):
+
+```bash
+mkdir -p ~/.config/myos
+printf '%s\n' 'YOUR_GEMINI_API_KEY' > ~/.config/myos/ai.key
+chmod 600 ~/.config/myos/ai.key
+```
+
 ## Key Directories & Scripts
 
-- `config/theme/parts/dark/` — Modular Dark Glass CSS bundled into `config/theme/style.css` via `scripts/minios-css-build`.
+- `config/theme/parts/dark/` — Modular Dark Glass CSS (`00-base.css`, `10-home-spotlight.css`, `20-zen-shell.css`, `40-zen-popovers.css`) bundled into `config/theme/style.css` via `scripts/minios-css-build`.
 - `config/labwc/` — Primary Wayland compositor config (`rc.xml`, `autostart`, `environment`, `themerc-dark`).
-- `scripts/` — `minios-css-build`, `minios-health`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`.
+- `scripts/` — `minios-ai`, `minios-css-build`, `minios-health`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`.
 
-## Quick Start
+## Quick Start & Verification
 
-    ./install.sh --system      # Test, build release, install to /usr/local/bin, reload live session
-    scripts/minios-health      # Verify CSS sync, tests, 0 warnings, 0 clippy, 0 unsafe, <=1000 LOC
+```bash
+./install.sh --system      # Test, build release, install to /usr/local/bin, reload live session
+scripts/minios-health      # Verify CSS sync, tests, 0 warnings, 0 clippy, 0 unsafe, <=1000 LOC (7/7 PASS)
+scripts/minios-sec-check   # Verify Vault, permissions, firewall, idle auto-lock (11/11 PASS)
+```
