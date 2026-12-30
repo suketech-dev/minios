@@ -723,3 +723,35 @@ button.about-close-btn:hover {
 .control-sheet scale trough highlight { min-height: 24px; border-radius: 999px 0 0 999px; border: none; margin: 0; }
 .control-sheet scale slider { min-width: 24px; min-height: 24px; margin: 0; border-radius: 999px; background-image: none; background-color: @c-light; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24); }
 .control-sheet button.ctrl-seg-btn { min-height: 22px; padding: 3px 12px; }
+
+
+/* minios-ctrl-v6-glass */
+.control-sheet {
+  background-color: rgba(245, 245, 248, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 24px; padding: 20px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.15);
+}
+.control-sheet .card, .control-sheet .ctrl-card, .control-sheet button.bento-tile {
+  background-image: none; background-color: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(0, 0, 0, 0.07); border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.control-sheet button.bento-tile:hover { background-image: none; background-color: @c-light; border-color: rgba(0, 0, 0, 0.15); }
+.control-sheet .bento-badge.is-blue   { box-shadow: 0 3px 10px alpha(@c-blue, 0.28); }
+.control-sheet .bento-badge.is-purple { box-shadow: 0 3px 10px alpha(@c-purple, 0.28); }
+.control-sheet .bento-badge.is-orange { box-shadow: 0 3px 10px alpha(@c-orange, 0.28); }
+.control-sheet .bento-badge.is-green  { box-shadow: 0 3px 10px alpha(@c-green, 0.28); }
+.ctrl-hero { border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+.control-sheet .launcher-item.ws-active { background-color: alpha(@c-green, 0.12); border: 1px solid alpha(@c-green, 0.34); border-radius: 12px; }
+.ctrl-kpi-box { background-color: rgba(0, 0, 0, 0.035); border: 1px solid rgba(0, 0, 0, 0.06); }
+.control-sheet .power-btn { background-color: rgba(255, 255, 255, 0.90); border: 1px solid rgba(0, 0, 0, 0.08); color: @c-dark; }
+.control-sheet .power-btn:hover { background-color: @c-light; border-color: rgba(0, 0, 0, 0.18); }
+.control-sheet .power-btn.danger-btn { background-color: alpha(@c-red, 0.10); border: 1px solid alpha(@c-red, 0.28); color: @c-red; }
+.control-sheet .power-btn.danger-btn:hover { background-color: @c-red; border-color: @c-red; color: @c-light; }
+/* minios-ctrl-slider-align */
+.control-sheet scale { padding: 8px 0; margin: 0; }
+.control-sheet scale contents { padding: 0; margin: 0; }
+.control-sheet scale trough { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
+.control-sheet scale trough highlight { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
+.control-sheet scale slider { min-width: 20px; min-height: 20px; padding: 0; margin: -7px 0; border: none; border-radius: 999px; background-image: none; background-color: @c-light; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.12); }

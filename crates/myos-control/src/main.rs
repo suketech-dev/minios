@@ -25,7 +25,7 @@ use system::{
     bt_is_powered, bt_set_powered, current_wallpaper_path, latest_sender, load_hero_texture,
     mic_is_muted, mic_toggle_mute, read_kbd_backlight, set_kbd_backlight,
 };
-use widgets::{build_battery_pill, make_bento_tile, make_card, power_button, slider_block};
+use widgets::{make_bento_tile, make_card, power_button, slider_block};
 use wifi_ui::{populate_wifi, set_status};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
@@ -265,9 +265,6 @@ fn build_ui(app: &Application) {
         .map(|s| s.trim() == "light")
         .unwrap_or(false);
 
-    let bat_pill = build_battery_pill();
-    bat_pill.set_valign(Align::Center);
-
     let close_btn = Button::new();
     let close_img = Image::from_icon_name("window-close-symbolic");
     close_img.set_pixel_size(14);
@@ -292,7 +289,6 @@ fn build_ui(app: &Application) {
 
     header.append(&title);
     header.append(&tab_seg);
-    header.append(&bat_pill);
     header.append(&close_btn);
     sheet.append(&header);
 

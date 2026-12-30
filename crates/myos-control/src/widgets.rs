@@ -1,6 +1,5 @@
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Image, Label, Orientation, Scale};
-use myos_core::battery;
 
 pub(crate) fn make_card(spacing: i32) -> GtkBox {
     let c = GtkBox::new(Orientation::Vertical, spacing);
@@ -94,26 +93,4 @@ pub(crate) fn power_button(icon_name: &str, label: &str) -> (Button, Label) {
     (btn, lbl)
 }
 
-pub(crate) fn build_battery_pill() -> GtkBox {
-    let bx = GtkBox::new(Orientation::Horizontal, 5);
-    bx.add_css_class("ctrl-bat-pill");
-    bx.set_valign(Align::Center);
-    let (icon_name, text) = match battery::read_default() {
-        Ok(b) => {
-            let icon = match b.status {
-                battery::BatteryStatus::Charging => "battery-good-charging-symbolic",
-                battery::BatteryStatus::Full => "battery-full-charged-symbolic",
-                _ => "battery-good-symbolic",
-            };
-            (icon, format!("{}%", b.capacity))
-        }
-        Err(_) => ("ac-adapter-symbolic", "AC".to_string()),
-    };
-    let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(13);
-    let lbl = Label::new(Some(&text));
-    bx.append(&img);
-    bx.append(&lbl);
-    bx
-}
 
