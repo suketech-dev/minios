@@ -8,6 +8,7 @@ members = [
     "crates/myos-control",
     "crates/myos-home",
     "crates/myos-monitor",
+    "crates/myos-files",
 ]
 
 [workspace.package]

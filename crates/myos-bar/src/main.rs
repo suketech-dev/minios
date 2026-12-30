@@ -245,7 +245,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
     let tl = title.trim().to_ascii_lowercase();
     match id.as_str() {
         "firefox-esr" | "firefox" | "org.mozilla.firefox" => "Firefox".to_string(),
-        "pcmanfm" => "Files".to_string(),
+        "pcmanfm" | "dev.minios.files" | "myos-files" => "Files".to_string(),
         "minios-monitor" => "System Monitor".to_string(),
         "foot" => {
             if tl.contains("top") || tl.contains("btop") || tl.contains("htop") {

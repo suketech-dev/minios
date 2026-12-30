@@ -62,7 +62,7 @@ const APPS: &[AppDef] = &[
         keywords: &["files", "file", "pcmanfm", "folder", "finder"],
         icon_file: "files.svg",
         fallback_icon: "system-file-manager-symbolic",
-        action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
+        action: || SearchAction::App("3", "dev.minios.files", &["myos-files"]),
     },
     AppDef {
         name: "Monitor",

@@ -1422,3 +1422,81 @@ button.bar-lang-btn:active {
   background-color: rgba(30, 30, 34, 0.13);
   box-shadow: none;
 }
+
+/* === MiniOS Zen Files (Light) === */
+window.files-window, window.files-window.background {
+  background-color: #fafafc;
+  color: #1d1d1f;
+}
+.files-header {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(30, 30, 34, 0.08);
+}
+.files-icon-btn, .files-crumb-btn, .files-seg-btn { color: #1d1d1f; }
+.files-icon-btn:hover, .files-crumb-btn:hover, .files-seg-btn:hover {
+  background-color: rgba(30, 30, 34, 0.07);
+}
+.files-icon-btn.active, .files-seg-btn.active {
+  background-color: rgba(91, 141, 184, 0.16);
+  border-color: rgba(91, 141, 184, 0.34);
+  color: #3d6c94;
+}
+.files-crumb-btn.active { color: #1d1d1f; }
+.files-crumb-sep { color: rgba(30, 30, 34, 0.35); }
+.files-seg {
+  background-color: rgba(30, 30, 34, 0.05);
+  border-color: rgba(30, 30, 34, 0.08);
+}
+.files-search, .files-path-entry {
+  background-color: rgba(30, 30, 34, 0.045);
+  border-color: rgba(30, 30, 34, 0.11);
+  color: #1d1d1f;
+}
+.files-sidebar { background-color: #f3f3f6; }
+.files-divider { background-color: rgba(30, 30, 34, 0.08); }
+.files-side-hdr { color: #6e6e73; }
+button.files-side-item { color: #1d1d1f; }
+button.files-side-item:hover { background-color: rgba(30, 30, 34, 0.06); }
+button.files-side-item.active {
+  background-color: rgba(91, 141, 184, 0.16);
+  border-color: rgba(91, 141, 184, 0.32);
+  color: #3d6c94;
+}
+.files-storage-card {
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(30, 30, 34, 0.08);
+}
+.files-storage-val { color: #1d1d1f; }
+progressbar.files-storage-bar trough {
+  background-color: rgba(30, 30, 34, 0.10);
+  border: none;
+  box-shadow: none;
+}
+flowbox.files-grid flowboxchild:hover { background-color: rgba(30, 30, 34, 0.05); }
+flowbox.files-grid flowboxchild:selected {
+  background-color: rgba(91, 141, 184, 0.18);
+  border-color: rgba(91, 141, 184, 0.42);
+  box-shadow: 0 2px 8px rgba(91, 141, 184, 0.16);
+}
+.files-tile-name, .files-list-name { color: #1d1d1f; }
+.files-list-meta, .files-status-text, .files-status-muted, .files-empty-lbl { color: #6e6e73; }
+listbox.files-list row:hover { background-color: rgba(30, 30, 34, 0.05); }
+listbox.files-list row:selected {
+  background-color: rgba(91, 141, 184, 0.16);
+  border-color: rgba(91, 141, 184, 0.34);
+}
+.files-inline-bar {
+  background-color: rgba(91, 141, 184, 0.10);
+  border-bottom-color: rgba(91, 141, 184, 0.24);
+}
+.files-inline-lbl { color: #3d6c94; }
+button.files-pill-btn {
+  background-color: rgba(30, 30, 34, 0.06);
+  color: #1d1d1f;
+  border-color: rgba(30, 30, 34, 0.12);
+}
+.files-statusbar {
+  background-color: #f3f3f6;
+  border-top-color: rgba(30, 30, 34, 0.10);
+}
+button.files-ctx-danger { color: #b8422d; }
