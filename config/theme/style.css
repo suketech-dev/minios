@@ -2044,7 +2044,7 @@ popover.bar-power-popover > contents,
 popover.bar-power-popover.background > contents {
   background-color: rgba(20, 22, 30, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
+  border-radius: 16px;
   padding: 10px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
@@ -2591,7 +2591,7 @@ popover.sys-menu-popover > contents {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 window.bar-zen-scrim {
-  background: transparent;
+  background-color: rgba(0, 0, 0, 0.004);
   border: none;
   box-shadow: none;
 }
