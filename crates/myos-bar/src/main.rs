@@ -1,4 +1,5 @@
 mod about_ui;
+mod quick_popovers;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
@@ -393,8 +394,8 @@ fn build_ui(app: &Application) {
         }
     });
 
-    let (wifi_btn, wifi_img) = icon_button("network-wireless-signal-none-symbolic", "Wi-Fi");
-    let (vol_btn, vol_img) = icon_button("audio-volume-medium-symbolic", "Volume");
+    let (wifi_btn, wifi_img) = quick_popovers::build_wifi_menu_button();
+    let (vol_btn, vol_img) = quick_popovers::build_audio_menu_button();
 
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
     let bat_img = Image::from_icon_name("battery-missing-symbolic");
@@ -574,7 +575,7 @@ fn query_wifi_state() -> (&'static str, String) {
     }
 }
 
-fn refresh_wifi_async(wifi_btn: &Button, wifi_img: &Image, busy: &Rc<Cell<bool>>) {
+fn refresh_wifi_async(wifi_btn: &MenuButton, wifi_img: &Image, busy: &Rc<Cell<bool>>) {
     if busy.replace(true) { return; }
     let btn = wifi_btn.clone();
     let img = wifi_img.clone();
@@ -618,7 +619,7 @@ fn battery_icon_name(capacity: u8, charging: bool) -> &'static str {
 
 #[allow(clippy::too_many_arguments)]
 fn refresh_system_stats(
-    vol_btn: &Button,
+    vol_btn: &MenuButton,
     vol_img: &Image,
     bat_btn: &Button,
     bat_img: &Image,

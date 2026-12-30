@@ -2,8 +2,9 @@ mod blur;
 mod system;
 mod widgets;
 mod settings_ui;
-mod personalize_ui;
+#[allow(dead_code)]
 mod wifi_ui;
+mod personalize_ui;
 
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -15,11 +16,11 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, EventControllerKey,
-    Image, Label, Orientation, Overlay, ScrolledWindow, Stack, StackTransitionType, Switch,
+    Image, Label, Orientation, Overlay, Stack, StackTransitionType,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use myos_core::power::{self, PowerAction};
-use myos_core::{audio, brightness, wifi, SystemRunner};
+use myos_core::{brightness, SystemRunner};
 
 use blur::{capture_blurred_backdrop, generate_blurred_wallpaper};
 use system::{
@@ -27,7 +28,6 @@ use system::{
     mic_is_muted, mic_toggle_mute, read_kbd_backlight, set_kbd_backlight,
 };
 use widgets::{make_bento_tile, make_card, slider_block};
-use wifi_ui::{populate_wifi, set_status};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
@@ -383,11 +383,6 @@ fn build_ui(app: &Application) {
     }
 
     let runner = SystemRunner;
-    let wifi_on = wifi::is_enabled(&runner).unwrap_or(false);
-    let audio_state = audio::get_state(&runner).unwrap_or(audio::AudioState {
-        volume_percent: 50,
-        muted: false,
-    });
     let bt_on = bt_is_powered();
     let mic_muted = mic_is_muted();
 
@@ -533,99 +528,6 @@ fn build_ui(app: &Application) {
     let sliders_card = make_card(14);
     sliders_card.set_vexpand(true);
 
-    let (vol_wrap, vol_scale, vol_val) = slider_block(
-        "audio-volume-high-symbolic",
-        "Sound",
-        audio_state.volume_percent,
-        0.0,
-    );
-    let vol_tx = latest_sender(|v| {
-        let _ = audio::set_volume(&SystemRunner, v);
-    });
-    let syncing_vol = std::rc::Rc::new(std::cell::Cell::new(false));
-    let syncing_vol_cb = syncing_vol.clone();
-    let vol_val_cb = vol_val.clone();
-    vol_scale.connect_value_changed(move |s| {
-        let pct = s.value().round().clamp(0.0, 100.0) as u8;
-        vol_val_cb.set_text(&format!("{pct}%"));
-        if !syncing_vol_cb.get() {
-            let _ = vol_tx.send(pct);
-        }
-    });
-    vol_scale.add_css_class("slider-blue");
-    let audio_sinks = audio::list_sinks(&SystemRunner).unwrap_or_default();
-    if !audio_sinks.is_empty() {
-        let sink_row = GtkBox::new(Orientation::Horizontal, 6);
-        sink_row.add_css_class("audio-sink-row");
-        sink_row.set_margin_top(2);
-
-        let sink_btns: std::rc::Rc<std::cell::RefCell<Vec<(u32, Button)>>> =
-            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-
-        for sink in &audio_sinks {
-            let btn = Button::new();
-            btn.add_css_class("audio-sink-pill");
-            if sink.is_default {
-                btn.add_css_class("is-active");
-            }
-            btn.set_hexpand(true);
-            btn.set_tooltip_text(Some(&sink.name));
-
-            let short_name = sink
-                .name
-                .replace("Built-in Audio Analog Stereo", "Speakers")
-                .replace("Built-in Audio Digital Stereo", "Digital Audio");
-            let lbl = Label::new(Some(&short_name));
-            lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-            lbl.set_max_width_chars(22);
-            btn.set_child(Some(&lbl));
-
-            let sink_id = sink.id;
-            let btns_ref = sink_btns.clone();
-            let scale_ref = vol_scale.clone();
-            let val_ref = vol_val.clone();
-            let syncing_ref = syncing_vol.clone();
-            btn.connect_clicked(move |_| {
-                for (id, b) in btns_ref.borrow().iter() {
-                    if *id == sink_id {
-                        b.add_css_class("is-active");
-                    } else {
-                        b.remove_css_class("is-active");
-                    }
-                }
-                let scale_cb = scale_ref.clone();
-                let val_cb = val_ref.clone();
-                let syncing_cb = syncing_ref.clone();
-                let (tx, rx) = std::sync::mpsc::channel();
-                std::thread::spawn(move || {
-                    let _ = audio::set_default_sink(&SystemRunner, sink_id);
-                    let st = audio::get_state(&SystemRunner).ok();
-                    let _ = tx.send(st);
-                });
-                glib::timeout_add_local(std::time::Duration::from_millis(60), move || {
-                    match rx.try_recv() {
-                        Ok(Some(st)) => {
-                            syncing_cb.set(true);
-                            scale_cb.set_value(st.volume_percent as f64);
-                            syncing_cb.set(false);
-                            val_cb.set_text(&format!("{}%", st.volume_percent));
-                            glib::ControlFlow::Break
-                        }
-                        Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                            glib::ControlFlow::Break
-                        }
-                        Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                    }
-                });
-            });
-
-            sink_btns.borrow_mut().push((sink.id, btn.clone()));
-            sink_row.append(&btn);
-        }
-        vol_wrap.append(&sink_row);
-    }
-    sliders_card.append(&vol_wrap);
-
     let br_pct = brightness::get_state(&runner).map(|b| b.percent).unwrap_or(50);
     let (br_wrap, br_scale, br_val) = slider_block(
         "display-brightness-symbolic",
@@ -661,42 +563,11 @@ fn build_ui(app: &Application) {
         sliders_card.append(&kbd_wrap);
     }
 
-    left_col.append(&sliders_card);
 
 
 
     // --- Right Column: Compact Wi-Fi Card + System Snapshot Card ---
     let right_col = GtkBox::new(Orientation::Vertical, 12);
-
-    let wifi_card = make_card(8);
-    wifi_card.set_vexpand(true);
-
-    let wifi_header = GtkBox::new(Orientation::Horizontal, 8);
-    let wifi_lbl = Label::new(Some("Wi-Fi"));
-    wifi_lbl.add_css_class("section-title");
-    wifi_lbl.set_xalign(0.0);
-    wifi_lbl.set_hexpand(true);
-
-    let refresh_btn = Button::with_label("Scan");
-    refresh_btn.add_css_class("ctrl-pill-btn");
-
-    let wifi_switch = Switch::new();
-    wifi_switch.set_valign(Align::Center);
-    wifi_switch.set_active(wifi_on);
-
-    wifi_header.append(&wifi_lbl);
-    wifi_header.append(&refresh_btn);
-    wifi_header.append(&wifi_switch);
-    wifi_card.append(&wifi_header);
-
-    let wifi_list = GtkBox::new(Orientation::Vertical, 6);
-    let wifi_scroll = ScrolledWindow::builder()
-        .min_content_height(155)
-        .vexpand(true)
-        .hexpand(true)
-        .child(&wifi_list)
-        .build();
-    wifi_card.append(&wifi_scroll);
 
     // System 3-Column KPI Strip Card
     let sys_card = make_card(10);
@@ -762,35 +633,9 @@ fn build_ui(app: &Application) {
     sys_card.append(&kpi_row);
     sys_card.append(&mem_bar);
 
-    right_col.append(&wifi_card);
+    right_col.append(&sliders_card);
     right_col.append(&sys_card);
 
-    populate_wifi(&wifi_list, &status_lbl, None, false);
-
-    let wl_c = wifi_list.clone();
-    let st_c = status_lbl.clone();
-    let rb_c = refresh_btn.clone();
-    refresh_btn.connect_clicked(move |_| populate_wifi(&wl_c, &st_c, Some(rb_c.clone()), true));
-
-    let wl_sw = wifi_list.clone();
-    let st_sw = status_lbl.clone();
-    wifi_switch.connect_state_set(move |sw, active| {
-        let (sw, list, st) = (sw.clone(), wl_sw.clone(), st_sw.clone());
-        sw.set_sensitive(false);
-        glib::spawn_future_local(async move {
-            let res = gtk4::gio::spawn_blocking(move || {
-                wifi::set_enabled(&SystemRunner, active).map_err(|e| e.to_string())
-            })
-            .await;
-            sw.set_sensitive(true);
-            match res {
-                Ok(Ok(())) => populate_wifi(&list, &st, None, false),
-                Ok(Err(e)) => set_status(&st, &e),
-                Err(_) => set_status(&st, "Wi-Fi task failed"),
-            }
-        });
-        glib::Propagation::Proceed
-    });
 
     cols.append(&left_col);
     cols.append(&right_col);
