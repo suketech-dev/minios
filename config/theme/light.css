@@ -1312,3 +1312,13 @@ popover.bar-sys-popover > contents {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   padding: 2px;
 }
+
+popover.bar-sys-popover button.bar-pop-pill {
+  background-image: none;
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  color: #1d1d1f;
+}
+popover.bar-sys-popover button.bar-pop-pill:hover {
+  background-color: rgba(0, 0, 0, 0.11);
+}
