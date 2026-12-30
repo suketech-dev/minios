@@ -211,3 +211,8 @@ button.sys-nav-btn.active {
 .accent-swatch { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; border: 2px solid rgba(30, 30, 34, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .accent-swatch:hover { border-color: rgba(30, 30, 34, 0.42); }
 .accent-swatch.active { border: 2px solid #1d1d1f; box-shadow: 0 0 0 2px rgba(30, 30, 34, 0.18); }
+
+button.wall-thumb-btn { padding: 3px; border-radius: 12px; background-color: rgba(30, 30, 34, 0.03); border: 2px solid rgba(30, 30, 34, 0.12); box-shadow: none; }
+button.wall-thumb-btn:hover { border-color: rgba(30, 30, 34, 0.35); }
+button.wall-thumb-btn.active { border-color: #006bd6; }
+.wall-thumb-pic { border-radius: 8px; }

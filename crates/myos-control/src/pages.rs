@@ -270,6 +270,8 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
     acc_card.append(&asub);
     acc_card.append(&sw_row);
     page.append(&acc_card);
+    page.append(&crate::pages_extra::build_wallpaper_gallery_card(window, &hero_bg, status_lbl));
+    page.append(&crate::pages_extra::build_font_size_card(&cur_light, status_lbl));
     page
 }
 

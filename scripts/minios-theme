@@ -110,6 +110,17 @@ progressbar.monitor-bar.is-blue progress,
 ACCENT_CSS
 fi
 
+FONT_MODE="default"
+[[ -f "$CONF_DIR/font_size" ]] && FONT_MODE="$(tr -d '[:space:]' < "$CONF_DIR/font_size")"
+case "$FONT_MODE" in
+  compact)     FS_PX="12"; GTK_PT="9" ;;
+  comfortable) FS_PX="14"; GTK_PT="11" ;;
+  *)           FS_PX="13"; GTK_PT="10" ;;
+esac
+cat >> "$TMP_CSS" << FONT_CSS
+window.sys-settings-window, .sys-detail, .sys-sidebar, button.sys-nav-btn { font-size: ${FS_PX}px; }
+FONT_CSS
+
 # Atomic swap triggers live CSS reload in myos-bar, myos-launcher, myos-home, myos-control (0 flicker)
 mv -f "$TMP_CSS" "$CONF_DIR/style.css"
 
@@ -126,7 +137,7 @@ for gtk_ver in gtk-3.0 gtk-4.0; do
 gtk-application-prefer-dark-theme=$GTK_PREFER_DARK
 gtk-theme-name=$GTK_THEME_NAME
 gtk-icon-theme-name=MiniOS
-gtk-font-name=Google Sans Flex 10
+gtk-font-name=Google Sans Flex $GTK_PT
 INI
 done
 
@@ -138,6 +149,7 @@ export SWAYSOCK="${SWAYSOCK:-$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock 2>/dev/null
 if command -v gsettings >/dev/null 2>&1; then
   gsettings set org.gnome.desktop.interface color-scheme "$COLOR_SCHEME" 2>/dev/null || true
   gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME_NAME" 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface font-name "Google Sans Flex $GTK_PT" 2>/dev/null || true
 fi
 
 

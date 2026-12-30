@@ -579,6 +579,211 @@ pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
     card
 }
 
+
+pub(crate) fn is_wallpaper_image(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|s| s.to_str())
+        .map(|s| matches!(s.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp"))
+        .unwrap_or(false)
+}
+
+fn load_thumb_texture(path: &std::path::Path) -> Option<gtk4::gdk::Texture> {
+    let pb = gtk4::gdk_pixbuf::Pixbuf::from_file_at_scale(path, 140, -1, true).ok()?;
+    let (w, h) = (pb.width(), pb.height());
+    let cropped = if h > 86 {
+        pb.new_subpixbuf(0, (h - 86) / 2, w.min(140), 86)
+    } else {
+        pb
+    };
+    Some(gtk4::gdk::Texture::for_pixbuf(&cropped))
+}
+
+pub(crate) fn build_wallpaper_gallery_card(
+    window: &gtk4::ApplicationWindow,
+    hero_bg: &gtk4::Picture,
+    status_lbl: &Label,
+) -> GtkBox {
+    let card = make_card(10);
+    let hdr = GtkBox::new(Orientation::Horizontal, 8);
+    let title = Label::new(Some("Wallpaper Gallery"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    title.set_hexpand(true);
+    let add_btn = Button::with_label("+ Add Image…");
+    add_btn.add_css_class("ctrl-pill-btn");
+    hdr.append(&title);
+    hdr.append(&add_btn);
+    card.append(&hdr);
+
+    let sub = Label::new(Some("Built-in Zen wallpapers and ~/Pictures/Wallpapers"));
+    sub.add_css_class("bento-sub");
+    sub.set_xalign(0.0);
+    card.append(&sub);
+
+    let home = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
+    let mut items: Vec<(String, std::path::PathBuf)> = Vec::new();
+    for (lbl, rel) in [
+        ("MiniOS Dark", "myos/config/theme/wallpaper.png"),
+        ("MiniOS Light", "myos/config/theme/wallpaper-light.png"),
+    ] {
+        let p = home.join(rel);
+        if p.exists() { items.push((lbl.to_string(), p)); }
+    }
+    let user_dir = home.join("Pictures/Wallpapers");
+    if let Ok(rd) = std::fs::read_dir(&user_dir) {
+        let mut user_imgs: Vec<std::path::PathBuf> = rd
+            .flatten()
+            .map(|de| de.path())
+            .filter(|p| p.is_file() && is_wallpaper_image(p))
+            .collect();
+        user_imgs.sort();
+        for p in user_imgs.into_iter().take(6) {
+            let name = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Wallpaper").to_string();
+            items.push((name, p));
+        }
+    }
+
+    let grid = gtk4::FlowBox::new();
+    grid.set_selection_mode(gtk4::SelectionMode::None);
+    grid.set_max_children_per_line(4);
+    grid.set_min_children_per_line(2);
+    grid.set_column_spacing(10);
+    grid.set_row_spacing(10);
+    grid.set_homogeneous(true);
+
+    let cur_wall = crate::system::current_wallpaper_path();
+    let mut thumb_btns: Vec<(std::path::PathBuf, Button)> = Vec::new();
+    for (name, path) in items {
+        let btn = Button::new();
+        btn.add_css_class("wall-thumb-btn");
+        btn.set_tooltip_text(Some(&name));
+        if path == cur_wall { btn.add_css_class("active"); }
+        let pic = gtk4::Picture::new();
+        pic.add_css_class("wall-thumb-pic");
+        pic.set_size_request(140, 86);
+        pic.set_can_shrink(true);
+        if let Some(tex) = load_thumb_texture(&path) {
+            pic.set_paintable(Some(&tex));
+        }
+        btn.set_child(Some(&pic));
+        grid.insert(&btn, -1);
+        thumb_btns.push((path, btn));
+    }
+
+    let btns_rc = Rc::new(thumb_btns);
+    for (path, btn) in btns_rc.iter() {
+        let (p_c, all_c, hb_c, st_c) = (path.clone(), Rc::clone(&btns_rc), hero_bg.clone(), status_lbl.clone());
+        btn.connect_clicked(move |_| {
+            for (op, ob) in all_c.iter() {
+                if op == &p_c { ob.add_css_class("active"); } else { ob.remove_css_class("active"); }
+            }
+            let (hb2, p_arg) = (hb_c.clone(), p_c.to_string_lossy().into_owned());
+            crate::personalize_ui::run_personalize(
+                vec!["wallpaper".into(), p_arg],
+                st_c.clone(),
+                move || {
+                    if let Some(t) = crate::system::load_hero_texture(&crate::system::current_wallpaper_path()) {
+                        hb2.set_paintable(Some(&t));
+                    }
+                },
+            );
+        });
+    }
+
+    {
+        let (wc, hb_c, st_c, ud) = (window.clone(), hero_bg.clone(), status_lbl.clone(), user_dir);
+        add_btn.connect_clicked(move |_| {
+            let (hb2, st2, ud2) = (hb_c.clone(), st_c.clone(), ud.clone());
+            crate::personalize_ui::pick_image(wc.clone(), "Add Wallpaper", move |chosen| {
+                let _ = std::fs::create_dir_all(&ud2);
+                let target = chosen
+                    .file_name()
+                    .map(|n| ud2.join(n))
+                    .filter(|dst| std::fs::copy(&chosen, dst).is_ok())
+                    .unwrap_or(chosen);
+                let hb3 = hb2.clone();
+                crate::personalize_ui::run_personalize(
+                    vec!["wallpaper".into(), target.to_string_lossy().into_owned()],
+                    st2.clone(),
+                    move || {
+                        if let Some(t) = crate::system::load_hero_texture(&crate::system::current_wallpaper_path()) {
+                            hb3.set_paintable(Some(&t));
+                        }
+                    },
+                );
+            });
+        });
+    }
+
+    card.append(&grid);
+    card
+}
+
+pub(crate) fn build_font_size_card(
+    cur_light: &Rc<std::cell::Cell<bool>>,
+    status_lbl: &Label,
+) -> GtkBox {
+    let card = make_card(10);
+    let title = Label::new(Some("Interface Font Size"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    let sub = Label::new(Some("Adjust text size across MiniOS apps and System Settings"));
+    sub.add_css_class("bento-sub");
+    sub.set_xalign(0.0);
+
+    let seg = GtkBox::new(Orientation::Horizontal, 6);
+    seg.add_css_class("ctrl-seg");
+    seg.set_homogeneous(true);
+
+    let fs_path = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
+        .join(".config/myos/font_size");
+    let cur = std::fs::read_to_string(&fs_path).unwrap_or_else(|_| "default".into()).trim().to_string();
+    let opts: [(&str, &str); 3] = [
+        ("compact", "Compact (12px)"),
+        ("default", "Default (13px)"),
+        ("comfortable", "Comfortable (14px)"),
+    ];
+    let mut btns: Vec<(String, Button)> = Vec::new();
+    for (id, label) in opts {
+        let b = Button::with_label(label);
+        b.add_css_class("ctrl-seg-btn");
+        if cur == id || (cur.is_empty() && id == "default") { b.add_css_class("active"); }
+        seg.append(&b);
+        btns.push((id.to_string(), b));
+    }
+    let btns_rc = Rc::new(btns);
+    for (id, b) in btns_rc.iter() {
+        let (id_c, all_c, fp_c, cl_c, st_c) = (
+            id.clone(), Rc::clone(&btns_rc), fs_path.clone(),
+            Rc::clone(cur_light), status_lbl.clone(),
+        );
+        b.connect_clicked(move |_| {
+            for (oid, ob) in all_c.iter() {
+                if oid == &id_c { ob.add_css_class("active"); } else { ob.remove_css_class("active"); }
+            }
+            if let Some(dir) = fp_c.parent() { let _ = std::fs::create_dir_all(dir); }
+            let _ = std::fs::write(&fp_c, format!("{id_c}\n"));
+            let mode = if cl_c.get() { "light" } else { "dark" };
+            let st2 = st_c.clone();
+            glib::spawn_future_local(async move {
+                let _ = gio::spawn_blocking(move || {
+                    let _ = std::process::Command::new("minios-theme").arg(mode).status();
+                }).await;
+                set_status(&st2, "Font size updated");
+            });
+        });
+    }
+
+    card.append(&title);
+    card.append(&sub);
+    card.append(&seg);
+    card
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -605,5 +810,12 @@ mod tests {
         assert!(!parse_privacy_bool(&s, "clipboard_autoclear", true));
         let s2 = set_privacy_bool(&s, "vault_autolock", false);
         assert!(!parse_privacy_bool(&s2, "vault_autolock", true));
+    }
+
+    #[test]
+    fn filters_wallpaper_image_extensions() {
+        assert!(is_wallpaper_image(std::path::Path::new("a.png")));
+        assert!(is_wallpaper_image(std::path::Path::new("b.JPG")));
+        assert!(!is_wallpaper_image(std::path::Path::new("notes.txt")));
     }
 }
