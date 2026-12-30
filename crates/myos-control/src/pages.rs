@@ -262,6 +262,7 @@ pub(crate) fn build_privacy_page(status_lbl: &Label) -> GtkBox {
     let page = page_shell("minios-settings-privacy-symbolic", "tone-green", "Privacy & Security", "Firewall, SSH hardening, and Encrypted Vault");
     page.append(&settings_ui::build_security_card(status_lbl));
     page.append(&settings_ui::build_vault_card(status_lbl));
+    page.append(&crate::pages_extra::build_privacy_controls_card(status_lbl));
     page
 }
 

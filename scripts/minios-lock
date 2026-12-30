@@ -29,6 +29,21 @@ if command -v minios-layout >/dev/null 2>&1; then
     sleep 0.1
 fi
 
+# Privacy Shield: auto-lock Vault & clear clipboard before locking
+PRIV_CONF="$HOME/.config/myos/privacy.conf"
+VAULT_LOCK=1
+CLIP_CLEAR=1
+if [[ -f "$PRIV_CONF" ]]; then
+    grep -q '^vault_autolock=0$' "$PRIV_CONF" && VAULT_LOCK=0 || true
+    grep -q '^clipboard_autoclear=0$' "$PRIV_CONF" && CLIP_CLEAR=0 || true
+fi
+if [[ "$VAULT_LOCK" -eq 1 ]] && command -v minios-vault >/dev/null 2>&1; then
+    minios-vault lock >/dev/null 2>&1 || true
+fi
+if [[ "$CLIP_CLEAR" -eq 1 ]] && command -v wl-copy >/dev/null 2>&1; then
+    wl-copy --clear >/dev/null 2>&1 || true
+fi
+
 exec gtklock \
     "${EXTRA_ARGS[@]}" \
     -b "$WALL" \

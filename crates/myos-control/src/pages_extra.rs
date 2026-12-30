@@ -442,6 +442,132 @@ pub(crate) fn build_system_page(status_lbl: &Label) -> GtkBox {
     page
 }
 
+
+fn privacy_conf_path() -> std::path::PathBuf {
+    std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
+        .join(".config/myos/privacy.conf")
+}
+
+pub(crate) fn parse_privacy_bool(content: &str, key: &str, default_val: bool) -> bool {
+    let prefix = format!("{key}=");
+    for line in content.lines() {
+        if let Some(v) = line.trim().strip_prefix(&prefix) {
+            return matches!(v.trim(), "1" | "true" | "yes");
+        }
+    }
+    default_val
+}
+
+pub(crate) fn set_privacy_bool(content: &str, key: &str, enabled: bool) -> String {
+    let val = if enabled { "1" } else { "0" };
+    let prefix = format!("{key}=");
+    let mut found = false;
+    let mut lines: Vec<String> = content
+        .lines()
+        .map(|l| {
+            if l.trim().starts_with(&prefix) {
+                found = true;
+                format!("{key}={val}")
+            } else {
+                l.to_string()
+            }
+        })
+        .collect();
+    if !found {
+        lines.push(format!("{key}={val}"));
+    }
+    lines.join("\n") + "\n"
+}
+
+pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
+    let card = make_card(10);
+    let title = Label::new(Some("Privacy Controls"));
+    title.add_css_class("ctrl-card-title");
+    title.set_xalign(0.0);
+    card.append(&title);
+
+    let conf_text = std::fs::read_to_string(privacy_conf_path()).unwrap_or_default();
+    let add_toggle = |name: &str, sub: &str, key: &'static str, init: bool| {
+        let row = GtkBox::new(Orientation::Horizontal, 8);
+        let txt = GtkBox::new(Orientation::Vertical, 2);
+        txt.set_hexpand(true);
+        let l = Label::new(Some(name));
+        l.set_xalign(0.0);
+        let s = Label::new(Some(sub));
+        s.add_css_class("ctrl-card-sub");
+        s.set_xalign(0.0);
+        txt.append(&l);
+        txt.append(&s);
+        let sw = gtk4::Switch::new();
+        sw.set_active(init);
+        sw.set_valign(Align::Center);
+        let st = status_lbl.clone();
+        sw.connect_state_set(move |_, active| {
+            let p = privacy_conf_path();
+            if let Some(dir) = p.parent() { let _ = std::fs::create_dir_all(dir); }
+            let cur = std::fs::read_to_string(&p).unwrap_or_default();
+            let updated = set_privacy_bool(&cur, key, active);
+            let _ = std::fs::write(&p, updated);
+            set_status(&st, if active { "Privacy setting enabled" } else { "Privacy setting disabled" });
+            glib::Propagation::Proceed
+        });
+        row.append(&txt);
+        row.append(&sw);
+        card.append(&row);
+    };
+
+    add_toggle(
+        "Auto-Lock Vault on Screen Lock",
+        "Unmount ~/Vault automatically whenever screen locks",
+        "vault_autolock",
+        parse_privacy_bool(&conf_text, "vault_autolock", true),
+    );
+    add_toggle(
+        "Clear Clipboard on Screen Lock",
+        "Wipe Wayland clipboard before gtklock activates",
+        "clipboard_autoclear",
+        parse_privacy_bool(&conf_text, "clipboard_autoclear", true),
+    );
+
+    let aa_on = std::fs::read_to_string("/sys/module/apparmor/parameters/enabled")
+        .map(|s| s.trim() == "Y")
+        .unwrap_or(false);
+    let mac_on = std::path::Path::new("/etc/NetworkManager/conf.d/50-minios-privacy.conf").exists();
+    for (k, v, ok) in [
+        ("AppArmor MAC", if aa_on { "Active" } else { "Inactive" }, aa_on),
+        ("Wi-Fi Scan MAC Privacy", if mac_on { "Randomized" } else { "Default" }, mac_on),
+    ] {
+        let r = GtkBox::new(Orientation::Horizontal, 8);
+        let kl = Label::new(Some(k));
+        kl.set_xalign(0.0);
+        kl.set_hexpand(true);
+        let vl = Label::new(Some(v));
+        vl.add_css_class(if ok { "sec-badge-ok" } else { "sec-badge-warn" });
+        r.append(&kl);
+        r.append(&vl);
+        card.append(&r);
+    }
+
+    let act = GtkBox::new(Orientation::Horizontal, 8);
+    let clr = Button::with_label("Clear Clipboard Now");
+    clr.add_css_class("ctrl-pill-btn");
+    {
+        let st = status_lbl.clone();
+        clr.connect_clicked(move |_| {
+            let st_c = st.clone();
+            glib::spawn_future_local(async move {
+                let _ = gio::spawn_blocking(|| cmd_out_any("wl-copy", &["--clear"])).await;
+                set_status(&st_c, "Clipboard cleared");
+            });
+        });
+    }
+    act.append(&clr);
+    card.append(&act);
+    card
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,5 +585,14 @@ mod tests {
     fn computes_battery_health_percentage() {
         assert_eq!(calc_battery_health_pct(4_386_000, 7_150_000), Some(61));
         assert_eq!(calc_battery_health_pct(100, 0), None);
+    }
+
+    #[test]
+    fn updates_privacy_conf_keys() {
+        let s = set_privacy_bool("vault_autolock=1\n", "clipboard_autoclear", false);
+        assert!(parse_privacy_bool(&s, "vault_autolock", false));
+        assert!(!parse_privacy_bool(&s, "clipboard_autoclear", true));
+        let s2 = set_privacy_bool(&s, "vault_autolock", false);
+        assert!(!parse_privacy_bool(&s2, "vault_autolock", true));
     }
 }
