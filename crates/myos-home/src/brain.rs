@@ -21,6 +21,7 @@ pub enum BrainAction {
     Power(PowerKind),
     RunTerminal(String),
     OpenPath(PathBuf),
+    AskAi(String),
 }
 
 #[derive(Clone, Debug)]
@@ -36,6 +37,12 @@ fn item(label: impl Into<String>, icon: &'static str, action: BrainAction) -> Br
 
 pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     let q = raw.trim();
+    if let Some(rest) = q.strip_prefix('?') {
+        let prompt = rest.trim();
+        if !prompt.is_empty() {
+            return Some(item(format!("Ask AI: {prompt}"), "search-symbolic", BrainAction::AskAi(prompt.to_string())));
+        }
+    }
     if let Some(rest) = q.strip_prefix('>') {
         let cmd = rest.trim();
         if !cmd.is_empty() {
@@ -124,7 +131,21 @@ pub fn execute(action: &BrainAction) {
             if path.is_dir() { spawn_detached_env("pcmanfm", &[&s], None, &[("GSK_RENDERER", "cairo")]); }
             else { spawn_detached_env("xdg-open", &[&s], None, &[]); }
         }
+        BrainAction::AskAi(_) => {}
     });
+}
+
+pub fn run_ai_query(prompt: &str) -> (i32, String) {
+    let bin = if Path::new("/usr/local/bin/minios-ai").exists() { "/usr/local/bin/minios-ai" } else { "minios-ai" };
+    match Command::new(bin).arg(prompt).output() {
+        Ok(o) => {
+            let code = o.status.code().unwrap_or(1);
+            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            (code, if !out.is_empty() { out } else { err })
+        }
+        Err(e) => (1, format!("Failed to launch minios-ai: {e}")),
+    }
 }
 
 #[cfg(test)]
@@ -139,6 +160,7 @@ mod tests {
         assert_eq!(parse_command("night on").map(|m| m.action), Some(BrainAction::NightShift(true)));
         assert_eq!(parse_command("reboot").map(|m| m.action), Some(BrainAction::Power(PowerKind::Reboot)));
         assert_eq!(parse_command("> htop").map(|m| m.action), Some(BrainAction::RunTerminal("htop".into())));
+        assert_eq!(parse_command("? hi").map(|m| m.action), Some(BrainAction::AskAi("hi".into())));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {

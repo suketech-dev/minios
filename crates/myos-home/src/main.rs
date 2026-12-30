@@ -193,6 +193,12 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
     if let Some(m) = brain::parse_command(q) {
         items.push(to_item(m));
     }
+    if q.starts_with('?') {
+        let fq = q.trim_start_matches('?').trim();
+        let wq = if fq.is_empty() { q } else { fq };
+        items.push(SearchItem { label: format!("Search the web for \"{wq}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(wq.to_string()) });
+        return items;
+    }
     if q.starts_with('>') {
         items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
         return items;
@@ -262,6 +268,62 @@ fn run_action(action: &SearchAction) {
     }
 }
 
+fn show_ai_answer(box_w: &GtkBox, prompt: String) {
+    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("home-ai-card");
+    let hdr = Label::new(Some(&format!("AI  ·  {prompt}")));
+    hdr.add_css_class("home-ai-header");
+    hdr.set_xalign(0.0);
+    hdr.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    hdr.set_width_chars(1);
+    hdr.set_max_width_chars(38);
+    let body = Label::new(Some("Thinking…"));
+    body.add_css_class("home-ai-body");
+    body.set_xalign(0.0);
+    body.set_wrap(true);
+    body.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
+    body.set_width_chars(1);
+    body.set_max_width_chars(46);
+    body.set_selectable(true);
+    let actions = GtkBox::new(Orientation::Horizontal, 8);
+    actions.set_visible(false);
+    card.append(&hdr);
+    card.append(&body);
+    card.append(&actions);
+    box_w.append(&card);
+    box_w.set_visible(true);
+
+    let box_c = box_w.clone();
+    glib::MainContext::default().spawn_local(async move {
+        let p_clone = prompt.clone();
+        let (code, text) = gio::spawn_blocking(move || brain::run_ai_query(&p_clone))
+            .await
+            .unwrap_or((1, "AI task interrupted".to_string()));
+        body.set_text(&text);
+        let copy_btn = Button::with_label("Copy");
+        copy_btn.add_css_class("home-ai-btn");
+        let txt_c = text.clone();
+        let cb_c = copy_btn.clone();
+        copy_btn.connect_clicked(move |_| {
+            spawn_detached("wl-copy", &["--", &txt_c]);
+            cb_c.set_label("Copied");
+        });
+        actions.append(&copy_btn);
+        if code == 2 {
+            let web_btn = Button::with_label("Open Gemini Web");
+            web_btn.add_css_class("home-ai-btn");
+            web_btn.connect_clicked(|_| spawn_detached("firefox-esr", &["https://gemini.google.com/app"]));
+            actions.append(&web_btn);
+        }
+        let close_btn = Button::with_label("Close");
+        close_btn.add_css_class("home-ai-btn");
+        close_btn.connect_clicked(move |_| box_c.set_visible(false));
+        actions.append(&close_btn);
+        actions.set_visible(true);
+    });
+}
+
 fn update_selection(rows: &[Button], idx: usize) {
     for (i, btn) in rows.iter().enumerate() {
         if i == idx {
@@ -318,9 +380,13 @@ fn render_results(
         let entry_c = search_entry.clone();
         let box_c = box_w.clone();
         btn.connect_clicked(move |_| {
-            run_action(&act);
-            entry_c.set_text("");
-            box_c.set_visible(false);
+            if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
+                show_ai_answer(&box_c, p.clone());
+            } else {
+                run_action(&act);
+                entry_c.set_text("");
+                box_c.set_visible(false);
+            }
         });
 
         if i == 0 {
@@ -384,13 +450,14 @@ fn build_ui(app: &Application) {
     view.search.connect_activate(move |entry| {
         win_act.set_keyboard_mode(KeyboardMode::OnDemand);
         excl_act.set(false);
-        let items = is_act.borrow();
-        if let Some(item) = items.get(sel_act.get()).or_else(|| items.first()) {
-            run_action(&item.action);
+        let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
+        if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
+            show_ai_answer(&rb_act, p);
+        } else {
+            if let Some(act) = picked { run_action(&act); }
+            entry.set_text("");
+            rb_act.set_visible(false);
         }
-        drop(items);
-        entry.set_text("");
-        rb_act.set_visible(false);
     });
 
     let key_ctrl = EventControllerKey::new();
@@ -400,6 +467,14 @@ fn build_ui(app: &Application) {
     let rb_k = view.results_box.clone();
     let se_k = view.search.clone();
     key_ctrl.connect_key_pressed(move |_, key, _, _| {
+        if key == gdk::Key::Escape && rb_k.is_visible() {
+            se_k.set_text("");
+            rb_k.set_visible(false);
+            is_k.borrow_mut().clear();
+            rs_k.borrow_mut().clear();
+            sel_k.set(0);
+            return glib::Propagation::Stop;
+        }
         let len = is_k.borrow().len();
         if len == 0 {
             return glib::Propagation::Proceed;

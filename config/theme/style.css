@@ -1899,6 +1899,16 @@ row.monitor-proc-row:selected {
   color: #ffffff;
 }
 
+
+.home-ai-card { padding: 8px 10px; }
+.home-ai-header { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.58); letter-spacing: 0.3px; }
+.home-ai-body { font-size: 13px; color: rgba(255, 255, 255, 0.94); line-height: 1.4; }
+button.home-ai-btn {
+  min-height: 28px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+  background-image: none; background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92); box-shadow: none;
+}
+button.home-ai-btn:hover { background-color: rgba(255, 255, 255, 0.18); }
 /* === MiniOS Zen UI (Dark — Floating Glass Dock & Airy Top Bar) === */
 window.bar-window, window.bar-window.background {
   background-color: rgba(16, 16, 20, 0.48);
