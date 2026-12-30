@@ -1,23 +1,23 @@
-# MiniOS V6 Liquid Glass (Dark)
+# MiniOS Zen UI (Dark)
 sort=-time
 layer=overlay
 anchor=top-right
 width=336
 height=120
-outer-margin=44,14,14,14
+outer-margin=44,16,16,16
 margin=0,0,10,0
-padding=14,16
+padding=14,18
 border-size=1
-border-radius=16
+border-radius=18
 icons=1
-icon-path=/usr/share/icons/Adwaita
+icon-path=/home/popsuke/.local/share/icons/MiniOS:/usr/share/icons/Adwaita
 max-icon-size=36
 max-visible=3
 default-timeout=4500
-font=Inter, Sans 10
-background-color=#1c1c1ee6
+font=Google Sans Flex, Sans 10
+background-color=#18181cd9
 text-color=#f5f5f7ff
-border-color=#ffffff29
+border-color=#ffffff22
 progress-color=over #0a84ff55
 
 [urgency=high]

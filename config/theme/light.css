@@ -941,3 +941,11 @@ button.dock-btn.active {
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: none;
 }
+
+/* === Zen Control Center Glass (Light) === */
+.control-sheet {
+  background-color: rgba(252, 250, 247, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  border-radius: 22px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
