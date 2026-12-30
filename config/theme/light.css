@@ -717,3 +717,9 @@ button.about-close-btn:hover {
 .settings-badge-ok { background-color: alpha(@c-green, 0.16); color: @c-green; border-color: alpha(@c-green, 0.40); }
 .settings-badge-off { background-color: alpha(@c-dark, 0.06); color: alpha(@c-dark, 0.65); border-color: alpha(@c-dark, 0.12); }
 .settings-keycap { color: @c-dark; background-color: alpha(@c-dark, 0.06); border-color: alpha(@c-dark, 0.14); }
+
+/* minios-hig-detail-fix */
+.control-sheet scale trough { min-height: 24px; border-radius: 999px; border: none; padding: 0; }
+.control-sheet scale trough highlight { min-height: 24px; border-radius: 999px 0 0 999px; border: none; margin: 0; }
+.control-sheet scale slider { min-width: 24px; min-height: 24px; margin: 0; border-radius: 999px; background-image: none; background-color: @c-light; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24); }
+.control-sheet button.ctrl-seg-btn { min-height: 22px; padding: 3px 12px; }

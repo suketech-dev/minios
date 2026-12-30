@@ -266,18 +266,22 @@ fn build_ui(app: &Application) {
         .unwrap_or(false);
 
     let bat_pill = build_battery_pill();
+    bat_pill.set_valign(Align::Center);
 
     let close_btn = Button::new();
     let close_img = Image::from_icon_name("window-close-symbolic");
     close_img.set_pixel_size(14);
     close_btn.set_child(Some(&close_img));
     close_btn.add_css_class("ctrl-close-btn");
+    close_btn.set_valign(Align::Center);
+    close_btn.set_halign(Align::Center);
     close_btn.set_tooltip_text(Some("Close (Esc)"));
     let win_close = window.clone();
     close_btn.connect_clicked(move |_| win_close.close());
 
     let tab_seg = GtkBox::new(Orientation::Horizontal, 3);
     tab_seg.add_css_class("ctrl-seg");
+    tab_seg.set_valign(Align::Center);
     let tab_ctrl = Button::with_label("Control");
     tab_ctrl.add_css_class("ctrl-seg-btn");
     tab_ctrl.add_css_class("active");

@@ -1812,3 +1812,31 @@ button:focus-visible, switch:focus-visible, scale:focus-visible, entry:focus-wit
     outline: 2px solid alpha(@c-blue, 0.78);
     outline-offset: 1px;
 }
+
+/* minios-hig-detail-fix */
+.control-sheet scale trough {
+    min-height: 24px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+}
+.control-sheet scale trough highlight {
+    min-height: 24px;
+    border-radius: 999px 0 0 999px;
+    border: none;
+    margin: 0;
+}
+.control-sheet scale slider {
+    min-width: 24px;
+    min-height: 24px;
+    margin: 0;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @c-light;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.control-sheet button.ctrl-seg-btn {
+    min-height: 22px;
+    padding: 3px 12px;
+}
