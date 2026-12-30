@@ -1,4 +1,6 @@
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots >/dev/null 2>&1 &
+# Lock screen on boot (macOS-style login via gtklock)
+minios-lock -d >/dev/null 2>&1 &
 systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal >/dev/null 2>&1 &
 
 THEME="$(cat "$HOME/.config/myos/theme" 2>/dev/null || echo dark)"
