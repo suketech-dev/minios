@@ -5,10 +5,13 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 SYSTEM_INSTALL=0
+NO_RESTART=0
 for arg in "$@"; do
   [[ "$arg" == "--system" ]] && SYSTEM_INSTALL=1
+  [[ "$arg" == "--no-restart" ]] && NO_RESTART=1
 done
 
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 export CARGO_BUILD_JOBS=2
 
 echo "==> Running workspace tests..."
@@ -64,6 +67,24 @@ PROFILE="$HOME/.bash_profile"
 touch "$PROFILE"
 if ! grep -q 'HOME/.local/bin' "$PROFILE"; then
   printf '\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$PROFILE"
+fi
+
+if [[ "$NO_RESTART" -eq 0 ]]; then
+  RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  WL_DISP="${WAYLAND_DISPLAY:-wayland-0}"
+  if [[ -S "$RUNTIME_DIR/$WL_DISP" ]] && (pgrep -u "$USER" -x labwc >/dev/null || pgrep -u "$USER" -x sway >/dev/null); then
+    echo "==> Live Wayland session detected ($WL_DISP); restarting shell daemons..."
+    export XDG_RUNTIME_DIR="$RUNTIME_DIR"
+    export WAYLAND_DISPLAY="$WL_DISP"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$RUNTIME_DIR/bus}"
+    if pgrep -u "$USER" -x labwc >/dev/null; then
+      labwc --reconfigure >/dev/null 2>&1 || true
+    fi
+    for app in myos-bar myos-home myos-launcher; do
+      setsid -f "$HOME/.local/bin/$app" >/dev/null 2>&1 < /dev/null
+    done
+    sleep 0.4
+  fi
 fi
 
 echo "==> MiniOS installed! (Use --system to also sync /usr/local/bin)"
