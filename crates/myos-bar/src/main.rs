@@ -418,6 +418,24 @@ fn build_ui(app: &Application) {
     bat_box.append(&bat_img);
     bat_box.append(&bat_lbl);
 
+    let vault_img = Image::from_icon_name("lock-symbolic");
+    vault_img.set_pixel_size(14);
+    let vault_btn = Button::new();
+    vault_btn.set_child(Some(&vault_img));
+    vault_btn.add_css_class("bar-vault-btn");
+    vault_btn.set_tooltip_text(Some("Vault Unlocked — Click to Lock"));
+    vault_btn.set_visible(false);
+    let vb_click = vault_btn.clone();
+    vault_btn.connect_clicked(move |_| {
+        vb_click.set_visible(false);
+        spawn_reaped(
+            "sh",
+            &["-c", "minios-vault lock && notify-send -a MiniOS -t 2200 Vault Locked"],
+            false,
+        );
+    });
+
+    right.append(&vault_btn);
     right.append(&lang_btn);
     right.append(&bar_sep());
     right.append(&wifi_btn);
@@ -545,9 +563,14 @@ fn build_ui(app: &Application) {
     let bt_busy = Rc::new(Cell::new(false));
     bt_popover::refresh_bt_icon_async(&bt_btn, &bt_img, &bt_busy);
 
+    let vault_busy = Rc::new(Cell::new(false));
+    refresh_vault_async(&vault_btn, &vault_busy);
     let clock_clone = clock_label.clone();
+    let vault_clone = vault_btn.clone();
+    let vault_busy_t = Rc::clone(&vault_busy);
     glib::timeout_add_local(Duration::from_secs(5), move || {
         refresh_clock(&clock_clone);
+        refresh_vault_async(&vault_clone, &vault_busy_t);
         glib::ControlFlow::Continue
     });
 
@@ -691,6 +714,24 @@ fn query_wifi_state() -> (&'static str, String) {
             "Wi-Fi: Unavailable".to_string(),
         ),
     }
+}
+
+fn refresh_vault_async(vault_btn: &Button, busy: &Rc<Cell<bool>>) {
+    if busy.replace(true) {
+        return;
+    }
+    let btn = vault_btn.clone();
+    let flag = Rc::clone(busy);
+    glib::spawn_future_local(async move {
+        if let Ok(unlocked) = gio::spawn_blocking(|| {
+            myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED"
+        })
+        .await
+        {
+            btn.set_visible(unlocked);
+        }
+        flag.set(false);
+    });
 }
 
 fn refresh_wifi_async(wifi_btn: &MenuButton, wifi_img: &Image, busy: &Rc<Cell<bool>>) {

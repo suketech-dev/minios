@@ -136,6 +136,17 @@ window.bar-window, window.bar-window.background {
   background-color: rgba(255, 255, 255, 0.12);
   border-color: transparent;
 }
+.bar-vault-btn {
+  min-height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: none;
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.14);
+}
+.bar-vault-btn:hover {
+  background-color: rgba(251, 191, 36, 0.24);
+}
 popover.bar-power-popover > contents,
 popover.bar-power-popover.background > contents {
   background-color: rgba(20, 22, 30, 0.95);
