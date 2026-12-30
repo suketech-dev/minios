@@ -55,6 +55,7 @@ pub(crate) fn build_trackpad_card(status_lbl: &Label) -> GtkBox {
         ("Tap to Click", "Tap trackpad with one finger to click", "tap", true),
     ] {
         let row = GtkBox::new(Orientation::Horizontal, 10);
+        row.add_css_class("settings-row");
         row.set_valign(Align::Center);
         let col = GtkBox::new(Orientation::Vertical, 1);
         col.set_hexpand(true);
@@ -159,6 +160,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
                 }
                 for (name, active) in rows {
                     let r = GtkBox::new(Orientation::Horizontal, 8);
+                    r.add_css_class("settings-row");
                     let nl = Label::new(Some(&name));
                     nl.set_xalign(0.0);
                     nl.set_hexpand(true);
@@ -234,6 +236,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
             } else {
                 for name in devs {
                     let row = GtkBox::new(Orientation::Horizontal, 8);
+                    row.add_css_class("settings-row");
                     let nl = Label::new(Some(&name));
                     nl.set_xalign(0.0);
                     nl.set_hexpand(true);
@@ -265,6 +268,7 @@ pub(crate) fn build_sound_page(status_lbl: &Label) -> GtkBox {
     vol_card.append(&vw);
 
     let mute_row = GtkBox::new(Orientation::Horizontal, 8);
+    mute_row.add_css_class("settings-row");
     let ml = Label::new(Some("Mute Output"));
     ml.set_xalign(0.0);
     ml.set_hexpand(true);
@@ -366,6 +370,7 @@ pub(crate) fn build_system_page(status_lbl: &Label) -> GtkBox {
         ("Hostname", if host.is_empty() { "minios" } else { &host }),
     ] {
         let r = GtkBox::new(Orientation::Horizontal, 8);
+        r.add_css_class("settings-row");
         let kl = Label::new(Some(k));
         kl.add_css_class("bento-sub");
         kl.set_xalign(0.0);
@@ -393,6 +398,7 @@ pub(crate) fn build_system_page(status_lbl: &Label) -> GtkBox {
         .unwrap_or_else(|| "--".into());
     for (k, v) in [("Charge", format!("{cap} ({st})")), ("Maximum Capacity", health), ("Cycle Count", cyc)] {
         let r = GtkBox::new(Orientation::Horizontal, 8);
+        r.add_css_class("settings-row");
         let kl = Label::new(Some(k));
         kl.add_css_class("bento-sub");
         kl.set_xalign(0.0);
@@ -491,6 +497,7 @@ pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
     let conf_text = std::fs::read_to_string(privacy_conf_path()).unwrap_or_default();
     let add_toggle = |name: &str, sub: &str, key: &'static str, init: bool| {
         let row = GtkBox::new(Orientation::Horizontal, 8);
+        row.add_css_class("settings-row");
         let txt = GtkBox::new(Orientation::Vertical, 2);
         txt.set_hexpand(true);
         let l = Label::new(Some(name));
