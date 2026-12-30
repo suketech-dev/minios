@@ -119,7 +119,7 @@ fn build_system_menu_button() -> MenuButton {
     let popover = Popover::new();
     popover.add_css_class("bar-power-popover");
     popover.set_has_arrow(false);
-    popover.set_offset(0, 6);
+    popover.set_offset(0, 8);
 
     let menu = GtkBox::new(Orientation::Vertical, 6);
     menu.add_css_class("bar-power-menu");
@@ -341,20 +341,19 @@ fn build_ui(app: &Application) {
     left.append(&sys_menu_btn);
     left.append(&app_lbl);
 
-    // === Clock (far right, macOS style) ===
+    // === Center: Date & Clock (display-only) ===
     let clock_label = Label::new(Some("--:--"));
     clock_label.add_css_class("bar-clock");
+    clock_label.add_css_class("bar-display-pill");
     clock_label.set_valign(Align::Center);
-    let clock_btn = Button::new();
-    clock_btn.set_child(Some(&clock_label));
-    clock_btn.add_css_class("bar-clock-btn");
 
-    // === Right: RAM | Input · Wi-Fi · Volume · Battery · Control Center | Date & Clock ===
     let center = GtkBox::new(Orientation::Horizontal, 0);
     center.set_valign(Align::Center);
     center.add_css_class("bar-island");
     center.add_css_class("bar-island-center");
-    center.append(&clock_btn);
+    center.append(&clock_label);
+
+    // === Right: Input | Wi-Fi Popover · Sound Popover · Battery (display-only) ===
 
     let right = GtkBox::new(Orientation::Horizontal, 2);
     right.set_valign(Align::Center);
@@ -388,32 +387,77 @@ fn build_ui(app: &Application) {
     let (vol_btn, vol_img) = quick_popovers::build_audio_menu_button();
 
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
+    bat_box.set_valign(Align::Center);
+    bat_box.add_css_class("bar-display-pill");
+    bat_box.set_tooltip_text(Some("Battery"));
     let bat_img = Image::from_icon_name("battery-missing-symbolic");
     bat_img.set_pixel_size(16);
     let bat_lbl = Label::new(Some("--%"));
     bat_lbl.add_css_class("bar-bat-text");
     bat_box.append(&bat_img);
     bat_box.append(&bat_lbl);
-    let bat_btn = Button::new();
-    bat_btn.set_child(Some(&bat_box));
-    bat_btn.set_tooltip_text(Some("Battery"));
-    bat_btn.add_css_class("bar-icon-btn");
 
     right.append(&lang_btn);
     right.append(&bar_sep());
     right.append(&wifi_btn);
     right.append(&vol_btn);
-    right.append(&bat_btn);
+    right.append(&bat_box);
 
     root.set_start_widget(Some(&left));
     root.set_center_widget(Some(&center));
     root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
+    // Allow 1-click switching between Top Bar popovers (M, Wi-Fi, Sound)
+    {
+        let menu_btns = vec![sys_menu_btn.clone(), wifi_btn.clone(), vol_btn.clone()];
+        let click = gtk4::GestureClick::new();
+        click.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let win_c = window.clone();
+        click.connect_pressed(move |_, _, x, y| {
+            let active_idx = menu_btns
+                .iter()
+                .position(|b| b.popover().is_some_and(|p| p.is_visible()));
+            let Some(active_idx) = active_idx else {
+                return;
+            };
+            let Some(mut w) = win_c.pick(x, y, gtk4::PickFlags::DEFAULT) else {
+                return;
+            };
+            let mut target_idx = None;
+            loop {
+                if let Some(idx) = menu_btns
+                    .iter()
+                    .position(|b| b.upcast_ref::<gtk4::Widget>() == &w)
+                {
+                    target_idx = Some(idx);
+                    break;
+                }
+                match w.parent() {
+                    Some(parent) => w = parent,
+                    None => break,
+                }
+            }
+            if let Some(t_idx) = target_idx {
+                if t_idx != active_idx {
+                    if let Some(pop) = menu_btns[active_idx].popover() {
+                        pop.popdown();
+                    }
+                    let target = menu_btns[t_idx].clone();
+                    glib::timeout_add_local_once(Duration::from_millis(25), move || {
+                        target.popup();
+                    });
+                }
+            }
+        });
+        window.add_controller(click);
+    }
+
     refresh_clock(&clock_label);
     refresh_layout(&lang_lbl, &lang_cache);
-    refresh_system_stats(
-        &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
+    let stats_busy = Rc::new(Cell::new(false));
+    refresh_system_stats_async(
+        &vol_btn, &vol_img, &bat_box, &bat_img, &bat_lbl, &stats_busy,
     );
     let wifi_busy = Rc::new(Cell::new(false));
     refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
@@ -433,9 +477,10 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
+    let stats_busy_t = Rc::clone(&stats_busy);
     glib::timeout_add_local(Duration::from_secs(3), move || {
-        refresh_system_stats(
-            &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
+        refresh_system_stats_async(
+            &vol_btn, &vol_img, &bat_box, &bat_img, &bat_lbl, &stats_busy_t,
         );
         glib::ControlFlow::Continue
     });
@@ -573,7 +618,9 @@ fn refresh_wifi_async(wifi_btn: &MenuButton, wifi_img: &Image, busy: &Rc<Cell<bo
     glib::spawn_future_local(async move {
         if let Ok((icon, tip)) = gio::spawn_blocking(query_wifi_state).await {
             img.set_icon_name(Some(icon));
-            btn.set_tooltip_text(Some(&tip));
+            if !btn.popover().is_some_and(|p| p.is_visible()) {
+                btn.set_tooltip_text(Some(&tip));
+            }
         }
         flag.set(false);
     });
@@ -607,51 +654,95 @@ fn battery_icon_name(capacity: u8, charging: bool) -> &'static str {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn refresh_system_stats(
-    vol_btn: &MenuButton,
-    vol_img: &Image,
-    bat_btn: &Button,
-    bat_img: &Image,
-    bat_lbl: &Label,
-) {
-    let (v_icon, v_tip) = match audio::get_state(&SystemRunner) {
-        Ok(s) if s.muted => ("audio-volume-muted-symbolic", "Volume: Muted".to_string()),
-        Ok(s) => {
-            let icon = match s.volume_percent {
-                67..=100 => "audio-volume-high-symbolic",
-                33..=66 => "audio-volume-medium-symbolic",
-                _ => "audio-volume-low-symbolic",
-            };
-            (icon, format!("Volume: {}%", s.volume_percent))
-        }
+struct SystemStatsSnapshot {
+    vol_icon: &'static str,
+    vol_tip: String,
+    bat_icon: &'static str,
+    bat_text: String,
+    bat_tip: String,
+}
+
+fn query_system_stats() -> SystemStatsSnapshot {
+    let (vol_icon, vol_tip) = match audio::get_state(&SystemRunner) {
+        Ok(s) if s.muted => (
+            quick_popovers::volume_icon_name(s.volume_percent, true),
+            "Volume: Muted".to_string(),
+        ),
+        Ok(s) => (
+            quick_popovers::volume_icon_name(s.volume_percent, false),
+            format!("Volume: {}%", s.volume_percent),
+        ),
         Err(_) => ("audio-volume-muted-symbolic", "Volume: --".to_string()),
     };
-    vol_img.set_icon_name(Some(v_icon));
-    vol_btn.set_tooltip_text(Some(&v_tip));
 
-    match battery::read_default() {
+    let (bat_icon, bat_text, bat_tip) = match battery::read_default() {
         Ok(b) => {
             let charging = matches!(
                 b.status,
                 battery::BatteryStatus::Charging | battery::BatteryStatus::Full
             );
-            bat_img.set_icon_name(Some(battery_icon_name(b.capacity, charging)));
-            bat_lbl.set_text(&format!("{}%", b.capacity));
             let state = match b.status {
                 battery::BatteryStatus::Charging => "Charging",
                 battery::BatteryStatus::Full => "Full",
                 battery::BatteryStatus::NotCharging => "Plugged in",
                 _ => "Discharging",
             };
-            bat_btn.set_tooltip_text(Some(&format!("Battery: {}% ({state})", b.capacity)));
+            (
+                battery_icon_name(b.capacity, charging),
+                format!("{}%", b.capacity),
+                format!("Battery: {}% ({state})", b.capacity),
+            )
         }
-        Err(_) => {
-            bat_img.set_icon_name(Some("ac-adapter-symbolic"));
-            bat_lbl.set_text("AC");
-            bat_btn.set_tooltip_text(Some("Power: AC"));
-        }
+        Err(_) => (
+            "ac-adapter-symbolic",
+            "AC".to_string(),
+            "Power: AC".to_string(),
+        ),
+    };
+
+    SystemStatsSnapshot {
+        vol_icon,
+        vol_tip,
+        bat_icon,
+        bat_text,
+        bat_tip,
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn refresh_system_stats_async(
+    vol_btn: &MenuButton,
+    vol_img: &Image,
+    bat_box: &GtkBox,
+    bat_img: &Image,
+    bat_lbl: &Label,
+    busy: &Rc<Cell<bool>>,
+) {
+    if busy.replace(true) {
+        return;
+    }
+    let (vb, vi, bb, bi, bl, flag) = (
+        vol_btn.clone(),
+        vol_img.clone(),
+        bat_box.clone(),
+        bat_img.clone(),
+        bat_lbl.clone(),
+        Rc::clone(busy),
+    );
+    glib::spawn_future_local(async move {
+        if let Ok(snap) = gio::spawn_blocking(query_system_stats).await {
+            vi.set_icon_name(Some(snap.vol_icon));
+            if !vb.popover().is_some_and(|p| p.is_visible()) {
+                vb.set_tooltip_text(Some(&snap.vol_tip));
+            }
+            bi.set_icon_name(Some(snap.bat_icon));
+            if bl.text().as_str() != snap.bat_text {
+                bl.set_text(&snap.bat_text);
+            }
+            bb.set_tooltip_text(Some(&snap.bat_tip));
+        }
+        flag.set(false);
+    });
 }
 
 

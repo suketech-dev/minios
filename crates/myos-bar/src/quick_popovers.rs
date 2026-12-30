@@ -36,6 +36,18 @@ pub(crate) fn wifi_signal_icon(signal: u8) -> &'static str {
     }
 }
 
+pub(crate) fn volume_icon_name(volume_percent: u8, muted: bool) -> &'static str {
+    if muted {
+        "audio-volume-muted-symbolic"
+    } else {
+        match volume_percent {
+            67..=100 => "audio-volume-high-symbolic",
+            33..=66 => "audio-volume-medium-symbolic",
+            _ => "audio-volume-low-symbolic",
+        }
+    }
+}
+
 pub(crate) fn short_sink_name(name: &str) -> String {
     let trimmed = name
         .replace("Built-in Audio ", "")
@@ -56,6 +68,7 @@ fn populate_wifi_list(
     pw_entry: &PasswordEntry,
     pw_ssid: &Rc<RefCell<String>>,
     scan_btn: Option<&Button>,
+    bar_img: &Image,
 ) {
     if let Some(b) = scan_btn {
         b.set_sensitive(false);
@@ -67,6 +80,7 @@ fn populate_wifi_list(
     let pw_entry_c = pw_entry.clone();
     let pw_ssid_c = Rc::clone(pw_ssid);
     let scan_c = scan_btn.cloned();
+    let bar_img_c = bar_img.clone();
 
     glib::spawn_future_local(async move {
         let res = gio::spawn_blocking(|| {
@@ -89,17 +103,25 @@ fn populate_wifi_list(
 
         match res {
             Ok(Ok((false, _))) => {
+                bar_img_c.set_icon_name(Some("network-wireless-offline-symbolic"));
                 st_c.set_text("Wi-Fi is turned off");
             }
             Ok(Ok((true, nets))) => {
                 if nets.is_empty() {
+                    bar_img_c.set_icon_name(Some("network-wireless-signal-none-symbolic"));
                     st_c.set_text("No networks found");
                     return;
                 }
-                let active_name = nets.iter().find(|n| n.active).map(|n| n.ssid.clone());
-                match active_name {
-                    Some(name) => st_c.set_text(&format!("Connected: {name}")),
-                    None => st_c.set_text(&format!("{} networks available", nets.len())),
+                let active_net = nets.iter().find(|n| n.active).map(|n| (n.ssid.clone(), n.signal));
+                match active_net {
+                    Some((name, sig)) => {
+                        bar_img_c.set_icon_name(Some(wifi_signal_icon(sig)));
+                        st_c.set_text(&format!("Connected: {name}"));
+                    }
+                    None => {
+                        bar_img_c.set_icon_name(Some("network-wireless-signal-none-symbolic"));
+                        st_c.set_text(&format!("{} networks available", nets.len()));
+                    }
                 }
                 for net in nets.into_iter().take(12) {
                     let row_btn = Button::new();
@@ -137,6 +159,7 @@ fn populate_wifi_list(
                     let pw_b2 = pw_box_c.clone();
                     let pw_e2 = pw_entry_c.clone();
                     let pw_s2 = Rc::clone(&pw_ssid_c);
+                    let bar_i2 = bar_img_c.clone();
                     row_btn.connect_clicked(move |_| {
                         if net.active {
                             st_click.set_text(&format!("Already connected to {ssid}"));
@@ -150,6 +173,7 @@ fn populate_wifi_list(
                         let pw_e_d = pw_e2.clone();
                         let pw_s_d = Rc::clone(&pw_s2);
                         let list_d = list_r.clone();
+                        let bar_i_d = bar_i2.clone();
                         glib::spawn_future_local(async move {
                             let s_bg = s_task.clone();
                             let conn = gio::spawn_blocking(move || {
@@ -160,7 +184,7 @@ fn populate_wifi_list(
                                 Ok(Ok(())) => {
                                     st_done.set_text(&format!("Connected: {s_task}"));
                                     populate_wifi_list(
-                                        &list_d, &st_done, &pw_b_d, &pw_e_d, &pw_s_d, None,
+                                        &list_d, &st_done, &pw_b_d, &pw_e_d, &pw_s_d, None, &bar_i_d,
                                     );
                                 }
                                 _ if secured => {
@@ -251,9 +275,15 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
     let pw_ssid: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     let syncing_sw = Rc::new(Cell::new(false));
 
-    // Refresh whenever popover opens
+    let btn = MenuButton::new();
+    btn.set_property("child", &img);
+    btn.set_tooltip_text(Some("Wi-Fi"));
+    btn.add_css_class("bar-icon-btn");
+    btn.set_popover(Some(&popover));
+
+    // Refresh whenever popover opens & hide tooltip so it never overlaps popover
     {
-        let (lb, st, pb, pe, ps, sb, sw_c, sync_c) = (
+        let (lb, st, pb, pe, ps, sb, sw_c, sync_c, bi, btn_c) = (
             list_box.clone(),
             status_lbl.clone(),
             pw_box.clone(),
@@ -262,8 +292,11 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
             scan_btn.clone(),
             sw.clone(),
             Rc::clone(&syncing_sw),
+            img.clone(),
+            btn.clone(),
         );
         popover.connect_show(move |_| {
+            btn_c.set_has_tooltip(false);
             pb.set_visible(false);
             let (sw_d, sync_d) = (sw_c.clone(), Rc::clone(&sync_c));
             glib::spawn_future_local(async move {
@@ -273,28 +306,35 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
                     sync_d.set(false);
                 }
             });
-            populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb));
+            populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb), &bi);
+        });
+    }
+    {
+        let btn_c = btn.clone();
+        popover.connect_closed(move |_| {
+            btn_c.set_has_tooltip(true);
         });
     }
 
     // Scan button
     {
-        let (lb, st, pb, pe, ps, sb) = (
+        let (lb, st, pb, pe, ps, sb, bi) = (
             list_box.clone(),
             status_lbl.clone(),
             pw_box.clone(),
             pw_entry.clone(),
             Rc::clone(&pw_ssid),
             scan_btn.clone(),
+            img.clone(),
         );
         scan_btn.connect_clicked(move |_| {
-            populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb));
+            populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb), &bi);
         });
     }
 
     // Toggle Wi-Fi switch
     {
-        let (lb, st, pb, pe, ps, sb, sync_c) = (
+        let (lb, st, pb, pe, ps, sb, sync_c, bi) = (
             list_box.clone(),
             status_lbl.clone(),
             pw_box.clone(),
@@ -302,13 +342,14 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
             Rc::clone(&pw_ssid),
             scan_btn.clone(),
             Rc::clone(&syncing_sw),
+            img.clone(),
         );
         sw.connect_state_set(move |sw_w, active| {
             if sync_c.get() {
                 return glib::Propagation::Proceed;
             }
             sw_w.set_sensitive(false);
-            let (sw_d, lb_d, st_d, pb_d, pe_d, ps_d, sb_d) = (
+            let (sw_d, lb_d, st_d, pb_d, pe_d, ps_d, sb_d, bi_d) = (
                 sw_w.clone(),
                 lb.clone(),
                 st.clone(),
@@ -316,11 +357,12 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
                 pe.clone(),
                 Rc::clone(&ps),
                 sb.clone(),
+                bi.clone(),
             );
             glib::spawn_future_local(async move {
                 let _ = gio::spawn_blocking(move || wifi::set_enabled(&SystemRunner, active)).await;
                 sw_d.set_sensitive(true);
-                populate_wifi_list(&lb_d, &st_d, &pb_d, &pe_d, &ps_d, Some(&sb_d));
+                populate_wifi_list(&lb_d, &st_d, &pb_d, &pe_d, &ps_d, Some(&sb_d), &bi_d);
             });
             glib::Propagation::Proceed
         });
@@ -328,12 +370,13 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
 
     // Inline password join
     {
-        let (pe, pb, ps, st, lb) = (
+        let (pe, pb, ps, st, lb, bi) = (
             pw_entry.clone(),
             pw_box.clone(),
             Rc::clone(&pw_ssid),
             status_lbl.clone(),
             list_box.clone(),
+            img.clone(),
         );
         pw_join.connect_clicked(move |_| {
             let ssid = ps.borrow().clone();
@@ -342,8 +385,14 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
                 return;
             }
             st.set_text(&format!("Connecting to {ssid}…"));
-            let (st_d, pb_d, pe_d, ps_d, lb_d) =
-                (st.clone(), pb.clone(), pe.clone(), Rc::clone(&ps), lb.clone());
+            let (st_d, pb_d, pe_d, ps_d, lb_d, bi_d) = (
+                st.clone(),
+                pb.clone(),
+                pe.clone(),
+                Rc::clone(&ps),
+                lb.clone(),
+                bi.clone(),
+            );
             glib::spawn_future_local(async move {
                 let s_bg = ssid.clone();
                 let res = gio::spawn_blocking(move || {
@@ -354,7 +403,7 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
                     Ok(Ok(())) => {
                         pb_d.set_visible(false);
                         st_d.set_text(&format!("Connected: {ssid}"));
-                        populate_wifi_list(&lb_d, &st_d, &pb_d, &pe_d, &ps_d, None);
+                        populate_wifi_list(&lb_d, &st_d, &pb_d, &pe_d, &ps_d, None, &bi_d);
                     }
                     Ok(Err(e)) => st_d.set_text(&e),
                     Err(_) => st_d.set_text("Connection failed"),
@@ -363,11 +412,6 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
         });
     }
 
-    let btn = MenuButton::new();
-    btn.set_property("child", &img);
-    btn.set_tooltip_text(Some("Wi-Fi"));
-    btn.add_css_class("bar-icon-btn");
-    btn.set_popover(Some(&popover));
     (btn, img)
 }
 
@@ -428,30 +472,44 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
         let _ = audio::set_volume(&SystemRunner, v);
     });
 
+    let btn = MenuButton::new();
+    btn.set_property("child", &img);
+    btn.set_tooltip_text(Some("Sound"));
+    btn.add_css_class("bar-icon-btn");
+    btn.set_popover(Some(&popover));
+
     {
-        let (sync_c, val_c, mute_i) = (Rc::clone(&syncing), val_lbl.clone(), mute_img.clone());
+        let (sync_c, val_c, mute_i, bar_i) = (
+            Rc::clone(&syncing),
+            val_lbl.clone(),
+            mute_img.clone(),
+            img.clone(),
+        );
         scale.connect_value_changed(move |s| {
             let pct = s.value().round().clamp(0.0, 100.0) as u8;
             val_c.set_text(&format!("{pct}%"));
             if !sync_c.get() {
                 let _ = vol_tx.send(pct);
-                if pct == 0 {
-                    mute_i.set_icon_name(Some("audio-volume-muted-symbolic"));
+                let icon = volume_icon_name(pct, pct == 0);
+                bar_i.set_icon_name(Some(icon));
+                mute_i.set_icon_name(Some(if pct == 0 {
+                    "audio-volume-muted-symbolic"
                 } else {
-                    mute_i.set_icon_name(Some("audio-volume-high-symbolic"));
-                }
+                    "audio-volume-high-symbolic"
+                }));
             }
         });
     }
 
     let refresh_audio = {
-        let (sc, vl, mi, sb, sl, sy) = (
+        let (sc, vl, mi, sb, sl, sy, bi) = (
             scale.clone(),
             val_lbl.clone(),
             mute_img.clone(),
             sinks_box.clone(),
             sinks_lbl.clone(),
             Rc::clone(&syncing),
+            img.clone(),
         );
         Rc::new(move || {
             let st = audio::get_state(&SystemRunner).unwrap_or(AudioState {
@@ -466,6 +524,7 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
                 format!("{}%", st.volume_percent)
             }
             .as_str());
+            bi.set_icon_name(Some(volume_icon_name(st.volume_percent, st.muted)));
             mi.set_icon_name(Some(if st.muted || st.volume_percent == 0 {
                 "audio-volume-muted-symbolic"
             } else {
@@ -499,13 +558,15 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
                 b.set_tooltip_text(Some(&sink.name));
 
                 let sink_id = sink.id;
-                let (sc2, vl2, sb2, sy2) = (sc.clone(), vl.clone(), sb.clone(), Rc::clone(&sy));
+                let (sc2, vl2, sb2, sy2, bi2) =
+                    (sc.clone(), vl.clone(), sb.clone(), Rc::clone(&sy), bi.clone());
                 b.connect_clicked(move |clicked| {
                     let _ = audio::set_default_sink(&SystemRunner, sink_id);
                     if let Ok(nst) = audio::get_state(&SystemRunner) {
                         sy2.set(true);
                         sc2.set_value(nst.volume_percent as f64);
                         vl2.set_text(&format!("{}%", nst.volume_percent));
+                        bi2.set_icon_name(Some(volume_icon_name(nst.volume_percent, nst.muted)));
                         sy2.set(false);
                     }
                     let mut child = sb2.first_child();
@@ -521,8 +582,17 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
     };
 
     {
-        let r = Rc::clone(&refresh_audio);
-        popover.connect_show(move |_| r());
+        let (r, btn_c) = (Rc::clone(&refresh_audio), btn.clone());
+        popover.connect_show(move |_| {
+            btn_c.set_has_tooltip(false);
+            r();
+        });
+    }
+    {
+        let btn_c = btn.clone();
+        popover.connect_closed(move |_| {
+            btn_c.set_has_tooltip(true);
+        });
     }
     {
         let r = Rc::clone(&refresh_audio);
@@ -532,11 +602,6 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
         });
     }
 
-    let btn = MenuButton::new();
-    btn.set_property("child", &img);
-    btn.set_tooltip_text(Some("Sound"));
-    btn.add_css_class("bar-icon-btn");
-    btn.set_popover(Some(&popover));
     (btn, img)
 }
 
@@ -557,5 +622,13 @@ mod tests {
         assert_eq!(short_sink_name("Built-in Audio Analog Stereo"), "Speakers");
         assert_eq!(short_sink_name("HDMI"), "HDMI");
         assert!(short_sink_name("Very Long External Bluetooth Speaker Name").ends_with('…'));
+    }
+
+    #[test]
+    fn maps_volume_icons() {
+        assert_eq!(volume_icon_name(80, true), "audio-volume-muted-symbolic");
+        assert_eq!(volume_icon_name(80, false), "audio-volume-high-symbolic");
+        assert_eq!(volume_icon_name(50, false), "audio-volume-medium-symbolic");
+        assert_eq!(volume_icon_name(10, false), "audio-volume-low-symbolic");
     }
 }
