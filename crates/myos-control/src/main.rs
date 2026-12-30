@@ -44,8 +44,9 @@ fn main() -> glib::ExitCode {
     app.connect_command_line(move |app, cmd| {
         let cli: Vec<String> = cmd.arguments().into_iter().filter_map(|a| a.into_string().ok()).collect();
         let req = parse_page_arg(&cli);
-        if let Some(sw) = sw_cmd.borrow().as_ref() {
-            if let Some(ref p) = req { sw(p); } else { sw(""); }
+        let existing = sw_cmd.borrow().clone();
+        if let Some(sw) = existing {
+            sw(req.as_deref().unwrap_or(""));
         } else {
             build_ui(app, req, Rc::clone(&sw_cmd));
         }
