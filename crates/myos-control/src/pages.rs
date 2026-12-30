@@ -302,6 +302,7 @@ pub(crate) fn build_display_page(status_lbl: &Label) -> GtkBox {
     br_card.append(&br_presets);
     page.append(&br_card);
     page.append(&display_ui::build_display_card(status_lbl));
+    page.append(&display_ui::build_night_shift_card(status_lbl));
     page
 }
 

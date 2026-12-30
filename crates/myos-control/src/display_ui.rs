@@ -324,9 +324,109 @@ pub(crate) fn build_display_card(status_lbl: &Label) -> GtkBox {
     card
 }
 
+
+pub(crate) fn read_night_shift_conf(raw: &str) -> (String, String) {
+    let (mut mode, mut temp) = ("off".to_string(), "3800".to_string());
+    for line in raw.lines() {
+        if let Some((k, v)) = line.trim().split_once('=') {
+            match k.trim() {
+                "night_shift.mode" => mode = v.trim().to_string(),
+                "night_shift.temp" => temp = v.trim().to_string(),
+                _ => {}
+            }
+        }
+    }
+    (mode, temp)
+}
+
+pub(crate) fn build_night_shift_card(status_lbl: &Label) -> GtkBox {
+    let card = make_card(10);
+    let title = Label::new(Some("Night Shift"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    let sub = Label::new(Some("Shift display colors warmer at night to reduce eye strain"));
+    sub.add_css_class("bento-sub");
+    sub.set_xalign(0.0);
+    card.append(&title);
+    card.append(&sub);
+
+    let conf_path = display_conf_path();
+    let (init_mode, init_temp) = std::fs::read_to_string(&conf_path)
+        .map(|t| read_night_shift_conf(&t))
+        .unwrap_or_else(|_| ("off".into(), "3800".into()));
+
+    let apply_ns = |prop: &'static str, val: String, sl: Label, msg: String| {
+        let cp = display_conf_path();
+        glib::spawn_future_local(async move {
+            let ok = gio::spawn_blocking(move || {
+                update_display_conf(&cp, "night_shift", prop, &val);
+                Command::new("minios-display")
+                    .arg("night")
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false)
+            })
+            .await
+            .unwrap_or(false);
+            set_status(&sl, if ok { &msg } else { "Install wlsunset to use Night Shift" });
+        });
+    };
+
+    let r1 = GtkBox::new(Orientation::Vertical, 6);
+    r1.add_css_class("settings-row");
+    let r1_lbl = Label::new(Some("Schedule"));
+    r1_lbl.add_css_class("ctrl-label");
+    r1_lbl.set_xalign(0.0);
+    let mseg = GtkBox::new(Orientation::Horizontal, 4);
+    mseg.add_css_class("ctrl-seg");
+    mseg.set_homogeneous(true);
+    for (lbl, id) in [("Off", "off"), ("Auto (Sunset)", "auto"), ("Always On", "manual")] {
+        let b = Button::with_label(lbl);
+        b.add_css_class("ctrl-seg-btn");
+        if init_mode == id { b.add_css_class("active"); }
+        let (seg_c, sl_c, id_s, lbl_s) = (mseg.clone(), status_lbl.clone(), id.to_string(), lbl.to_string());
+        b.connect_clicked(move |btn| {
+            let mut ch = seg_c.first_child();
+            while let Some(w) = ch { w.remove_css_class("active"); ch = w.next_sibling(); }
+            btn.add_css_class("active");
+            apply_ns("mode", id_s.clone(), sl_c.clone(), format!("Night Shift: {lbl_s}"));
+        });
+        mseg.append(&b);
+    }
+    r1.append(&r1_lbl);
+    r1.append(&mseg);
+    card.append(&r1);
+
+    let r2 = GtkBox::new(Orientation::Vertical, 6);
+    r2.add_css_class("settings-row");
+    let r2_lbl = Label::new(Some("Color Temperature"));
+    r2_lbl.add_css_class("ctrl-label");
+    r2_lbl.set_xalign(0.0);
+    let tseg = GtkBox::new(Orientation::Horizontal, 4);
+    tseg.add_css_class("ctrl-seg");
+    tseg.set_homogeneous(true);
+    for (lbl, id) in [("Warm (4500K)", "4500"), ("Amber (3800K)", "3800"), ("Night (3200K)", "3200")] {
+        let b = Button::with_label(lbl);
+        b.add_css_class("ctrl-seg-btn");
+        if init_temp == id { b.add_css_class("active"); }
+        let (seg_c, sl_c, id_s, lbl_s) = (tseg.clone(), status_lbl.clone(), id.to_string(), lbl.to_string());
+        b.connect_clicked(move |btn| {
+            let mut ch = seg_c.first_child();
+            while let Some(w) = ch { w.remove_css_class("active"); ch = w.next_sibling(); }
+            btn.add_css_class("active");
+            apply_ns("temp", id_s.clone(), sl_c.clone(), format!("Color temperature set to {lbl_s}"));
+        });
+        tseg.append(&b);
+    }
+    r2.append(&r2_lbl);
+    r2.append(&tseg);
+    card.append(&r2);
+    card
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{logical_resolution, parse_wlr_outputs, update_display_conf};
+    use super::{logical_resolution, parse_wlr_outputs, read_night_shift_conf, update_display_conf};
 
     #[test]
     fn parses_wlr_randr_full_output() {
@@ -367,5 +467,14 @@ eDP-1 \"Apple Computer Inc Color LCD (eDP-1)\"
         assert!(txt.contains("eDP-1.scale=1.00"));
         assert!(txt.contains("eDP-1.transform=90"));
         let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn parses_night_shift_conf() {
+        assert_eq!(read_night_shift_conf(""), ("off".into(), "3800".into()));
+        assert_eq!(
+            read_night_shift_conf("night_shift.mode=auto\nnight_shift.temp=3200\n"),
+            ("auto".into(), "3200".into())
+        );
     }
 }

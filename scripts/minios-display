@@ -1,38 +1,61 @@
 #!/usr/bin/env bash
-# MiniOS Display persistence helper — applies ~/.config/myos/display.conf via wlr-randr
+# MiniOS Display persistence & Night Shift helper (~/.config/myos/display.conf)
 set -euo pipefail
 CONF="${HOME}/.config/myos/display.conf"
 CMD="${1:-apply}"
 
+apply_night() {
+  pkill -x wlsunset 2>/dev/null || true
+  [[ -f "$CONF" ]] || return 0
+  command -v wlsunset >/dev/null 2>&1 || return 0
+  local mode="off" temp="3800"
+  while IFS='=' read -r k v; do
+    k="${k//[[:space:]]/}"; v="${v//[[:space:]]/}"
+    [[ "$k" == "night_shift.mode" ]] && mode="$v"
+    [[ "$k" == "night_shift.temp" ]] && temp="$v"
+  done < "$CONF"
+  case "$temp" in 4500|3800|3200) ;; *) temp="3800" ;; esac
+  case "$mode" in
+    auto)
+      nohup wlsunset -l 13.9 -L 100.5 -t "$temp" -T 6500 >/dev/null 2>&1 </dev/null &
+      ;;
+    manual)
+      nohup wlsunset -t "$temp" -T "$((temp + 1))" -S 06:00 -s 18:00 >/dev/null 2>&1 </dev/null &
+      ;;
+    *) ;;
+  esac
+}
+
+apply_outputs() {
+  [[ -f "$CONF" ]] || return 0
+  command -v wlr-randr >/dev/null 2>&1 || return 0
+  local connected
+  connected="$(wlr-randr 2>/dev/null | awk '/^[^[:space:]]/ {print $1}')"
+  declare -A MODE SCALE TRANS
+  while IFS='=' read -r k v; do
+    [[ -z "$k" || "$k" == \#* ]] && continue
+    k="${k//[[:space:]]/}"; v="${v//[[:space:]]/}"
+    local out="${k%.*}" prop="${k##*.}"
+    [[ "$out" == "night_shift" ]] && continue
+    case "$prop" in
+      mode)      MODE["$out"]="$v" ;;
+      scale)     SCALE["$out"]="$v" ;;
+      transform) TRANS["$out"]="$v" ;;
+    esac
+  done < "$CONF"
+  for out in $connected; do
+    local args=(--output "$out") changed=0
+    if [[ -n "${MODE[$out]:-}" ]]; then args+=(--mode "${MODE[$out]}"); changed=1; fi
+    if [[ -n "${SCALE[$out]:-}" ]]; then args+=(--scale "${SCALE[$out]}"); changed=1; fi
+    if [[ -n "${TRANS[$out]:-}" ]]; then args+=(--transform "${TRANS[$out]}"); changed=1; fi
+    if [[ "$changed" -eq 1 ]]; then
+      wlr-randr "${args[@]}" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
 case "$CMD" in
-  apply)
-    [[ -f "$CONF" ]] || exit 0
-    command -v wlr-randr >/dev/null 2>&1 || exit 0
-    CONNECTED="$(wlr-randr 2>/dev/null | awk '/^[^[:space:]]/ {print $1}')"
-    declare -A MODE SCALE TRANS
-    while IFS='=' read -r k v; do
-      [[ -z "$k" || "$k" == \#* ]] && continue
-      k="${k//[[:space:]]/}"; v="${v//[[:space:]]/}"
-      out="${k%.*}"; prop="${k##*.}"
-      case "$prop" in
-        mode)      MODE["$out"]="$v" ;;
-        scale)     SCALE["$out"]="$v" ;;
-        transform) TRANS["$out"]="$v" ;;
-      esac
-    done < "$CONF"
-    for out in $CONNECTED; do
-      args=(--output "$out")
-      changed=0
-      if [[ -n "${MODE[$out]:-}" ]]; then args+=(--mode "${MODE[$out]}"); changed=1; fi
-      if [[ -n "${SCALE[$out]:-}" ]]; then args+=(--scale "${SCALE[$out]}"); changed=1; fi
-      if [[ -n "${TRANS[$out]:-}" ]]; then args+=(--transform "${TRANS[$out]}"); changed=1; fi
-      if [[ "$changed" -eq 1 ]]; then
-        wlr-randr "${args[@]}" >/dev/null 2>&1 || true
-      fi
-    done
-    ;;
-  *)
-    echo "Usage: minios-display apply" >&2
-    exit 1
-    ;;
+  apply) apply_outputs; apply_night ;;
+  night) apply_night ;;
+  *) echo "Usage: minios-display [apply|night]" >&2; exit 1 ;;
 esac
