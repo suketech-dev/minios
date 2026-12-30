@@ -70,7 +70,7 @@ const APPS: &[AppDef] = &[
         keywords: &["monitor", "top", "htop", "cpu", "ram", "memory", "system"],
         icon_file: "monitor.svg",
         fallback_icon: "utilities-system-monitor-symbolic",
-        action: || SearchAction::App("4", "minios-monitor", &["foot", "-a", "minios-monitor", "-e", "top"]),
+        action: || SearchAction::App("4", "minios-monitor", &["foot", "-a", "minios-monitor", "-T", "System Monitor", "-e", "top"]),
     },
     AppDef {
         name: "Control Center",
@@ -190,13 +190,18 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
 }
 
 fn spawn_detached(cmd: &str, args: &[&str]) {
-    let _ = Command::new(cmd)
+    if let Ok(mut child) = Command::new(cmd)
         .args(args)
         .env("GSK_RENDERER", "cairo")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn();
+        .spawn()
+    {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
 }
 
 fn percent_encode(s: &str) -> String {
@@ -472,7 +477,7 @@ fn build_ui(app: &Application) {
         run_action(&SearchAction::App(
             "4",
             "minios-monitor",
-            &["foot", "--app-id=minios-monitor", "-T", "Monitor", "-e", "top"],
+            &["foot", "-a", "minios-monitor", "-T", "System Monitor", "-e", "top"],
         ));
     });
 

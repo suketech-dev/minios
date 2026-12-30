@@ -401,7 +401,7 @@ fn build_ui(app: &Application) {
     ram_btn.set_child(Some(&ram_box));
     ram_btn.set_tooltip_text(Some("RAM Usage (Click to open top)"));
     ram_btn.add_css_class("bar-icon-btn");
-    ram_btn.connect_clicked(|_| spawn_reaped("foot", &["-e", "top"], false));
+    ram_btn.connect_clicked(|_| spawn_reaped("foot", &["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"], false));
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     let lang_lbl = Label::new(Some("EN"));
@@ -651,5 +651,19 @@ fn refresh_system_stats(
             bat_lbl.set_text("AC");
             bat_btn.set_tooltip_text(Some("Power: AC"));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::friendly_app_name;
+
+    #[test]
+    fn maps_known_app_ids() {
+        assert_eq!(friendly_app_name("minios-monitor", "top"), "System Monitor");
+        assert_eq!(friendly_app_name("pcmanfm", "popsuke"), "Files");
+        assert_eq!(friendly_app_name("foot", "~"), "Terminal");
+        assert_eq!(friendly_app_name("firefox-esr", "New Tab"), "Firefox");
+        assert_eq!(friendly_app_name("", ""), "Desktop");
     }
 }

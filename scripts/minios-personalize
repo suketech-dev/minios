@@ -18,10 +18,17 @@ apply_wallpaper() {
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | head -n1 | xargs -r basename)}"
   if pgrep -x labwc >/dev/null 2>&1 && [[ -f "$wall" ]]; then
+    myos-control --blur-wallpaper "$wall" "$HOME/.config/myos/wallpaper-blur-${CUR_THEME}.png" 2>/dev/null || true
     pkill -x swaybg 2>/dev/null || true
-    myos-control --blur-wallpaper "$wall" "$HOME/.config/myos/wallpaper-blur-${mode}.png" 2>/dev/null || true
-    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
     nohup swaybg -i "$wall" -m fill >/dev/null 2>&1 &
+    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
+    for p in myos-bar myos-launcher myos-home; do
+      pkill -x "$p" 2>/dev/null || true
+    done
+    sleep 0.25
+    for p in myos-bar myos-launcher myos-home; do
+      setsid -f "$p" >/dev/null 2>&1 || true
+    done
   fi
 }
 
@@ -86,7 +93,7 @@ if not (head.startswith(b"\x89PNG\r\n\x1a\n") or head.startswith(b"\xff\xd8\xff"
     sys.exit("Unsupported wallpaper format (use PNG, JPG, or WebP)")
 PY
     DEST="$CONF_DIR/wallpaper-custom-$CUR_THEME"
-    cp -f "$ARG" "$DEST.tmp"
+    cp -f -- "$ARG" "$DEST.tmp"
     mv -f "$DEST.tmp" "$DEST"
     apply_wallpaper "$DEST"
     echo "Wallpaper updated ($CUR_THEME)"

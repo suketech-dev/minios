@@ -2,7 +2,9 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal >/dev/null 2>&1 &
 
 THEME="$(cat "$HOME/.config/myos/theme" 2>/dev/null || echo dark)"
-if [ "$THEME" = "light" ]; then
+if [ -f "$HOME/.config/myos/wallpaper-custom-$THEME" ]; then
+  WALL="$HOME/.config/myos/wallpaper-custom-$THEME"
+elif [ "$THEME" = "light" ]; then
   WALL="$HOME/myos/config/theme/wallpaper-light.png"
 else
   WALL="$HOME/myos/config/theme/wallpaper.png"

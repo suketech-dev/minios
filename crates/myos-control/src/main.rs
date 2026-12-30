@@ -499,7 +499,8 @@ fn build_ui(app: &Application) {
     let hero_meta = GtkBox::new(Orientation::Vertical, 2);
     hero_meta.set_valign(Align::Center);
     hero_meta.set_hexpand(true);
-    let hero_user = Label::new(Some("popsuke"));
+    let cur_user = std::env::var("USER").unwrap_or_else(|_| "user".to_string());
+    let hero_user = Label::new(Some(&cur_user));
     hero_user.add_css_class("ctrl-hero-name");
     hero_user.set_xalign(0.0);
     let hero_sub = Label::new(Some(if is_light { "MiniOS · Light Glass" } else { "MiniOS · Dark Glass" }));
@@ -687,9 +688,12 @@ fn build_ui(app: &Application) {
         theme_tile.add_css_class("is-active-purple");
     }
     theme_tile.connect_clicked(|_| {
-        let _ = Command::new("minios-theme")
+        if let Ok(mut child) = Command::new("minios-theme")
             .args(["toggle", "--reopen-control"])
-            .spawn();
+            .spawn()
+        {
+            std::thread::spawn(move || { let _ = child.wait(); });
+        }
     });
 
     let mem_snapshot = myos_core::memory::read_default().ok();
@@ -706,9 +710,12 @@ fn build_ui(app: &Application) {
     mon_tile.add_css_class("is-active-green");
     let win_mon_tile = window.clone();
     mon_tile.connect_clicked(move |_| {
-        let _ = Command::new("foot")
-            .args(["--app-id=minios-monitor", "-T", "Monitor", "-e", "top"])
-            .spawn();
+        if let Ok(mut child) = Command::new("foot")
+            .args(["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"])
+            .spawn()
+        {
+            std::thread::spawn(move || { let _ = child.wait(); });
+        }
         win_mon_tile.close();
     });
 
@@ -1461,7 +1468,14 @@ fn generate_blurred_wallpaper(input: &str, output: &str) -> Result<(), String> {
     for y in 0..h {
         for x in 0..w {
             let (si, di) = (y * rs + x * nc, (y * w + x) * 3);
-            rgb[di..di + 3].copy_from_slice(&raw[si..si + 3]);
+            if nc >= 3 {
+                rgb[di..di + 3].copy_from_slice(&raw[si..si + 3]);
+            } else {
+                let g = raw[si];
+                rgb[di] = g;
+                rgb[di + 1] = g;
+                rgb[di + 2] = g;
+            }
         }
     }
     box_blur_rgb(&mut rgb, w, h, 9, 3);
@@ -1471,4 +1485,26 @@ fn generate_blurred_wallpaper(input: &str, output: &str) -> Result<(), String> {
     out.savev(&tmp, "png", &[]).map_err(|e| format!("{e}"))?;
     std::fs::rename(&tmp, output).map_err(|e| format!("{e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{box_blur_rgb, parse_ppm_p6};
+
+    #[test]
+    fn parses_valid_ppm_and_rejects_truncated() {
+        let mut ppm = b"P6\n# comment\n2 1\n255\n".to_vec();
+        ppm.extend_from_slice(&[10, 20, 30, 40, 50, 60]);
+        let (w, h, rgb) = parse_ppm_p6(&ppm).expect("valid ppm");
+        assert_eq!((w, h), (2, 1));
+        assert_eq!(rgb, vec![10, 20, 30, 40, 50, 60]);
+        assert!(parse_ppm_p6(&ppm[..ppm.len() - 1]).is_none());
+    }
+
+    #[test]
+    fn box_blur_preserves_uniform_color() {
+        let mut rgb = vec![120u8; 4 * 4 * 3];
+        box_blur_rgb(&mut rgb, 4, 4, 2, 2);
+        assert!(rgb.iter().all(|&v| v == 120));
+    }
 }
