@@ -2582,6 +2582,24 @@ window.bar-zen-scrim {
   border: none;
   box-shadow: none;
 }
+
+/* Unified Top Bar Popover Spec */
+popover.bar-sys-popover > contents,
+popover.sys-menu-popover > contents {
+  background-image: none;
+  background-color: rgba(22, 24, 30, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+}
+popover.sys-menu-popover > contents {
+  min-width: 292px;
+  padding: 12px 14px;
+}
+window.bar-zen-scrim {
+  background: rgba(12, 15, 20, 0.18);
+  border: none;
+  box-shadow: none;
+}
 /* === MiniOS Zen Files (Dark) === */
 window.files-window, window.files-window.background {
   background-color: #191a1e;

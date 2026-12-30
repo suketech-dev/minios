@@ -427,7 +427,7 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
 
     let root = GtkBox::new(Orientation::Vertical, 10);
     root.add_css_class("bar-pop-body");
-    root.set_width_request(272);
+    root.set_width_request(292);
 
     let hdr = GtkBox::new(Orientation::Horizontal, 8);
     let title = Label::new(Some("Sound"));
