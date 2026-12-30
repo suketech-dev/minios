@@ -21,9 +21,6 @@ window.bar-window.background { color: @c-dark; }
     background-color: alpha(@c-dark, 0.06);
     border-color: alpha(@c-dark, 0.14);
 }
-.bar-brand-btn:hover { border-color: alpha(@c-purple, 0.55); }
-.bar-icon-btn:hover { border-color: alpha(@c-purple, 0.55); }
-.bar-lang-btn:hover { border-color: alpha(@c-purple, 0.55); }
 .home-clock { color: @c-dark; }
 .home-date { color: alpha(@c-dark, 0.72); }
 entry.home-search {
@@ -1060,10 +1057,10 @@ button.bar-power-tile.danger:hover image {
   background-color: rgba(30, 30, 34, 0.06);
   border: 1px solid rgba(30, 30, 34, 0.09);
 }
-button.bar-brand-btn,
-button.bar-brand-btn:hover,
-button.bar-brand-btn:active,
-button.bar-brand-btn:checked,
+menubutton.bar-brand-btn,
+menubutton.bar-brand-btn:hover,
+menubutton.bar-brand-btn:active,
+menubutton.bar-brand-btn:checked,
 .bar-sys-menu-btn > button,
 .bar-sys-menu-btn > button:hover,
 .bar-sys-menu-btn > button:active,

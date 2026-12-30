@@ -129,13 +129,16 @@ fn build_system_menu_button() -> MenuButton {
     hdr_row.add_css_class("bar-menu-header-row");
     hdr_row.set_valign(Align::Center);
 
-    let hdr_badge = GtkBox::new(Orientation::Horizontal, 0);
+    let hdr_badge = CenterBox::new();
     hdr_badge.add_css_class("bar-menu-badge");
+    hdr_badge.set_size_request(30, 30);
     hdr_badge.set_halign(Align::Center);
     hdr_badge.set_valign(Align::Center);
     let hdr_logo = Image::from_icon_name("minios-logo-symbolic");
-    hdr_logo.set_pixel_size(12);
-    hdr_badge.append(&hdr_logo);
+    hdr_logo.set_pixel_size(14);
+    hdr_logo.set_halign(Align::Center);
+    hdr_logo.set_valign(Align::Center);
+    hdr_badge.set_center_widget(Some(&hdr_logo));
 
     let hdr_title = Label::new(Some("MiniOS"));
     hdr_title.add_css_class("bar-menu-title");
