@@ -23,6 +23,12 @@ for arg in "$@"; do
     esac
 done
 
+# Always reset keyboard layout to EN (us) before locking (ext-session-lock blocks W-space)
+if command -v minios-layout >/dev/null 2>&1; then
+    minios-layout set us >/dev/null 2>&1 || true
+    sleep 0.1
+fi
+
 exec gtklock \
     "${EXTRA_ARGS[@]}" \
     -b "$WALL" \
