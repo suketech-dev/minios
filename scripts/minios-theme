@@ -118,52 +118,50 @@ if [[ "$MODE" == "light" ]]; then
   cat > "$HOME/.config/foot/theme.ini" << 'FOOT_LIGHT'
 [colors]
 alpha=0.93
-alpha=1.0
-background=fafafa
-foreground=333333
-regular0=333333
-regular1=bd2c00
-regular2=2e7d32
-regular3=c9510c
-regular4=4078c0
-regular5=6e5494
-regular6=00796b
-regular7=6b6b6b
-bright0=6b6b6b
-bright1=bd2c00
-bright2=388e3c
-bright3=c9510c
-bright4=2b5b9e
-bright5=5a427a
-bright6=00695c
-bright7=333333
+background=f6f6f7
+foreground=24262b
+regular0=24262b
+regular1=b8422d
+regular2=346e53
+regular3=8c5725
+regular4=3d6c94
+regular5=5d4c7a
+regular6=366d74
+regular7=6e7178
+bright0=5c5f66
+bright1=c46e4c
+bright2=5d9b7e
+bright3=c48752
+bright4=5b8db8
+bright5=8c7aa9
+bright6=5b9ea6
+bright7=1d1f23
 FOOT_LIGHT
-  OSC_SEQ='\033]10;#333333\007\033]11;#fafafa\007'
+  OSC_SEQ='\033]10;#24262b\007\033]11;#f6f6f7\007'
 else
   cat > "$HOME/.config/foot/theme.ini" << 'FOOT_DARK'
 [colors]
 alpha=0.90
-alpha=1.0
-background=1e1e1e
-foreground=fafafa
-regular0=333333
-regular1=bd2c00
-regular2=6cc644
-regular3=c9510c
-regular4=4078c0
-regular5=6e5494
-regular6=4ec9b0
-regular7=f5f5f5
-bright0=6b6b6b
-bright1=e05d44
-bright2=85d65c
-bright3=e07a3d
-bright4=6b9ee0
-bright5=9478bd
-bright6=70dfd0
+background=1b1d20
+foreground=f2f2f5
+regular0=2c2f34
+regular1=c46e4c
+regular2=5d9b7e
+regular3=c48752
+regular4=5b8db8
+regular5=8c7aa9
+regular6=5b9ea6
+regular7=d8dae0
+bright0=636770
+bright1=f08a77
+bright2=87b89f
+bright3=dfb083
+bright4=8db4d4
+bright5=b2a3cc
+bright6=89bcc2
 bright7=fafafa
 FOOT_DARK
-  OSC_SEQ='\033]10;#fafafa\007\033]11;#1e1e1e\007'
+  OSC_SEQ='\033]10;#f2f2f5\007\033]11;#1b1d20\007'
 fi
 
 for fpid in $(pgrep -x foot 2>/dev/null || true); do
