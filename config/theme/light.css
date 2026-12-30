@@ -118,7 +118,6 @@ button.bar-power-item { color: @c-dark; }
 button.bar-power-item.danger { color: @c-red; }
 button.bar-power-item.danger image {
     color: @c-red;
-    -gtk-icon-palette: default @c-red;
 }
 .confirm-body { color: alpha(@c-dark, 0.72); }
 button.bar-power-item:hover { background-color: alpha(@c-dark, 0.08); }
@@ -128,7 +127,6 @@ button.bar-power-item.danger:hover {
 }
 button.bar-power-item.danger:hover image {
     color: @c-light;
-    -gtk-icon-palette: default @c-light;
 }
 separator.bar-power-sep { background-color: alpha(@c-dark, 0.14); }
 button.confirm-cancel-btn {
@@ -146,19 +144,15 @@ button.confirm-cancel-btn:focus {
 }
 window.bar-window image {
     color: #333333;
-    -gtk-icon-palette: default #333333;
 }
 .bar-root image {
     color: #333333;
-    -gtk-icon-palette: default #333333;
 }
 .bar-icon-btn image {
     color: #333333;
-    -gtk-icon-palette: default #333333;
 }
 .bar-brand-btn image {
     color: #333333;
-    -gtk-icon-palette: default #333333;
 }
 .ram-bar trough {
     background-color: #d4d4d4;
@@ -201,12 +195,10 @@ entry.home-search > text > placeholder {
 }
 entry.home-search image {
     color: #6b6b6b;
-    -gtk-icon-palette: default #6b6b6b;
     opacity: 1;
 }
 entry.home-search > image {
     color: #6b6b6b;
-    -gtk-icon-palette: default #6b6b6b;
     opacity: 1;
 }
 .dock-sep { background-color: #d0d0d0; }
@@ -443,7 +435,6 @@ window.dock-window.background {
 }
 .about-logo {
     color: @c-dark;
-    -gtk-icon-palette: default @c-dark;
 }
 .about-title { color: @c-dark; }
 .about-ver { color: alpha(@c-dark, 0.62); }
@@ -1058,4 +1049,32 @@ button.bar-power-tile.danger:hover {
 }
 button.bar-power-tile.danger:hover image {
   color: #ffffff;
+}
+
+/* === MiniOS Zen Menu Polish (Light) === */
+.bar-menu-badge {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: rgba(30, 30, 34, 0.06);
+  border: 1px solid rgba(30, 30, 34, 0.09);
+}
+button.bar-brand-btn,
+button.bar-brand-btn:hover,
+button.bar-brand-btn:active,
+button.bar-brand-btn:checked,
+.bar-sys-menu-btn > button,
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:active,
+.bar-sys-menu-btn > button:checked {
+  border: none;
+  border-color: transparent;
+  border-radius: 999px;
+  outline: none;
+  box-shadow: none;
+}
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:checked {
+  background-color: rgba(30, 30, 34, 0.09);
 }

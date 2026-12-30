@@ -766,7 +766,6 @@ button.bar-power-item:hover { background-color: alpha(@c-light, 0.12); }
 button.bar-power-item.danger { color: #ff6b57; }
 button.bar-power-item.danger image {
     color: #ff6b57;
-    -gtk-icon-palette: default #ff6b57;
 }
 button.bar-power-item.danger:hover {
     background-color: @c-red;
@@ -1139,7 +1138,6 @@ window.about-window.background {
 .about-card { padding: 22px 24px 18px 24px; }
 .about-logo {
     color: @c-light;
-    -gtk-icon-palette: default @c-light;
 }
 .about-title {
     font-size: 20px;
@@ -2133,4 +2131,32 @@ button.bar-power-tile.danger:hover {
 }
 button.bar-power-tile.danger:hover image {
   color: #ffffff;
+}
+
+/* === MiniOS Zen Menu Polish (Dark) === */
+.bar-menu-badge {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+button.bar-brand-btn,
+button.bar-brand-btn:hover,
+button.bar-brand-btn:active,
+button.bar-brand-btn:checked,
+.bar-sys-menu-btn > button,
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:active,
+.bar-sys-menu-btn > button:checked {
+  border: none;
+  border-color: transparent;
+  border-radius: 999px;
+  outline: none;
+  box-shadow: none;
+}
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:checked {
+  background-color: rgba(255, 255, 255, 0.15);
 }

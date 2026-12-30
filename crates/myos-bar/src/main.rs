@@ -118,7 +118,7 @@ fn build_system_menu_button() -> MenuButton {
     let popover = Popover::new();
     popover.add_css_class("bar-power-popover");
     popover.set_has_arrow(false);
-    popover.set_offset(0, 8);
+    popover.set_offset(0, 6);
 
     let menu = GtkBox::new(Orientation::Vertical, 6);
     menu.add_css_class("bar-power-menu");
@@ -134,7 +134,7 @@ fn build_system_menu_button() -> MenuButton {
     hdr_badge.set_halign(Align::Center);
     hdr_badge.set_valign(Align::Center);
     let hdr_logo = Image::from_icon_name("minios-logo-symbolic");
-    hdr_logo.set_pixel_size(15);
+    hdr_logo.set_pixel_size(12);
     hdr_badge.append(&hdr_logo);
 
     let hdr_title = Label::new(Some("MiniOS"));
