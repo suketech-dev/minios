@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""MiniOS v2 — Portable Hardware Auto-Profile (HiDPI scale & backlight floor)."""
+import glob
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def read_dmi(name: str) -> str:
+    try:
+        return Path(f"/sys/class/dmi/id/{name}").read_text().strip()
+    except OSError:
+        return "Unknown"
+
+
+def run_out(cmd: list[str]) -> str:
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, text=True, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def parse_outputs(raw: str) -> list[dict]:
+    outputs: list[dict] = []
+    cur: dict | None = None
+    for line in raw.splitlines():
+        if line and not line[0].isspace():
+            if cur:
+                outputs.append(cur)
+            cur = {"name": line.split()[0], "enabled": False, "w_mm": 0, "h_mm": 0, "w_px": 0, "h_px": 0, "scale": 1.0}
+            continue
+        if not cur:
+            continue
+        s = line.strip()
+        if s.startswith("Enabled:"):
+            cur["enabled"] = "yes" in s.lower()
+        elif s.startswith("Physical size:"):
+            m = re.search(r"(\d+)x(\d+)\s*mm", s)
+            if m:
+                cur["w_mm"], cur["h_mm"] = int(m.group(1)), int(m.group(2))
+        elif "(current)" in s or "current)" in s:
+            m = re.search(r"(\d+)x(\d+)\s*px", s)
+            if m:
+                cur["w_px"], cur["h_px"] = int(m.group(1)), int(m.group(2))
+        elif s.startswith("Scale:"):
+            try:
+                cur["scale"] = float(s.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+    if cur:
+        outputs.append(cur)
+    return [o for o in outputs if o["enabled"]]
+
+
+def recommend_scale(w_px: int, w_mm: int) -> tuple[float, float]:
+    if w_px <= 0 or w_mm <= 0:
+        return (0.0, 1.0)
+    ppi = w_px / (w_mm / 25.4)
+    if ppi >= 190.0:
+        return (ppi, 2.0)
+    if ppi >= 145.0:
+        return (ppi, 1.5)
+    return (ppi, 1.0)
+
+
+def read_scale_override() -> float | None:
+    p = Path.home() / ".config/myos/hw-scale-override"
+    try:
+        val = float(p.read_text().strip())
+        if 0.5 <= val <= 3.0:
+            return val
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def main() -> int:
+    dry = "--dry-run" in sys.argv or "--status" in sys.argv
+    vendor = read_dmi("sys_vendor")
+    product = read_dmi("product_name")
+    is_laptop = bool(glob.glob("/sys/class/power_supply/BAT*"))
+    override = read_scale_override()
+    outputs = parse_outputs(run_out(["wlr-randr"]))
+    actions: list[str] = []
+
+    for o in outputs:
+        ppi, target = recommend_scale(o["w_px"], o["w_mm"])
+        if override is not None:
+            target = override
+        if abs(o["scale"] - target) > 0.05:
+            actions.append(f"scale {o['name']} {o['scale']:.2f}->{target:.2f}")
+            if not dry:
+                subprocess.run(["wlr-randr", "--output", o["name"], "--scale", f"{target:.2f}"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+
+    bl_pct: int | None = None
+    if glob.glob("/sys/class/backlight/*"):
+        m = re.search(r",(\d+)%,", run_out(["brightnessctl", "-m"]))
+        if m:
+            bl_pct = int(m.group(1))
+            if bl_pct < 10:
+                actions.append(f"backlight {bl_pct}%->40%")
+                if not dry:
+                    subprocess.run(["brightnessctl", "set", "40%"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+
+    summary = f"hw={vendor} {product} laptop={int(is_laptop)} outputs={len(outputs)} bl={bl_pct}% actions={actions or ['none']}"
+    if dry:
+        print(f"Hardware : {vendor} — {product} ({'Laptop' if is_laptop else 'Desktop'})")
+        for o in outputs:
+            ppi, rec = recommend_scale(o["w_px"], o["w_mm"])
+            print(f"Display  : {o['name']} {o['w_px']}x{o['h_px']} ({o['w_mm']}x{o['h_mm']}mm, {ppi:.1f} PPI) cur={o['scale']:.2f} rec={rec:.2f}")
+        print(f"Backlight: {f'{bl_pct}%' if bl_pct is not None else 'none'}")
+        print(f"Actions  : {', '.join(actions) if actions else 'none (optimal)'}")
+    else:
+        rdir = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
+        try:
+            (rdir / "minios-hw-profile.log").write_text(summary + "\n")
+        except OSError:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

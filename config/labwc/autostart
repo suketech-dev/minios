@@ -3,11 +3,8 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 minios-lock -d >/dev/null 2>&1 &
 systemctl --user restart xdg-desktop-portal-gtk xdg-desktop-portal >/dev/null 2>&1 &
 
-THEME="$(cat "$HOME/.config/myos/theme" 2>/dev/null || echo dark)"
-if [ -f "$HOME/.config/myos/wallpaper-custom-$THEME" ]; then
-  WALL="$HOME/.config/myos/wallpaper-custom-$THEME"
-elif [ "$THEME" = "light" ]; then
-  WALL="$HOME/myos/config/theme/wallpaper-light.png"
+if [ -f "$HOME/.config/myos/wallpaper-custom-dark" ]; then
+  WALL="$HOME/.config/myos/wallpaper-custom-dark"
 else
   WALL="$HOME/myos/config/theme/wallpaper.png"
 fi
@@ -23,4 +20,5 @@ swayidle -w \
   timeout 300 'minios-lock' \
   timeout 480 'wlopm --off "*"' resume 'wlopm --on "*"' \
   before-sleep 'minios-lock' >/dev/null 2>&1 &
-# Restore saved display scale/rotation
+# Portable hardware auto-profile (HiDPI scale & backlight floor)
+minios-hw-profile >/dev/null 2>&1 &
