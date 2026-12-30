@@ -13,10 +13,6 @@ pub struct HomeView {
     pub disk_value: gtk::Label,
     pub wifi_name: gtk::Label,
     pub wifi_pct: gtk::Label,
-    pub quick_terminal: gtk::Button,
-    pub quick_browser: gtk::Button,
-    pub quick_files: gtk::Button,
-    pub quick_monitor: gtk::Button,
 }
 
 fn spawn_bg(bin: &str, args: &[&str]) {
@@ -225,12 +221,6 @@ pub fn build() -> HomeView {
     root.add_overlay(&results_box);
     root.set_measure_overlay(&results_box, false);
 
-    // Keep HomeView struct fields for main.rs compatibility (taskbar hosts those apps now)
-    let quick_terminal = gtk::Button::new();
-    let quick_browser = gtk::Button::new();
-    let quick_files = gtk::Button::new();
-    let quick_monitor = gtk::Button::new();
-
     HomeView {
         root,
         clock,
@@ -241,9 +231,5 @@ pub fn build() -> HomeView {
         disk_value,
         wifi_name,
         wifi_pct,
-        quick_terminal,
-        quick_browser,
-        quick_files,
-        quick_monitor,
     }
 }

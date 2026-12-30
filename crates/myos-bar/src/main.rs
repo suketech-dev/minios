@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Command;
@@ -40,20 +40,30 @@ fn load_css() {
             #[allow(deprecated)]
             provider.load_from_data(FALLBACK_CSS);
         }
-        // minios_css_watch: live hot-reload when minios-theme atomically swaps style.css
+        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
         let watch_path = path.clone();
         let watch_provider = provider.clone();
         let last_mtime = std::cell::Cell::new(
             std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
         );
-        gtk4::glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-            let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-            if cur.is_some() && cur != last_mtime.get() {
-                last_mtime.set(cur);
-                watch_provider.load_from_path(&watch_path);
+        let gfile = gtk4::gio::File::for_path(&watch_path);
+        if let Ok(monitor) = gfile.monitor_file(
+            gtk4::gio::FileMonitorFlags::NONE,
+            gtk4::gio::Cancellable::NONE,
+        ) {
+            monitor.connect_changed(move |_, _, _, _| {
+                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
+                if cur.is_some() && cur != last_mtime.get() {
+                    last_mtime.set(cur);
+                    watch_provider.load_from_path(&watch_path);
+                }
+            });
+            thread_local! {
+                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
+                    const { std::cell::RefCell::new(None) };
             }
-            gtk4::glib::ControlFlow::Continue
-        });
+            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
+        }
     } else {
         #[allow(deprecated)]
         provider.load_from_data(FALLBACK_CSS);
@@ -297,52 +307,6 @@ fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
     (btn, img)
 }
 
-fn build_brand_wordmark() -> GtkBox {
-    let bx = GtkBox::new(Orientation::Horizontal, 0);
-    bx.set_valign(Align::Center);
-    let mini = Label::new(Some("mini"));
-    mini.add_css_class("brand-mini");
-    let os = Label::new(Some("OS"));
-    os.add_css_class("brand-os");
-    bx.append(&mini);
-    bx.append(&os);
-    bx
-}
-
-
-fn find_enclosing_object(bytes: &[u8], pos: usize) -> Option<&[u8]> {
-    let mut depth = 0i32;
-    let mut start = None;
-    for i in (0..=pos).rev() {
-        match bytes[i] {
-            b'}' => depth += 1,
-            b'{' => {
-                if depth == 0 {
-                    start = Some(i);
-                    break;
-                }
-                depth -= 1;
-            }
-            _ => {}
-        }
-    }
-    let s = start?;
-    let mut depth = 0i32;
-    for (offset, &b) in bytes[s..].iter().enumerate() {
-        match b {
-            b'{' => depth += 1,
-            b'}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(&bytes[s..=s + offset]);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 fn build_ui(app: &Application) {
     load_css();
 
@@ -413,8 +377,10 @@ fn build_ui(app: &Application) {
     let lang_lbl_click = lang_lbl.clone();
     let lang_cache_click = Rc::clone(&lang_cache);
     lang_btn.connect_clicked(move |_| {
-        let _ = sway::switch_keyboard_layout_next(&SystemRunner);
-        refresh_layout(&lang_lbl_click, &lang_cache_click);
+        if std::env::var_os("SWAYSOCK").is_some() {
+            let _ = sway::switch_keyboard_layout_next(&SystemRunner);
+            refresh_layout(&lang_lbl_click, &lang_cache_click);
+        }
     });
 
     let (wifi_btn, wifi_img) = icon_button("network-wireless-signal-none-symbolic", "Wi-Fi");
@@ -454,7 +420,8 @@ fn build_ui(app: &Application) {
     refresh_system_stats(
         &ram_btn, &ram_bar, &ram_lbl, &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
     );
-    refresh_wifi(&wifi_btn, &wifi_img);
+    let wifi_busy = Rc::new(Cell::new(false));
+    refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
 
     let clock_clone = clock_label.clone();
     glib::timeout_add_local(Duration::from_secs(5), move || {
@@ -462,13 +429,12 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
-    app_lbl.set_text(&focused_app_name());
+    let app_busy = Rc::new(Cell::new(false));
+    refresh_focused_app_async(&app_lbl, &app_busy);
     let app_clone = app_lbl.clone();
-    glib::timeout_add_local(Duration::from_millis(500), move || {
-        let name = focused_app_name();
-        if app_clone.text().as_str() != name {
-            app_clone.set_text(&name);
-        }
+    let app_busy_t = Rc::clone(&app_busy);
+    glib::timeout_add_local(Duration::from_millis(800), move || {
+        refresh_focused_app_async(&app_clone, &app_busy_t);
         glib::ControlFlow::Continue
     });
 
@@ -479,8 +445,9 @@ fn build_ui(app: &Application) {
         glib::ControlFlow::Continue
     });
 
-    glib::timeout_add_local(Duration::from_secs(10), move || {
-        refresh_wifi(&wifi_btn, &wifi_img);
+    let wifi_busy_t = Rc::clone(&wifi_busy);
+    glib::timeout_add_local(Duration::from_secs(15), move || {
+        refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy_t);
         glib::ControlFlow::Continue
     });
 
@@ -492,6 +459,7 @@ fn build_ui(app: &Application) {
         }
     });
 
+    if std::env::var_os("SWAYSOCK").is_some() {
     let lang_sub = lang_lbl.clone();
     let lang_cache_sub = Rc::clone(&lang_cache);
     glib::spawn_future_local(async move {
@@ -508,6 +476,7 @@ fn build_ui(app: &Application) {
             refresh_layout(&lang_sub, &lang_cache_sub);
         }
     });
+    }
 
     window.present();
 }
@@ -520,7 +489,20 @@ fn refresh_clock(label: &Label) {
     }
 }
 
+fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) {
+    if busy.replace(true) { return; }
+    let lbl = app_lbl.clone();
+    let flag = Rc::clone(busy);
+    glib::spawn_future_local(async move {
+        if let Ok(name) = gio::spawn_blocking(focused_app_name).await {
+            if lbl.text().as_str() != name { lbl.set_text(&name); }
+        }
+        flag.set(false);
+    });
+}
+
 fn refresh_layout(label: &Label, cache: &RefCell<String>) {
+    if std::env::var_os("SWAYSOCK").is_none() { return; }
     if let Ok(code) = sway::get_keyboard_layout(&SystemRunner) {
         if *cache.borrow() != code {
             label.set_text(&code);
@@ -529,9 +511,9 @@ fn refresh_layout(label: &Label, cache: &RefCell<String>) {
     }
 }
 
-fn refresh_wifi(wifi_btn: &Button, wifi_img: &Image) {
+fn query_wifi_state() -> (&'static str, String) {
     let runner = SystemRunner;
-    let (icon, tip) = match wifi::is_enabled(&runner) {
+    match wifi::is_enabled(&runner) {
         Ok(false) => ("network-wireless-offline-symbolic", "Wi-Fi: Off".to_string()),
         Ok(true) => match wifi::list_networks(&runner)
             .ok()
@@ -555,9 +537,21 @@ fn refresh_wifi(wifi_btn: &Button, wifi_img: &Image) {
             "network-wireless-offline-symbolic",
             "Wi-Fi: Unavailable".to_string(),
         ),
-    };
-    wifi_img.set_icon_name(Some(icon));
-    wifi_btn.set_tooltip_text(Some(&tip));
+    }
+}
+
+fn refresh_wifi_async(wifi_btn: &Button, wifi_img: &Image, busy: &Rc<Cell<bool>>) {
+    if busy.replace(true) { return; }
+    let btn = wifi_btn.clone();
+    let img = wifi_img.clone();
+    let flag = Rc::clone(busy);
+    glib::spawn_future_local(async move {
+        if let Ok((icon, tip)) = gio::spawn_blocking(query_wifi_state).await {
+            img.set_icon_name(Some(icon));
+            btn.set_tooltip_text(Some(&tip));
+        }
+        flag.set(false);
+    });
 }
 
 fn battery_icon_name(capacity: u8, charging: bool) -> &'static str {

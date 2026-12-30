@@ -2,14 +2,15 @@ mod home_view;
 
 use std::cell::{Cell, RefCell};
 use std::fmt::Write as _;
-use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
 use std::time::Duration;
 
 use gtk4::gdk;
+use gtk4::gio;
 use gtk4::glib;
+use myos_core::{memory, wifi, SystemRunner};
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, EventControllerKey,
@@ -147,20 +148,30 @@ fn load_css() {
             #[allow(deprecated)]
             provider.load_from_data(FALLBACK_CSS);
         }
-        // minios_css_watch: live hot-reload when minios-theme atomically swaps style.css
+        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
         let watch_path = path.clone();
         let watch_provider = provider.clone();
         let last_mtime = std::cell::Cell::new(
             std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
         );
-        gtk4::glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-            let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-            if cur.is_some() && cur != last_mtime.get() {
-                last_mtime.set(cur);
-                watch_provider.load_from_path(&watch_path);
+        let gfile = gtk4::gio::File::for_path(&watch_path);
+        if let Ok(monitor) = gfile.monitor_file(
+            gtk4::gio::FileMonitorFlags::NONE,
+            gtk4::gio::Cancellable::NONE,
+        ) {
+            monitor.connect_changed(move |_, _, _, _| {
+                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
+                if cur.is_some() && cur != last_mtime.get() {
+                    last_mtime.set(cur);
+                    watch_provider.load_from_path(&watch_path);
+                }
+            });
+            thread_local! {
+                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
+                    const { std::cell::RefCell::new(None) };
             }
-            gtk4::glib::ControlFlow::Continue
-        });
+            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
+        }
     } else {
         #[allow(deprecated)]
         provider.load_from_data(FALLBACK_CSS);
@@ -464,28 +475,12 @@ fn build_ui(app: &Application) {
     });
     view.search.add_controller(key_ctrl);
 
-    view.quick_terminal.connect_clicked(|_| {
-        run_action(&SearchAction::App("1", "foot", &["foot"]));
-    });
-    view.quick_browser.connect_clicked(|_| {
-        run_action(&SearchAction::App("2", "firefox-esr", &["firefox-esr"]));
-    });
-    view.quick_files.connect_clicked(|_| {
-        run_action(&SearchAction::App("3", "pcmanfm", &["pcmanfm"]));
-    });
-    view.quick_monitor.connect_clicked(|_| {
-        run_action(&SearchAction::App(
-            "4",
-            "minios-monitor",
-            &["foot", "-a", "minios-monitor", "-T", "System Monitor", "-e", "top"],
-        ));
-    });
-
     window.set_child(Some(&view.root));
 
     refresh_clock(&view.clock, &view.date);
     refresh_stats(&view.mem_value, &view.disk_value);
-    refresh_wifi(&view.wifi_name, &view.wifi_pct);
+    let wifi_busy = Rc::new(Cell::new(false));
+    refresh_wifi_async(&view.wifi_name, &view.wifi_pct, &wifi_busy);
 
     let clock = view.clock.clone();
     let date = view.date.clone();
@@ -503,8 +498,9 @@ fn build_ui(app: &Application) {
 
     let wn = view.wifi_name.clone();
     let wp = view.wifi_pct.clone();
-    glib::timeout_add_local(Duration::from_secs(10), move || {
-        refresh_wifi(&wn, &wp);
+    let wb = Rc::clone(&wifi_busy);
+    glib::timeout_add_local(Duration::from_secs(15), move || {
+        refresh_wifi_async(&wn, &wp, &wb);
         glib::ControlFlow::Continue
     });
 
@@ -518,16 +514,23 @@ fn build_ui(app: &Application) {
     let win_f = window.clone();
     let search_f = view.search.clone();
     let excl_f = Rc::clone(&is_exclusive);
-    glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-        let want = home_workspace_is_empty();
-        if want && !excl_f.get() {
-            win_f.set_keyboard_mode(KeyboardMode::Exclusive);
-            search_f.grab_focus();
-            excl_f.set(true);
-        } else if !want && excl_f.get() {
-            win_f.set_keyboard_mode(KeyboardMode::OnDemand);
-            excl_f.set(false);
-        }
+    let focus_busy = Rc::new(Cell::new(false));
+    glib::timeout_add_local(std::time::Duration::from_millis(750), move || {
+        if focus_busy.replace(true) { return glib::ControlFlow::Continue; }
+        let (wc, sc, ec, fb) = (win_f.clone(), search_f.clone(), Rc::clone(&excl_f), Rc::clone(&focus_busy));
+        glib::spawn_future_local(async move {
+            if let Ok(want) = gio::spawn_blocking(home_workspace_is_empty).await {
+                if want && !ec.get() {
+                    wc.set_keyboard_mode(KeyboardMode::Exclusive);
+                    sc.grab_focus();
+                    ec.set(true);
+                } else if !want && ec.get() {
+                    wc.set_keyboard_mode(KeyboardMode::OnDemand);
+                    ec.set(false);
+                }
+            }
+            fb.set(false);
+        });
         glib::ControlFlow::Continue
     });
 
@@ -546,19 +549,8 @@ fn refresh_clock(clock: &gtk4::Label, date: &gtk4::Label) {
 }
 
 fn read_mem_gb() -> Option<(f64, f64)> {
-    let text = fs::read_to_string("/proc/meminfo").ok()?;
-    let mut total_kb = None;
-    let mut avail_kb = None;
-    for line in text.lines() {
-        if line.starts_with("MemTotal:") {
-            total_kb = line.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok());
-        } else if line.starts_with("MemAvailable:") {
-            avail_kb = line.split_whitespace().nth(1).and_then(|s| s.parse::<f64>().ok());
-        }
-    }
-    let total = total_kb?;
-    let used = (total - avail_kb?).max(0.0);
-    Some((used / 1_048_576.0, total / 1_048_576.0))
+    let m = memory::read_default().ok()?;
+    Some((m.used_mb as f64 / 1024.0, m.total_mb as f64 / 1024.0))
 }
 
 fn read_disk_gb() -> Option<(u64, u64)> {
@@ -582,23 +574,28 @@ fn refresh_stats(mem: &gtk4::Label, disk: &gtk4::Label) {
     }
 }
 
-fn refresh_wifi(name: &gtk4::Label, pct: &gtk4::Label) {
-    let out = Command::new("nmcli")
-        .args(["-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi"])
-        .output();
-    if let Ok(out) = out {
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        for line in stdout.lines() {
-            let mut cols = line.split(':');
-            if cols.next() == Some("yes") {
-                let ssid = cols.next().unwrap_or("Wi-Fi");
-                let sig = cols.next().unwrap_or("--");
-                name.set_text(ssid);
-                pct.set_text(&format!("{sig}%"));
-                return;
-            }
-        }
+fn query_wifi_home() -> (String, String) {
+    let runner = SystemRunner;
+    if !wifi::is_enabled(&runner).unwrap_or(false) {
+        return ("Wi-Fi".to_string(), "Off".to_string());
     }
-    name.set_text("Wi-Fi");
-    pct.set_text("Off");
+    if let Some(net) = wifi::list_networks(&runner)
+        .ok()
+        .and_then(|nets| nets.into_iter().find(|n| n.active))
+    {
+        return (net.ssid, format!("{}%", net.signal));
+    }
+    ("Wi-Fi".to_string(), "Off".to_string())
+}
+
+fn refresh_wifi_async(name: &gtk4::Label, pct: &gtk4::Label, busy: &Rc<Cell<bool>>) {
+    if busy.replace(true) { return; }
+    let (n, p, flag) = (name.clone(), pct.clone(), Rc::clone(busy));
+    glib::spawn_future_local(async move {
+        if let Ok((ssid, sig)) = gio::spawn_blocking(query_wifi_home).await {
+            n.set_text(&ssid);
+            p.set_text(&sig);
+        }
+        flag.set(false);
+    });
 }

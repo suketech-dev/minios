@@ -132,20 +132,30 @@ fn load_css() {
             #[allow(deprecated)]
             provider.load_from_data(FALLBACK_CSS);
         }
-        // minios_css_watch: live hot-reload when minios-theme atomically swaps style.css
+        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
         let watch_path = path.clone();
         let watch_provider = provider.clone();
         let last_mtime = std::cell::Cell::new(
             std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
         );
-        gtk4::glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-            let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-            if cur.is_some() && cur != last_mtime.get() {
-                last_mtime.set(cur);
-                watch_provider.load_from_path(&watch_path);
+        let gfile = gtk4::gio::File::for_path(&watch_path);
+        if let Ok(monitor) = gfile.monitor_file(
+            gtk4::gio::FileMonitorFlags::NONE,
+            gtk4::gio::Cancellable::NONE,
+        ) {
+            monitor.connect_changed(move |_, _, _, _| {
+                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
+                if cur.is_some() && cur != last_mtime.get() {
+                    last_mtime.set(cur);
+                    watch_provider.load_from_path(&watch_path);
+                }
+            });
+            thread_local! {
+                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
+                    const { std::cell::RefCell::new(None) };
             }
-            gtk4::glib::ControlFlow::Continue
-        });
+            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
+        }
     } else {
         #[allow(deprecated)]
         provider.load_from_data(FALLBACK_CSS);

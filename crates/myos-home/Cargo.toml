@@ -5,5 +5,6 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+myos-core.workspace = true
 gtk4.workspace = true
 gtk4-layer-shell.workspace = true

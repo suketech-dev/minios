@@ -56,12 +56,15 @@ client.unfocused        $C_UNFOCUSED
 client.urgent           $C_URGENT
 SWAY_CONF
 
-cat > "$HOME/.config/gtk-4.0/settings.ini" << INI
+for gtk_ver in gtk-3.0 gtk-4.0; do
+  cat > "$HOME/.config/${gtk_ver}/settings.ini" << INI
 [Settings]
 gtk-application-prefer-dark-theme=$GTK_PREFER_DARK
 gtk-theme-name=$GTK_THEME_NAME
+gtk-icon-theme-name=MiniOS
 gtk-font-name=Google Sans Flex 10
 INI
+done
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
@@ -84,10 +87,10 @@ fi
 if pgrep -x labwc >/dev/null 2>&1; then
   pkill -HUP -x labwc 2>/dev/null || true
   if [[ -f "$WALL" ]]; then
-    pkill -x swaybg 2>/dev/null || true
     myos-control --blur-wallpaper "$WALL" "$HOME/.config/myos/wallpaper-blur-${MODE}.png" 2>/dev/null || true
-    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
+    pkill -x swaybg 2>/dev/null || true
     nohup swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
+    touch "$HOME/.config/myos/style.css" 2>/dev/null || true
   fi
 fi
 

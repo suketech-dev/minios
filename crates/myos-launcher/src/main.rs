@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Command;
@@ -145,20 +145,30 @@ fn load_css() {
             #[allow(deprecated)]
             provider.load_from_data(FALLBACK_CSS);
         }
-        // minios_css_watch: live hot-reload when minios-theme atomically swaps style.css
+        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
         let watch_path = path.clone();
         let watch_provider = provider.clone();
         let last_mtime = std::cell::Cell::new(
             std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
         );
-        gtk4::glib::timeout_add_local(std::time::Duration::from_millis(300), move || {
-            let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-            if cur.is_some() && cur != last_mtime.get() {
-                last_mtime.set(cur);
-                watch_provider.load_from_path(&watch_path);
+        let gfile = gtk4::gio::File::for_path(&watch_path);
+        if let Ok(monitor) = gfile.monitor_file(
+            gtk4::gio::FileMonitorFlags::NONE,
+            gtk4::gio::Cancellable::NONE,
+        ) {
+            monitor.connect_changed(move |_, _, _, _| {
+                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
+                if cur.is_some() && cur != last_mtime.get() {
+                    last_mtime.set(cur);
+                    watch_provider.load_from_path(&watch_path);
+                }
+            });
+            thread_local! {
+                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
+                    const { std::cell::RefCell::new(None) };
             }
-            gtk4::glib::ControlFlow::Continue
-        });
+            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
+        }
     } else {
         #[allow(deprecated)]
         provider.load_from_data(FALLBACK_CSS);
@@ -495,50 +505,43 @@ fn build_ui(app: &Application) {
         dock.append(&btn);
     }
 
+    let items_rc = Rc::new(items_ui);
+    let busy = Rc::new(Cell::new(false));
     let update = Rc::new(move || {
-        let (focus, tree_lower, open_ids) = if is_sway() {
-            let tree = sway_tree_compact();
-            let tl = tree.to_lowercase();
-            let f = focused_app_from_tree(&tree);
-            (f, tl, Vec::new())
-        } else {
-            let ids = wlr_open_app_ids();
-            let f = wlr_focused_app_id(&ids);
-            (f, String::new(), ids)
-        };
-        let up = running_comms();
-        for (proc_name, key, indicator, text, btn) in &items_ui {
-            let active = if key.is_empty() {
-                focus.is_empty()
-            } else {
-                !focus.is_empty() && focus.contains(key)
-            };
-            let running = proc_name
-                .is_some_and(|p| up.iter().any(|c| c.as_str() == p))
-                || (!key.is_empty() && (
-                    tree_lower.contains(&format!("\"app_id\":\"{key}\""))
-                    || open_ids.iter().any(|id| id.contains(key))
-                ));
-
-            text.set_visible(false);
-            if active {
-                btn.add_css_class("active");
-            } else {
-                btn.remove_css_class("active");
+        if busy.replace(true) { return glib::ControlFlow::Continue; }
+        let items_c = Rc::clone(&items_rc);
+        let busy_c = Rc::clone(&busy);
+        let sway_mode = is_sway();
+        glib::spawn_future_local(async move {
+            let snap = gio::spawn_blocking(move || {
+                let (focus, tl, ids) = if sway_mode {
+                    let tree = sway_tree_compact();
+                    (focused_app_from_tree(&tree), tree.to_lowercase(), Vec::new())
+                } else {
+                    let ids = wlr_open_app_ids();
+                    let f = wlr_focused_app_id(&ids);
+                    (f, String::new(), ids)
+                };
+                (focus, tl, ids, running_comms())
+            }).await;
+            if let Ok((focus, tl, open_ids, up)) = snap {
+                for (proc_name, key, indicator, text, btn) in items_c.iter() {
+                    let active = if key.is_empty() { focus.is_empty() } else { !focus.is_empty() && focus.contains(key) };
+                    let running = proc_name.is_some_and(|p| up.iter().any(|c| c.as_str() == p))
+                        || (!key.is_empty() && (tl.contains(&format!("\"app_id\":\"{key}\"")) || open_ids.iter().any(|id| id.contains(key))));
+                    text.set_visible(false);
+                    if active { btn.add_css_class("active"); } else { btn.remove_css_class("active"); }
+                    if running && !active { indicator.add_css_class("running"); } else { indicator.remove_css_class("running"); }
+                }
             }
-
-            if running && !active {
-                indicator.add_css_class("running");
-            } else {
-                indicator.remove_css_class("running");
-            }
-        }
+            busy_c.set(false);
+        });
         glib::ControlFlow::Continue
     });
 
     let _ = update();
     let u_timer = Rc::clone(&update);
-    glib::timeout_add_local(std::time::Duration::from_millis(if is_sway() { 5000 } else { 400 }), move || u_timer());
+    glib::timeout_add_local(std::time::Duration::from_millis(if is_sway() { 5000 } else { 800 }), move || u_timer());
 
     let sub_cell: Rc<RefCell<Option<gio::Subprocess>>> = Rc::new(RefCell::new(None));
     let sub_kill = Rc::clone(&sub_cell);
@@ -548,6 +551,7 @@ fn build_ui(app: &Application) {
         }
     });
 
+    if is_sway() {
     glib::spawn_future_local(async move {
         let args = ["swaymsg", "-r", "-m", "-t", "subscribe", r#"["window","workspace"]"#]
             .map(OsStr::new);
@@ -563,6 +567,7 @@ fn build_ui(app: &Application) {
             let _ = update();
         }
     });
+    }
 
     window.set_child(Some(&taskbar));
     window.present();
