@@ -21,6 +21,7 @@ use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 const MAX_RESULTS: usize = 6;
+type ToggleSlot = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 #[derive(Clone)]
 enum SearchAction {
@@ -96,11 +97,16 @@ fn main() -> glib::ExitCode {
     let app = Application::builder()
         .application_id("dev.minios.home")
         .build();
-    app.connect_activate(|app| {
+    let toggle_cb: ToggleSlot = Rc::new(RefCell::new(None));
+    let toggle_act = Rc::clone(&toggle_cb);
+    app.connect_activate(move |app| {
         if !app.windows().is_empty() {
+            if let Some(cb) = toggle_act.borrow().as_ref() {
+                cb();
+            }
             return;
         }
-        build_ui(app);
+        build_ui(app, &toggle_act);
     });
     app.run()
 }
@@ -400,7 +406,7 @@ fn render_results(
     box_w.set_visible(true);
 }
 
-fn build_ui(app: &Application) {
+fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     myos_ui::load_css(FALLBACK_CSS);
 
     let window = ApplicationWindow::builder()
@@ -455,6 +461,10 @@ fn build_ui(app: &Application) {
             show_ai_answer(&rb_act, p);
         } else {
             if let Some(act) = picked { run_action(&act); }
+            if win_act.layer() == Layer::Overlay {
+                win_act.set_layer(Layer::Bottom);
+                win_act.remove_css_class("home-overlay-dim");
+            }
             entry.set_text("");
             rb_act.set_visible(false);
         }
@@ -466,13 +476,21 @@ fn build_ui(app: &Application) {
     let sel_k = Rc::clone(&selected);
     let rb_k = view.results_box.clone();
     let se_k = view.search.clone();
+    let win_k = window.clone();
+    let excl_k = Rc::clone(&is_exclusive);
     key_ctrl.connect_key_pressed(move |_, key, _, _| {
-        if key == gdk::Key::Escape && rb_k.is_visible() {
+        if key == gdk::Key::Escape && (rb_k.is_visible() || win_k.layer() == Layer::Overlay) {
             se_k.set_text("");
             rb_k.set_visible(false);
             is_k.borrow_mut().clear();
             rs_k.borrow_mut().clear();
             sel_k.set(0);
+            if win_k.layer() == Layer::Overlay {
+                win_k.set_layer(Layer::Bottom);
+                win_k.remove_css_class("home-overlay-dim");
+                win_k.set_keyboard_mode(KeyboardMode::OnDemand);
+                excl_k.set(false);
+            }
             return glib::Propagation::Stop;
         }
         let len = is_k.borrow().len();
@@ -528,9 +546,32 @@ fn build_ui(app: &Application) {
     let search_f = view.search.clone();
     let greet_f = view.greeting.clone();
     let excl_f = Rc::clone(&is_exclusive);
+    let toggle_overlay: Rc<dyn Fn()> = Rc::new({
+        let (w, e, se, rb) = (window.clone(), Rc::clone(&is_exclusive), view.search.clone(), view.results_box.clone());
+        move || {
+            if w.layer() == Layer::Overlay {
+                w.set_layer(Layer::Bottom);
+                w.remove_css_class("home-overlay-dim");
+                w.set_keyboard_mode(KeyboardMode::OnDemand);
+                e.set(false);
+                se.set_text("");
+                rb.set_visible(false);
+            } else {
+                w.set_layer(Layer::Overlay);
+                w.add_css_class("home-overlay-dim");
+                w.set_keyboard_mode(KeyboardMode::Exclusive);
+                e.set(true);
+                se.set_text("");
+                rb.set_visible(false);
+                se.grab_focus();
+            }
+        }
+    });
+    *toggle_slot.borrow_mut() = Some(toggle_overlay);
+
     let focus_busy = Rc::new(Cell::new(false));
     glib::timeout_add_local(std::time::Duration::from_millis(750), move || {
-        if focus_busy.replace(true) { return glib::ControlFlow::Continue; }
+        if win_f.layer() == Layer::Overlay || focus_busy.replace(true) { return glib::ControlFlow::Continue; }
         let (wc, sc, gc, ec, fb) = (win_f.clone(), search_f.clone(), greet_f.clone(), Rc::clone(&excl_f), Rc::clone(&focus_busy));
         glib::spawn_future_local(async move {
             if let Ok((want, show_greet)) = gio::spawn_blocking(|| (home_workspace_is_empty(), home_greeting_enabled())).await {

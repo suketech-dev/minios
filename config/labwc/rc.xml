@@ -86,6 +86,12 @@
     <keybind key="W-space">
       <action name="Execute" command="minios-layout toggle"/>
     </keybind>
+    <keybind key="A-space">
+      <action name="Execute" command="/usr/local/bin/myos-home"/>
+    </keybind>
+    <keybind key="W-s">
+      <action name="Execute" command="/usr/local/bin/myos-home"/>
+    </keybind>
   </keyboard>
 
   <windowRules>

@@ -1909,6 +1909,8 @@ button.home-ai-btn {
   border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92); box-shadow: none;
 }
 button.home-ai-btn:hover { background-color: rgba(255, 255, 255, 0.18); }
+
+window.home-overlay-dim, window.home-overlay-dim.background { background-color: rgba(8, 10, 18, 0.52); }
 /* === MiniOS Zen UI (Dark — Floating Glass Dock & Airy Top Bar) === */
 window.bar-window, window.bar-window.background {
   background-color: rgba(16, 16, 20, 0.48);
