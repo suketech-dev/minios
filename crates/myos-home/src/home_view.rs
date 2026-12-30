@@ -30,7 +30,7 @@ pub fn build() -> HomeView {
     let search = gtk::SearchEntry::new();
     search.add_css_class("home-search");
     search.add_css_class("home-zen-search");
-    search.set_placeholder_text(Some("Search apps or web"));
+    search.set_placeholder_text(Some("Search apps, files, or commands"));
     search.set_halign(gtk::Align::Center);
     search.set_size_request(440, 46);
 

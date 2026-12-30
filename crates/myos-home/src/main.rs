@@ -1,3 +1,4 @@
+mod brain;
 mod calc;
 mod home_view;
 
@@ -26,6 +27,7 @@ enum SearchAction {
     App(&'static str, &'static str, &'static [&'static str]),
     Command(&'static [&'static str]),
     CopyText(String),
+    Brain(brain::BrainAction),
     WebSearch(String),
 }
 
@@ -104,24 +106,8 @@ fn main() -> glib::ExitCode {
 }
 
 
-fn control_is_running() -> bool {
-    std::fs::read_dir("/proc")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .any(|e| {
-            e.file_name()
-                .to_str()
-                .is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))
-                && std::fs::read_to_string(e.path().join("comm"))
-                    .is_ok_and(|c| c.trim() == "myos-control")
-        })
-}
 
 fn home_workspace_is_empty() -> bool {
-    if control_is_running() {
-        return false;
-    }
     if std::env::var_os("SWAYSOCK").is_none() {
         return !std::process::Command::new("wlrctl")
             .args(["toplevel", "find", "state:unminimized"])
@@ -201,24 +187,32 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
     scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(b.1.name)));
 
     let mut items: Vec<SearchItem> = Vec::new();
+    let to_item = |m: brain::BrainMatch| SearchItem {
+        label: m.label, icon_file: "", fallback_icon: m.fallback_icon, action: SearchAction::Brain(m.action),
+    };
+    if let Some(m) = brain::parse_command(q) {
+        items.push(to_item(m));
+    }
+    if q.starts_with('>') {
+        items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
+        return items;
+    }
+    if let Some(fq) = q.strip_prefix("f ").or_else(|| q.strip_prefix("file ")) {
+        items.extend(brain::search_files(fq, MAX_RESULTS.saturating_sub(1)).into_iter().map(to_item));
+        items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
+        return items;
+    }
     if let Some(ans) = calc::eval_expr(q) {
-        items.push(SearchItem {
-            label: format!("= {ans}  (Enter to copy)"),
-            icon_file: "",
-            fallback_icon: "accessories-calculator-symbolic",
-            action: SearchAction::CopyText(ans),
-        });
+        items.push(SearchItem { label: format!("= {ans}  (Enter to copy)"), icon_file: "", fallback_icon: "accessories-calculator-symbolic", action: SearchAction::CopyText(ans) });
     }
     let rem = MAX_RESULTS.saturating_sub(1 + items.len());
-    items.extend(scored
-        .into_iter()
-        .take(rem)
-        .map(|(_, app)| SearchItem {
-            label: app.name.to_string(),
-            icon_file: app.icon_file,
-            fallback_icon: app.fallback_icon,
-            action: (app.action)(),
-        }));
+    items.extend(scored.into_iter().take(rem).map(|(_, app)| SearchItem {
+        label: app.name.to_string(), icon_file: app.icon_file, fallback_icon: app.fallback_icon, action: (app.action)(),
+    }));
+    if q.chars().count() >= 3 && items.len() + 1 < MAX_RESULTS {
+        let left = MAX_RESULTS.saturating_sub(1 + items.len());
+        items.extend(brain::search_files(q, left).into_iter().map(to_item));
+    }
 
     items.push(SearchItem {
         label: format!("Search the web for \"{q}\""),
@@ -253,6 +247,7 @@ fn run_action(action: &SearchAction) {
         SearchAction::CopyText(val) => {
             spawn_detached("wl-copy", &["--", val]);
         }
+        SearchAction::Brain(act) => brain::execute(act),
         SearchAction::WebSearch(q) => {
             let url = if q.starts_with("http://") || q.starts_with("https://") {
                 q.clone()
