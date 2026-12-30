@@ -2,6 +2,7 @@ mod blur;
 mod display_ui;
 mod modal_ui;
 mod pages;
+mod pages_extra;
 mod personalize_ui;
 mod settings_ui;
 mod system;
@@ -120,12 +121,15 @@ fn build_ui(app: &Application) {
     stack.set_hexpand(true);
     stack.set_vexpand(true);
 
-    let items: [(&str, &str, &str, &str, GtkBox); 5] = [
+    let items: [(&str, &str, &str, &str, GtkBox); 8] = [
         ("appearance", "preferences-desktop-theme-symbolic", "Appearance", "appearance theme dark light wallpaper photo profile", pages::build_appearance_page(&window, &status_lbl, is_light)),
         ("display", "video-display-symbolic", "Display", "display brightness scale hidpi monitor screen resolution", pages::build_display_page(&status_lbl)),
+        ("network", "network-wireless-signal-excellent-symbolic", "Network & Bluetooth", "network wifi wireless bluetooth pair scan ip hotspot", pages_extra::build_network_page(&status_lbl)),
+        ("sound", "audio-volume-high-symbolic", "Sound", "sound audio volume output speakers headphones microphone mute", pages_extra::build_sound_page(&status_lbl)),
         ("power", "system-shutdown-symbolic", "Power & Lock", "power lock suspend sleep timeout battery memory storage uptime monitor", pages::build_power_page(&status_lbl)),
+        ("devices", "input-keyboard-symbolic", "Devices & Input", "devices input trackpad touchpad scroll tap bluetooth microphone keyboard backlight layout shortcuts cmd", pages::build_devices_page(&status_lbl)),
         ("privacy", "security-high-symbolic", "Privacy & Security", "privacy security firewall ufw ssh audit vault encrypted gocryptfs", pages::build_privacy_page(&status_lbl)),
-        ("devices", "input-keyboard-symbolic", "Devices & Input", "devices input bluetooth microphone keyboard backlight layout shortcuts cmd", pages::build_devices_page(&status_lbl)),
+        ("system", "computer-symbolic", "System", "system about hardware battery health cycles updates version", pages_extra::build_system_page(&status_lbl)),
     ];
 
     let mut nav_entries: Vec<(String, String, Button)> = Vec::new();

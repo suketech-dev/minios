@@ -14,7 +14,7 @@ use crate::system::{
 use crate::widgets::{make_bento_tile, make_card, slider_block};
 use crate::{display_ui, personalize_ui, settings_ui};
 
-fn page_shell(title: &str, subtitle: &str) -> GtkBox {
+pub(crate) fn page_shell(title: &str, subtitle: &str) -> GtkBox {
     let page = GtkBox::new(Orientation::Vertical, 14);
     page.add_css_class("sys-page");
     let hdr = GtkBox::new(Orientation::Vertical, 2);
@@ -47,6 +47,8 @@ pub(crate) fn build_appearance_page(
         hero_bg.set_paintable(Some(&tex));
     }
     hero_bg.set_can_shrink(true);
+    #[allow(deprecated)]
+    hero_bg.set_keep_aspect_ratio(false);
     hero_bg.set_size_request(-1, 108);
     hero_wrap.set_child(Some(&hero_bg));
 
@@ -249,7 +251,7 @@ pub(crate) fn build_privacy_page(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Devices & Input", "Bluetooth, microphone, keyboard backlight, and shortcuts");
+    let page = page_shell("Devices & Input", "Bluetooth, microphone, trackpad, keyboard backlight, and shortcuts");
     let row = GtkBox::new(Orientation::Horizontal, 12);
     row.set_homogeneous(true);
 
@@ -330,6 +332,7 @@ pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
         page.append(&kcard);
     }
 
+    page.append(&crate::pages_extra::build_trackpad_card(status_lbl));
     page.append(&settings_ui::build_keyboard_shortcuts_card(status_lbl));
     page
 }

@@ -1,0 +1,408 @@
+use std::path::PathBuf;
+use std::process::Command;
+use std::rc::Rc;
+
+use gtk4::gio;
+use gtk4::glib;
+use gtk4::prelude::*;
+use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, Switch};
+use myos_core::proc::{cmd_out, cmd_out_any, home_dir};
+use myos_core::{audio, SystemRunner};
+
+use crate::pages::page_shell;
+use crate::system::{latest_sender, mic_is_muted, mic_toggle_mute};
+use crate::widgets::{make_card, set_status, slider_block};
+
+pub(crate) fn rewrite_xml_bool(xml: &str, tag: &str, enabled: bool) -> String {
+    let val = if enabled { "yes" } else { "no" };
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    if let (Some(a), Some(b)) = (xml.find(&open), xml.find(&close)) {
+        if a < b {
+            let mut out = String::with_capacity(xml.len() + 4);
+            out.push_str(&xml[..a + open.len()]);
+            out.push_str(val);
+            out.push_str(&xml[b..]);
+            return out;
+        }
+    }
+    xml.to_string()
+}
+
+fn read_xml_bool(xml: &str, tag: &str, default_val: bool) -> bool {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    if let (Some(a), Some(b)) = (xml.find(&open), xml.find(&close)) {
+        if a < b {
+            return xml[a + open.len()..b].trim().eq_ignore_ascii_case("yes");
+        }
+    }
+    default_val
+}
+
+pub(crate) fn build_trackpad_card(status_lbl: &Label) -> GtkBox {
+    let card = make_card(10);
+    let t = Label::new(Some("Trackpad"));
+    t.add_css_class("section-title");
+    t.set_xalign(0.0);
+    card.append(&t);
+
+    let rc_path: PathBuf = home_dir().join(".config/labwc/rc.xml");
+    let xml = std::fs::read_to_string(&rc_path).unwrap_or_default();
+
+    for (title, sub, tag, def) in [
+        ("Natural Scrolling", "Content tracks finger movement", "naturalScroll", true),
+        ("Tap to Click", "Tap trackpad with one finger to click", "tap", true),
+    ] {
+        let row = GtkBox::new(Orientation::Horizontal, 10);
+        row.set_valign(Align::Center);
+        let col = GtkBox::new(Orientation::Vertical, 1);
+        col.set_hexpand(true);
+        let l1 = Label::new(Some(title));
+        l1.set_xalign(0.0);
+        let l2 = Label::new(Some(sub));
+        l2.add_css_class("bento-sub");
+        l2.set_xalign(0.0);
+        col.append(&l1);
+        col.append(&l2);
+        let sw = Switch::new();
+        sw.set_active(read_xml_bool(&xml, tag, def));
+        sw.set_valign(Align::Center);
+        let (rp, st) = (rc_path.clone(), status_lbl.clone());
+        sw.connect_state_set(move |_, active| {
+            if let Ok(cur) = std::fs::read_to_string(&rp) {
+                let updated = rewrite_xml_bool(&cur, tag, active);
+                if std::fs::write(&rp, updated).is_ok() {
+                    let _ = Command::new("labwc").arg("--reconfigure").status();
+                    set_status(&st, &format!("{title}: {}", if active { "On" } else { "Off" }));
+                }
+            }
+            glib::Propagation::Proceed
+        });
+        row.append(&col);
+        row.append(&sw);
+        card.append(&row);
+    }
+    card
+}
+
+pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Network & Bluetooth", "Active IP address, saved Wi-Fi profiles, and paired devices");
+
+    let ip_card = make_card(8);
+    let ip_t = Label::new(Some("Active Connection"));
+    ip_t.add_css_class("section-title");
+    ip_t.set_xalign(0.0);
+    let ip_lbl = Label::new(Some("Loading…"));
+    ip_lbl.add_css_class("bento-sub");
+    ip_lbl.set_xalign(0.0);
+    ip_lbl.set_selectable(true);
+    ip_card.append(&ip_t);
+    ip_card.append(&ip_lbl);
+    {
+        let l = ip_lbl.clone();
+        glib::spawn_future_local(async move {
+            let txt = gio::spawn_blocking(|| {
+                let raw = cmd_out("ip", &["-brief", "addr", "show", "up"]);
+                let lines: Vec<String> = raw.lines()
+                    .filter(|x| !x.starts_with("lo "))
+                    .map(|x| {
+                        let parts: Vec<&str> = x.split_whitespace().collect();
+                        let iface = parts.first().copied().unwrap_or("?");
+                        let ipv4 = parts.iter().skip(2).find(|a| a.contains('.')).copied().unwrap_or("No IPv4");
+                        format!("{iface}  ·  {ipv4}")
+                    })
+                    .collect();
+                if lines.is_empty() { "No active network interface".into() } else { lines.join("\n") }
+            }).await.unwrap_or_else(|_| "Unavailable".into());
+            l.set_text(&txt);
+        });
+    }
+    page.append(&ip_card);
+
+    let wifi_card = make_card(8);
+    let wh = GtkBox::new(Orientation::Horizontal, 8);
+    let wt = Label::new(Some("Saved Wi-Fi Networks"));
+    wt.add_css_class("section-title");
+    wt.set_xalign(0.0);
+    wt.set_hexpand(true);
+    let wref = Button::with_label("Refresh");
+    wref.add_css_class("ctrl-pill-btn");
+    wh.append(&wt);
+    wh.append(&wref);
+    let wlist = GtkBox::new(Orientation::Vertical, 6);
+    wifi_card.append(&wh);
+    wifi_card.append(&wlist);
+
+    let load_saved: Rc<dyn Fn()> = {
+        let (wl, st) = (wlist.clone(), status_lbl.clone());
+        Rc::new(move || {
+            let (wl, st) = (wl.clone(), st.clone());
+            glib::spawn_future_local(async move {
+                let rows = gio::spawn_blocking(|| {
+                    cmd_out("nmcli", &["-t", "-f", "NAME,TYPE,ACTIVE", "con", "show"])
+                        .lines()
+                        .filter_map(|l| {
+                            let p: Vec<&str> = l.split(':').collect();
+                            if p.len() >= 3 && p[1] == "802-11-wireless" {
+                                Some((p[0].to_string(), p[2] == "yes"))
+                            } else { None }
+                        })
+                        .collect::<Vec<_>>()
+                }).await.unwrap_or_default();
+                while let Some(c) = wl.first_child() { wl.remove(&c); }
+                if rows.is_empty() {
+                    let e = Label::new(Some("No saved Wi-Fi profiles"));
+                    e.add_css_class("bento-sub");
+                    e.set_xalign(0.0);
+                    wl.append(&e);
+                    return;
+                }
+                for (name, active) in rows {
+                    let r = GtkBox::new(Orientation::Horizontal, 8);
+                    let nl = Label::new(Some(&name));
+                    nl.set_xalign(0.0);
+                    nl.set_hexpand(true);
+                    r.append(&nl);
+                    if active {
+                        let b = Label::new(Some("Connected"));
+                        b.add_css_class("settings-badge");
+                        b.add_css_class("badge-ok");
+                        r.append(&b);
+                    } else {
+                        let fbtn = Button::with_label("Forget");
+                        fbtn.add_css_class("ctrl-pill-btn");
+                        let (nm, st2, rc_row) = (name.clone(), st.clone(), r.clone());
+                        fbtn.connect_clicked(move |b| {
+                            b.set_sensitive(false);
+                            let (nm2, st3, row2) = (nm.clone(), st2.clone(), rc_row.clone());
+                            glib::spawn_future_local(async move {
+                                let _ = gio::spawn_blocking(move || cmd_out_any("nmcli", &["con", "delete", &nm2])).await;
+                                row2.set_visible(false);
+                                set_status(&st3, "Saved Wi-Fi profile removed");
+                            });
+                        });
+                        r.append(&fbtn);
+                    }
+                    wl.append(&r);
+                }
+            });
+        })
+    };
+    load_saved();
+    { let f = Rc::clone(&load_saved); wref.connect_clicked(move |_| f()); }
+    page.append(&wifi_card);
+    page
+}
+
+pub(crate) fn build_sound_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("Sound", "Output volume, playback device, and microphone");
+    let vol_card = make_card(12);
+    let cur = audio::get_state(&SystemRunner).unwrap_or(audio::AudioState { volume_percent: 50, muted: false });
+    let (vw, vs, vv) = slider_block("audio-volume-high-symbolic", "Output Volume", cur.volume_percent, 0.0);
+    let tx = latest_sender(|v| { let _ = audio::set_volume(&SystemRunner, v); });
+    vs.connect_value_changed(move |s| {
+        let pct = s.value().round().clamp(0.0, 100.0) as u8;
+        vv.set_text(&format!("{pct}%"));
+        let _ = tx.send(pct);
+    });
+    vs.add_css_class("slider-blue");
+    vol_card.append(&vw);
+
+    let mute_row = GtkBox::new(Orientation::Horizontal, 8);
+    let ml = Label::new(Some("Mute Output"));
+    ml.set_xalign(0.0);
+    ml.set_hexpand(true);
+    let msw = Switch::new();
+    msw.set_active(cur.muted);
+    let st_m = status_lbl.clone();
+    msw.connect_state_set(move |_, active| {
+        let _ = audio::set_mute(&SystemRunner, active);
+        set_status(&st_m, if active { "Output muted" } else { "Output unmuted" });
+        glib::Propagation::Proceed
+    });
+    mute_row.append(&ml);
+    mute_row.append(&msw);
+    vol_card.append(&mute_row);
+    page.append(&vol_card);
+
+    let dev_card = make_card(8);
+    let dt = Label::new(Some("Output Device"));
+    dt.add_css_class("section-title");
+    dt.set_xalign(0.0);
+    dev_card.append(&dt);
+    let sinks = audio::list_sinks(&SystemRunner).unwrap_or_default();
+    if sinks.is_empty() {
+        let e = Label::new(Some("No output devices detected"));
+        e.add_css_class("bento-sub");
+        e.set_xalign(0.0);
+        dev_card.append(&e);
+    } else {
+        let btns: Rc<Vec<(u32, Button)>> = Rc::new(sinks.iter().map(|sk| {
+            let b = Button::with_label(&sk.name);
+            b.add_css_class("audio-sink-pill");
+            if sk.is_default { b.add_css_class("is-active"); }
+            dev_card.append(&b);
+            (sk.id, b)
+        }).collect());
+        for (sid, b) in btns.iter() {
+            let (all, id, st) = (Rc::clone(&btns), *sid, status_lbl.clone());
+            b.connect_clicked(move |_| {
+                if audio::set_default_sink(&SystemRunner, id).is_ok() {
+                    for (oid, ob) in all.iter() {
+                        if *oid == id { ob.add_css_class("is-active"); } else { ob.remove_css_class("is-active"); }
+                    }
+                    set_status(&st, "Output device switched");
+                }
+            });
+        }
+    }
+    page.append(&dev_card);
+
+    let mic_card = make_card(8);
+    let mr = GtkBox::new(Orientation::Horizontal, 8);
+    let mt = Label::new(Some("Microphone Input"));
+    mt.add_css_class("section-title");
+    mt.set_xalign(0.0);
+    mt.set_hexpand(true);
+    let mic_sw = Switch::new();
+    mic_sw.set_active(!mic_is_muted());
+    let st_i = status_lbl.clone();
+    mic_sw.connect_state_set(move |_, active| {
+        if mic_is_muted() == active { let _ = mic_toggle_mute(); }
+        set_status(&st_i, if active { "Microphone enabled" } else { "Microphone muted" });
+        glib::Propagation::Proceed
+    });
+    mr.append(&mt);
+    mr.append(&mic_sw);
+    mic_card.append(&mr);
+    page.append(&mic_card);
+    page
+}
+
+pub(crate) fn calc_battery_health_pct(full: u64, design: u64) -> Option<u8> {
+    if design == 0 { return None; }
+    Some(((full.saturating_mul(100)) / design).min(100) as u8)
+}
+
+fn read_bat_field(name: &str) -> Option<String> {
+    for bat in ["BAT0", "BAT1"] {
+        let p = format!("/sys/class/power_supply/{bat}/{name}");
+        if let Ok(v) = std::fs::read_to_string(&p) {
+            return Some(v.trim().to_string());
+        }
+    }
+    None
+}
+
+pub(crate) fn build_system_page(status_lbl: &Label) -> GtkBox {
+    let page = page_shell("System", "Hardware identity, battery health, and maintenance");
+
+    let about = make_card(8);
+    let at = Label::new(Some("About MiniOS"));
+    at.add_css_class("section-title");
+    at.set_xalign(0.0);
+    about.append(&at);
+    let kernel = cmd_out("uname", &["-sr"]);
+    let host = cmd_out("hostname", &[]);
+    for (k, v) in [
+        ("OS", "MiniOS (Debian 13 trixie · labwc)"),
+        ("Kernel", if kernel.is_empty() { "Linux" } else { &kernel }),
+        ("Hostname", if host.is_empty() { "minios" } else { &host }),
+    ] {
+        let r = GtkBox::new(Orientation::Horizontal, 8);
+        let kl = Label::new(Some(k));
+        kl.add_css_class("bento-sub");
+        kl.set_xalign(0.0);
+        kl.set_hexpand(true);
+        let vl = Label::new(Some(v));
+        vl.set_xalign(1.0);
+        r.append(&kl);
+        r.append(&vl);
+        about.append(&r);
+    }
+    page.append(&about);
+
+    let bat = make_card(8);
+    let bt = Label::new(Some("Battery Health"));
+    bt.add_css_class("section-title");
+    bt.set_xalign(0.0);
+    bat.append(&bt);
+    let cap = read_bat_field("capacity").map(|c| format!("{c}%")).unwrap_or_else(|| "--".into());
+    let st = read_bat_field("status").unwrap_or_else(|| "Unknown".into());
+    let cyc = read_bat_field("cycle_count").unwrap_or_else(|| "--".into());
+    let health = read_bat_field("charge_full").and_then(|f| f.parse::<u64>().ok())
+        .zip(read_bat_field("charge_full_design").and_then(|d| d.parse::<u64>().ok()))
+        .and_then(|(f, d)| calc_battery_health_pct(f, d))
+        .map(|h| format!("{h}%"))
+        .unwrap_or_else(|| "--".into());
+    for (k, v) in [("Charge", format!("{cap} ({st})")), ("Maximum Capacity", health), ("Cycle Count", cyc)] {
+        let r = GtkBox::new(Orientation::Horizontal, 8);
+        let kl = Label::new(Some(k));
+        kl.add_css_class("bento-sub");
+        kl.set_xalign(0.0);
+        kl.set_hexpand(true);
+        let vl = Label::new(Some(&v));
+        vl.set_xalign(1.0);
+        r.append(&kl);
+        r.append(&vl);
+        bat.append(&r);
+    }
+    page.append(&bat);
+
+    let maint = make_card(8);
+    let mh = GtkBox::new(Orientation::Horizontal, 8);
+    let mt = Label::new(Some("Maintenance"));
+    mt.add_css_class("section-title");
+    mt.set_xalign(0.0);
+    mt.set_hexpand(true);
+    let mon = Button::with_label("System Monitor");
+    mon.add_css_class("ctrl-pill-btn");
+    mon.connect_clicked(|_| {
+        myos_core::proc::spawn_detached_env("myos-monitor", &[], None, &[("GSK_RENDERER", "cairo")]);
+    });
+    let upd = Button::with_label("Check Updates");
+    upd.add_css_class("ctrl-pill-btn");
+    let st_u = status_lbl.clone();
+    upd.connect_clicked(move |b| {
+        b.set_sensitive(false);
+        set_status(&st_u, "Checking package updates…");
+        let (b2, st2) = (b.clone(), st_u.clone());
+        glib::spawn_future_local(async move {
+            let cnt = gio::spawn_blocking(|| {
+                cmd_out_any("apt", &["list", "--upgradable"])
+                    .lines()
+                    .filter(|l| l.contains("[upgradable"))
+                    .count()
+            }).await.unwrap_or(0);
+            b2.set_sensitive(true);
+            set_status(&st2, &if cnt == 0 { "System is up to date".into() } else { format!("{cnt} package updates available") });
+        });
+    });
+    mh.append(&mt);
+    mh.append(&mon);
+    mh.append(&upd);
+    maint.append(&mh);
+    page.append(&maint);
+    page
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rewrites_labwc_bool_tags() {
+        let xml = "<device><naturalScroll>yes</naturalScroll><tap>no</tap></device>";
+        let u = rewrite_xml_bool(xml, "naturalScroll", false);
+        assert!(u.contains("<naturalScroll>no</naturalScroll>"));
+        assert!(!read_xml_bool(&u, "naturalScroll", true));
+        assert!(!read_xml_bool(&u, "tap", true));
+    }
+
+    #[test]
+    fn computes_battery_health_percentage() {
+        assert_eq!(calc_battery_health_pct(4_386_000, 7_150_000), Some(61));
+        assert_eq!(calc_battery_health_pct(100, 0), None);
+    }
+}
