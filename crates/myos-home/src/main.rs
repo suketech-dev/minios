@@ -13,7 +13,7 @@ use gtk4::glib;
 use myos_core::{memory, wifi, SystemRunner};
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, EventControllerKey,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, EventControllerKey,
     Image, Label, Orientation,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -135,69 +135,9 @@ fn home_workspace_is_empty() -> bool {
     false
 }
 
-fn load_css() {
-    let provider = CssProvider::new();
-    let user_css = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .map(|h| h.join(".config/myos/style.css"));
-
-    if let Some(ref path) = user_css {
-        if path.exists() {
-            provider.load_from_path(path);
-        } else {
-            #[allow(deprecated)]
-            provider.load_from_data(FALLBACK_CSS);
-        }
-        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
-        let watch_path = path.clone();
-        let watch_provider = provider.clone();
-        let last_mtime = std::cell::Cell::new(
-            std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
-        );
-        let gfile = gtk4::gio::File::for_path(&watch_path);
-        if let Ok(monitor) = gfile.monitor_file(
-            gtk4::gio::FileMonitorFlags::NONE,
-            gtk4::gio::Cancellable::NONE,
-        ) {
-            monitor.connect_changed(move |_, _, _, _| {
-                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-                if cur.is_some() && cur != last_mtime.get() {
-                    last_mtime.set(cur);
-                    watch_provider.load_from_path(&watch_path);
-                }
-            });
-            thread_local! {
-                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
-                    const { std::cell::RefCell::new(None) };
-            }
-            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
-        }
-    } else {
-        #[allow(deprecated)]
-        provider.load_from_data(FALLBACK_CSS);
-    }
-
-    if let Some(display) = gdk::Display::default() {
-        gtk4::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-    }
-}
 
 fn load_icon(icon_file: &str, fallback: &str) -> Image {
-    if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
-        let p = home.join(".config/myos/icons").join(icon_file);
-        if p.exists() {
-            let img = Image::from_file(p);
-            img.set_pixel_size(32);
-            return img;
-        }
-    }
-    let img = Image::from_icon_name(fallback);
-    img.set_pixel_size(32);
-    img
+    myos_ui::load_icon(icon_file, fallback, 32)
 }
 
 fn spawn_detached(cmd: &str, args: &[&str]) {
@@ -380,7 +320,7 @@ fn render_results(
 }
 
 fn build_ui(app: &Application) {
-    load_css();
+    myos_ui::load_css(FALLBACK_CSS);
 
     let window = ApplicationWindow::builder()
         .application(app)

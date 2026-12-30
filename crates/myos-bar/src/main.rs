@@ -1,6 +1,5 @@
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
-use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
 use std::time::Duration;
@@ -9,7 +8,7 @@ use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, CssProvider, Image,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Image,
     Label, MenuButton, Orientation, Popover, ProgressBar, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
@@ -27,56 +26,6 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
-fn load_css() {
-    let provider = CssProvider::new();
-    let user_css = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .map(|h| h.join(".config/myos/style.css"));
-
-    if let Some(ref path) = user_css {
-        if path.exists() {
-            provider.load_from_path(path);
-        } else {
-            #[allow(deprecated)]
-            provider.load_from_data(FALLBACK_CSS);
-        }
-        // minios_css_watch: event-driven hot-reload via gio::FileMonitor
-        let watch_path = path.clone();
-        let watch_provider = provider.clone();
-        let last_mtime = std::cell::Cell::new(
-            std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok(),
-        );
-        let gfile = gtk4::gio::File::for_path(&watch_path);
-        if let Ok(monitor) = gfile.monitor_file(
-            gtk4::gio::FileMonitorFlags::NONE,
-            gtk4::gio::Cancellable::NONE,
-        ) {
-            monitor.connect_changed(move |_, _, _, _| {
-                let cur = std::fs::metadata(&watch_path).and_then(|m| m.modified()).ok();
-                if cur.is_some() && cur != last_mtime.get() {
-                    last_mtime.set(cur);
-                    watch_provider.load_from_path(&watch_path);
-                }
-            });
-            thread_local! {
-                static CSS_MONITOR: std::cell::RefCell<Option<gtk4::gio::FileMonitor>> =
-                    const { std::cell::RefCell::new(None) };
-            }
-            CSS_MONITOR.with(|slot| *slot.borrow_mut() = Some(monitor));
-        }
-    } else {
-        #[allow(deprecated)]
-        provider.load_from_data(FALLBACK_CSS);
-    }
-
-    if let Some(display) = gtk4::gdk::Display::default() {
-        gtk4::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
-    }
-}
 
 fn spawn_reaped(program: &str, args: &[&str], cairo: bool) {
     let mut cmd = Command::new(program);
@@ -316,7 +265,7 @@ fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
 }
 
 fn build_ui(app: &Application) {
-    load_css();
+    myos_ui::load_css(FALLBACK_CSS);
 
     let window = ApplicationWindow::builder()
         .application(app)

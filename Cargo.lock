@@ -483,6 +483,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "myos-core",
+ "myos-ui",
 ]
 
 [[package]]
@@ -492,6 +493,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "myos-core",
+ "myos-ui",
 ]
 
 [[package]]
@@ -505,6 +507,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "myos-core",
+ "myos-ui",
 ]
 
 [[package]]
@@ -513,6 +516,14 @@ version = "0.1.0"
 dependencies = [
  "gtk4",
  "gtk4-layer-shell",
+ "myos-ui",
+]
+
+[[package]]
+name = "myos-ui"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
 ]
 
 [[package]]

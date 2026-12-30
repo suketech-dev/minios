@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/myos-core",
+    "crates/myos-ui",
     "crates/myos-bar",
     "crates/myos-launcher",
     "crates/myos-control",
@@ -15,6 +16,7 @@ license = "MIT"
 
 [workspace.dependencies]
 myos-core = { path = "crates/myos-core" }
+myos-ui = { path = "crates/myos-ui" }
 gtk4 = "0.9"
 gtk4-layer-shell = "0.4"
 
