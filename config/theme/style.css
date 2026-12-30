@@ -2009,3 +2009,5 @@ popover.bar-power-popover.background > contents {
   box-shadow: none;
   padding: 0;
 }
+/* minios-about-shadow-fix */
+.about-card { margin: 32px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.40); border: 1px solid rgba(255, 255, 255, 0.16); }

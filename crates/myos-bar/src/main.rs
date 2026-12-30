@@ -753,8 +753,12 @@ thread_local! {
 
 fn show_about_dialog() {
     if let Some(prev) = ABOUT_OPEN.with(|slot| slot.borrow_mut().take()) {
-        prev.close();
-        return;
+        if prev.is_visible() {
+            ABOUT_OPEN.with(|slot| *slot.borrow_mut() = Some(prev.clone()));
+            prev.present();
+            return;
+        }
+        prev.destroy();
     }
 
     let win = gtk4::Window::builder()
@@ -765,7 +769,7 @@ fn show_about_dialog() {
     win.add_css_class("about-window");
     win.init_layer_shell();
     win.set_layer(Layer::Overlay);
-    win.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::OnDemand);
+    win.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::Exclusive);
 
     let root = GtkBox::new(Orientation::Vertical, 14);
     root.add_css_class("about-card");
@@ -831,6 +835,10 @@ fn show_about_dialog() {
     });
     win.add_controller(key_ctrl);
 
+    win.connect_close_request(|_| {
+        ABOUT_OPEN.with(|slot| *slot.borrow_mut() = None);
+        gtk4::glib::Propagation::Proceed
+    });
     win.connect_destroy(|_| {
         ABOUT_OPEN.with(|slot| *slot.borrow_mut() = None);
     });
