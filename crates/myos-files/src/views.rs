@@ -10,7 +10,7 @@ use myos_core::proc::home_dir;
 
 use crate::fs_model::{
     breadcrumb_segments, disk_usage, format_age, format_size, is_image_file, read_dir_entries,
-    FileEntry, SortDir, SortKey,
+    FileEntry,
 };
 use crate::state::{open_path, AppState, ViewMode};
 use crate::thumb_cache::{decode_scaled_image, raw_to_texture, ThumbCache};

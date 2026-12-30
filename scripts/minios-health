@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="$HOME/.cargo/bin:$PATH"
+ROOT="${MINIOS_REPO:-$HOME/myos}"
+cd "$ROOT"
+
+PASS=0; FAIL=0
+ok()   { printf "  [PASS] %s\n" "$1"; PASS=$((PASS+1)); }
+fail() { printf "  [FAIL] %s\n" "$1"; FAIL=$((FAIL+1)); }
+
+echo "=== MiniOS Codebase Health Check ==="
+
+# 1. CSS bundle sync
+if ./scripts/minios-css-build --check >/dev/null 2>&1; then
+  ok "CSS bundles in sync with config/theme/parts/"
+else
+  fail "CSS bundles out of sync (run scripts/minios-css-build)"
+fi
+
+# 2. Workspace tests
+if cargo test --workspace --quiet >/dev/null 2>&1; then
+  ok "cargo test --workspace passed"
+else
+  fail "cargo test --workspace failed"
+fi
+
+# 3. Zero compiler warnings
+if RUSTFLAGS="-D warnings" cargo check --workspace --quiet >/dev/null 2>&1; then
+  ok "0 compiler warnings (RUSTFLAGS=-D warnings)"
+else
+  fail "Compiler warnings detected"
+fi
+
+# 4. Zero #[allow(dead_code)]
+DC=$({ grep -rn "allow(dead_code)" crates/ 2>/dev/null || true; } | wc -l)
+if [[ "$DC" -eq 0 ]]; then
+  ok "0 #[allow(dead_code)] suppresses"
+else
+  fail "$DC #[allow(dead_code)] found"
+fi
+
+# 5. Zero unsafe blocks
+UN=$({ grep -rnE "\bunsafe\s*\{" crates/ 2>/dev/null || true; } | wc -l)
+if [[ "$UN" -eq 0 ]]; then
+  ok "0 unsafe blocks in crates/"
+else
+  fail "$UN unsafe block(s) found"
+fi
+
+# 6. File size guardrail (<= 1000 lines per .rs file)
+BIG=$(find crates -name '*.rs' -exec wc -l {} + | awk '$2 != "total" && $1 > 1000 {print $1 " " $2}')
+if [[ -z "$BIG" ]]; then
+  ok "All .rs files <= 1000 lines"
+else
+  fail "Oversized .rs files (>1000 LOC): $BIG"
+fi
+
+echo "=== Summary: $PASS PASS, $FAIL FAIL ==="
+[[ "$FAIL" -eq 0 ]]

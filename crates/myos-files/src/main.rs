@@ -15,17 +15,14 @@ use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, Entry, EventControllerKey, Picture,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, Entry, EventControllerKey,
     FlowBox, GestureClick, Image, Label, ListBox, Orientation, Popover, ProgressBar,
     ScrolledWindow, SearchEntry, SelectionMode, Separator, Stack, StackTransitionType,
 };
 
-use fs_model::{
-    breadcrumb_segments, disk_usage, format_age, format_size, read_dir_entries,
-    is_image_file, tab_title_for_path, SortDir, SortKey,
-};
+use fs_model::{tab_title_for_path, SortDir, SortKey};
 use quicklook::QuickLookPane;
-use thumb_cache::{decode_scaled_image, raw_to_texture, ThumbCache};
+use thumb_cache::ThumbCache;
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
