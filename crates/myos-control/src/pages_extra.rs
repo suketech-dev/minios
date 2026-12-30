@@ -195,7 +195,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
     let bt_card = make_card(10);
     let bt_hdr = GtkBox::new(Orientation::Horizontal, 8);
     let bt_t = Label::new(Some("Bluetooth"));
-    bt_t.add_css_class("ctrl-card-title");
+    bt_t.add_css_class("section-title");
     bt_t.set_xalign(0.0);
     bt_t.set_hexpand(true);
     let bt_sw = gtk4::Switch::new();
@@ -228,7 +228,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
             let devs: Vec<String> = out.lines().filter_map(|l| l.splitn(3, ' ').nth(2).map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect();
             if devs.is_empty() {
                 let empty = Label::new(Some("No paired Bluetooth devices — pair new devices from Top Bar"));
-                empty.add_css_class("ctrl-card-sub");
+                empty.add_css_class("bento-sub");
                 empty.set_xalign(0.0);
                 bl.append(&empty);
             } else {
@@ -238,7 +238,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
                     nl.set_xalign(0.0);
                     nl.set_hexpand(true);
                     let tag = Label::new(Some("Paired"));
-                    tag.add_css_class("ctrl-card-sub");
+                    tag.add_css_class("bento-sub");
                     row.append(&nl);
                     row.append(&tag);
                     bl.append(&row);
@@ -484,7 +484,7 @@ pub(crate) fn set_privacy_bool(content: &str, key: &str, enabled: bool) -> Strin
 pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
     let card = make_card(10);
     let title = Label::new(Some("Privacy Controls"));
-    title.add_css_class("ctrl-card-title");
+    title.add_css_class("section-title");
     title.set_xalign(0.0);
     card.append(&title);
 
@@ -494,9 +494,10 @@ pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
         let txt = GtkBox::new(Orientation::Vertical, 2);
         txt.set_hexpand(true);
         let l = Label::new(Some(name));
+        l.add_css_class("ctrl-label");
         l.set_xalign(0.0);
         let s = Label::new(Some(sub));
-        s.add_css_class("ctrl-card-sub");
+        s.add_css_class("bento-sub");
         s.set_xalign(0.0);
         txt.append(&l);
         txt.append(&s);
@@ -540,11 +541,14 @@ pub(crate) fn build_privacy_controls_card(status_lbl: &Label) -> GtkBox {
         ("Wi-Fi Scan MAC Privacy", if mac_on { "Randomized" } else { "Default" }, mac_on),
     ] {
         let r = GtkBox::new(Orientation::Horizontal, 8);
+        r.add_css_class("settings-row");
         let kl = Label::new(Some(k));
+        kl.add_css_class("ctrl-label");
         kl.set_xalign(0.0);
         kl.set_hexpand(true);
         let vl = Label::new(Some(v));
-        vl.add_css_class(if ok { "sec-badge-ok" } else { "sec-badge-warn" });
+        vl.add_css_class("settings-badge");
+        vl.add_css_class(if ok { "settings-badge-ok" } else { "settings-badge-off" });
         r.append(&kl);
         r.append(&vl);
         card.append(&r);
