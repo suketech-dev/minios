@@ -16,7 +16,7 @@ if not key:
     print("No Gemini API key yet.\nSet it once:\n  echo YOUR_KEY > ~/.config/myos/ai.key && chmod 600 ~/.config/myos/ai.key")
     sys.exit(2)
 
-model = os.environ.get("MINIOS_AI_MODEL", "gemini-2.5-flash").strip()
+model = os.environ.get("MINIOS_AI_MODEL", "gemini-flash-latest").strip()
 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 body = {
     "system_instruction": {"parts": [{"text": "Answer concisely in plain text (no markdown tables, max 6 short lines) in the user's language."}]},
