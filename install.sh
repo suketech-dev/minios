@@ -59,11 +59,12 @@ THEME="dark"
 if [[ "$THEME" == "light" ]]; then
   install -m 644 config/labwc/themerc-light "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
   install -m 644 config/mako/config-light "$HOME/.config/mako/config"
+  cat config/theme/style.css config/theme/light.css > "$HOME/.config/myos/style.css"
 else
   install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
   install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
+  install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
 fi
-[[ -f "$HOME/.config/myos/style.css" ]] || install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
 
 PROFILE="$HOME/.bash_profile"
 touch "$PROFILE"
@@ -79,11 +80,14 @@ if [[ "$NO_RESTART" -eq 0 ]]; then
     export XDG_RUNTIME_DIR="$RUNTIME_DIR"
     export WAYLAND_DISPLAY="$WL_DISP"
     export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$RUNTIME_DIR/bus}"
+    export GSK_RENDERER=cairo
     if pgrep -u "$USER" -x labwc >/dev/null; then
       labwc --reconfigure >/dev/null 2>&1 || true
     fi
     pkill -x mako 2>/dev/null || true
-    command -v mako >/dev/null 2>&1 && setsid -f mako >/dev/null 2>&1 < /dev/null
+    if command -v mako >/dev/null 2>&1; then
+      setsid -f mako >/dev/null 2>&1 < /dev/null
+    fi
     for app in myos-bar myos-home myos-launcher; do
       setsid -f "$HOME/.local/bin/$app" >/dev/null 2>&1 < /dev/null
     done

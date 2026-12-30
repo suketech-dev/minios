@@ -521,11 +521,15 @@ fn build_ui(app: &Application) {
     let vol_tx = latest_sender(|v| {
         let _ = audio::set_volume(&SystemRunner, v);
     });
+    let syncing_vol = std::rc::Rc::new(std::cell::Cell::new(false));
+    let syncing_vol_cb = syncing_vol.clone();
     let vol_val_cb = vol_val.clone();
     vol_scale.connect_value_changed(move |s| {
         let pct = s.value().round().clamp(0.0, 100.0) as u8;
         vol_val_cb.set_text(&format!("{pct}%"));
-        let _ = vol_tx.send(pct);
+        if !syncing_vol_cb.get() {
+            let _ = vol_tx.send(pct);
+        }
     });
     vol_scale.add_css_class("slider-blue");
     let audio_sinks = audio::list_sinks(&SystemRunner).unwrap_or_default();
@@ -559,6 +563,7 @@ fn build_ui(app: &Application) {
             let btns_ref = sink_btns.clone();
             let scale_ref = vol_scale.clone();
             let val_ref = vol_val.clone();
+            let syncing_ref = syncing_vol.clone();
             btn.connect_clicked(move |_| {
                 for (id, b) in btns_ref.borrow().iter() {
                     if *id == sink_id {
@@ -569,6 +574,7 @@ fn build_ui(app: &Application) {
                 }
                 let scale_cb = scale_ref.clone();
                 let val_cb = val_ref.clone();
+                let syncing_cb = syncing_ref.clone();
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
                     let _ = audio::set_default_sink(&SystemRunner, sink_id);
@@ -578,7 +584,9 @@ fn build_ui(app: &Application) {
                 glib::timeout_add_local(std::time::Duration::from_millis(60), move || {
                     match rx.try_recv() {
                         Ok(Some(st)) => {
+                            syncing_cb.set(true);
                             scale_cb.set_value(st.volume_percent as f64);
+                            syncing_cb.set(false);
                             val_cb.set_text(&format!("{}%", st.volume_percent));
                             glib::ControlFlow::Break
                         }
