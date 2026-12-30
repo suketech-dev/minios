@@ -193,7 +193,8 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
     let popover = Popover::new();
     popover.add_css_class("bar-sys-popover");
     popover.set_has_arrow(false);
-    popover.set_offset(0, 6);
+    popover.set_position(gtk4::PositionType::Bottom);
+    popover.set_offset(0, 8);
 
     let root = GtkBox::new(Orientation::Vertical, 8);
     root.add_css_class("bar-pop-body");
@@ -231,10 +232,15 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
     pw_box.append(&pw_join);
 
     let list_box = GtkBox::new(Orientation::Vertical, 3);
+    let placeholder = Label::new(Some("Loading networks…"));
+    placeholder.add_css_class("bar-pop-status");
+    placeholder.set_xalign(0.0);
+    list_box.append(&placeholder);
+
     let scroll = ScrolledWindow::builder()
-        .min_content_height(140)
-        .max_content_height(240)
-        .propagate_natural_height(true)
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .min_content_height(160)
+        .max_content_height(260)
         .child(&list_box)
         .build();
 
@@ -261,10 +267,14 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
         );
         popover.connect_show(move |_| {
             pb.set_visible(false);
-            let on = wifi::is_enabled(&SystemRunner).unwrap_or(false);
-            sync_c.set(true);
-            sw_c.set_active(on);
-            sync_c.set(false);
+            let (sw_d, sync_d) = (sw_c.clone(), Rc::clone(&sync_c));
+            glib::spawn_future_local(async move {
+                if let Ok(on) = gio::spawn_blocking(|| wifi::is_enabled(&SystemRunner).unwrap_or(false)).await {
+                    sync_d.set(true);
+                    sw_d.set_active(on);
+                    sync_d.set(false);
+                }
+            });
             populate_wifi_list(&lb, &st, &pb, &pe, &ps, Some(&sb));
         });
     }
@@ -370,7 +380,8 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
     let popover = Popover::new();
     popover.add_css_class("bar-sys-popover");
     popover.set_has_arrow(false);
-    popover.set_offset(0, 6);
+    popover.set_position(gtk4::PositionType::Bottom);
+    popover.set_offset(0, 8);
 
     let root = GtkBox::new(Orientation::Vertical, 10);
     root.add_css_class("bar-pop-body");
