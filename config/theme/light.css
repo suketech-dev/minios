@@ -186,13 +186,21 @@ popover.bar-power-popover.background > contents,
     border-color: alpha(@c-dark, 0.22);
 }
 button.bar-power-item,
-button.bar-power-item.danger,
 .confirm-title { color: @c-dark; }
+button.bar-power-item.danger { color: @c-red; }
+button.bar-power-item.danger image {
+    color: @c-red;
+    -gtk-icon-palette: default @c-red;
+}
 .confirm-body { color: alpha(@c-dark, 0.72); }
 button.bar-power-item:hover { background-color: alpha(@c-dark, 0.08); }
 button.bar-power-item.danger:hover {
     background-color: @c-red;
     color: @c-light;
+}
+button.bar-power-item.danger:hover image {
+    color: @c-light;
+    -gtk-icon-palette: default @c-light;
 }
 separator.bar-power-sep { background-color: alpha(@c-dark, 0.14); }
 

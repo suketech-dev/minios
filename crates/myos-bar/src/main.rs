@@ -175,7 +175,7 @@ fn build_system_menu_button() -> MenuButton {
     let pa = popover.clone();
     about_btn.connect_clicked(move |_| {
         pa.popdown();
-        glib::idle_add_local_once(show_about_dialog);
+        glib::timeout_add_local_once(Duration::from_millis(40), show_about_dialog);
     });
     let p0 = popover.clone();
     ctrl_btn.connect_clicked(move |_| {
