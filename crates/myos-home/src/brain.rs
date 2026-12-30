@@ -58,8 +58,8 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
         }
         ("night" | "nightshift", Some("on"), None) => Some(item("Enable Night Shift (4200K)", "weather-clear-night-symbolic", BrainAction::NightShift(true))),
         ("night" | "nightshift", Some("off"), None) => Some(item("Disable Night Shift", "weather-clear-symbolic", BrainAction::NightShift(false))),
-        ("sleep" | "suspend", None, None) => Some(item("Sleep (Suspend)", "weather-clear-night-symbolic", BrainAction::Power(PowerKind::Suspend))),
-        ("reboot" | "restart", None, None) => Some(item("Restart Computer", "view-refresh-symbolic", BrainAction::Power(PowerKind::Reboot))),
+        ("sleep" | "suspend", None, None) => Some(item("Sleep (Suspend)", "sleep-symbolic", BrainAction::Power(PowerKind::Suspend))),
+        ("reboot" | "restart", None, None) => Some(item("Restart Computer", "reboot-symbolic", BrainAction::Power(PowerKind::Reboot))),
         ("shutdown" | "poweroff", None, None) => Some(item("Shut Down Computer", "system-shutdown-symbolic", BrainAction::Power(PowerKind::PowerOff))),
         _ => None,
     }
@@ -91,7 +91,7 @@ pub fn search_files_in_roots(raw: &str, home: &Path, roots: &[PathBuf], max_hits
             if is_dir && SKIP_DIRS.contains(&name.as_str()) { continue; }
             if name.to_lowercase().contains(&needle) {
                 let rel = path.strip_prefix(home).map(|p| format!("~/{}", p.display())).unwrap_or_else(|_| path.display().to_string());
-                let icon = if is_dir { "folder-symbolic" } else { "text-x-generic-symbolic" };
+                let icon = if is_dir { "folder" } else { "text-x-generic" };
                 hits.push(item(format!("{name}  —  {rel}"), icon, BrainAction::OpenPath(path.clone())));
             }
             if is_dir && depth < 3 { stack.push((path, depth + 1)); }

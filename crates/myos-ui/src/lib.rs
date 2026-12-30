@@ -57,10 +57,11 @@ pub fn load_css(fallback_css: &str) {
 
 /// Load a custom icon from ~/.config/myos/icons/<icon_file>, falling back to an icon theme name.
 pub fn load_icon(icon_file: &str, fallback: &str, pixel_size: i32) -> Image {
-    let custom = std::env::var_os("HOME")
-        .map(PathBuf::from)
+    let custom = (!icon_file.is_empty())
+        .then(|| std::env::var_os("HOME").map(PathBuf::from))
+        .flatten()
         .map(|h| h.join(".config/myos/icons").join(icon_file));
-    let img = if let Some(path) = custom.filter(|p| p.exists()) {
+    let img = if let Some(path) = custom.filter(|p| p.is_file()) {
         Image::from_file(&path)
     } else {
         Image::from_icon_name(fallback)

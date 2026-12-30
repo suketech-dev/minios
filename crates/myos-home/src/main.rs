@@ -80,14 +80,14 @@ const APPS: &[AppDef] = &[
         name: "Lock Vault",
         keywords: &["vault", "lock", "close"],
         icon_file: "",
-        fallback_icon: "changes-allow-symbolic",
+        fallback_icon: "lock-symbolic",
         action: || SearchAction::Command(&["minios-vault", "lock"]),
     },
     AppDef {
         name: "Lock Screen",
         keywords: &["lock", "gtklock", "sleep"],
         icon_file: "",
-        fallback_icon: "system-lock-screen-symbolic",
+        fallback_icon: "lock-symbolic",
         action: || SearchAction::Command(&["minios-lock"]),
     },
 ];
@@ -203,7 +203,7 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         return items;
     }
     if let Some(ans) = calc::eval_expr(q) {
-        items.push(SearchItem { label: format!("= {ans}  (Enter to copy)"), icon_file: "", fallback_icon: "accessories-calculator-symbolic", action: SearchAction::CopyText(ans) });
+        items.push(SearchItem { label: format!("= {ans}  (Enter to copy)"), icon_file: "", fallback_icon: "object-select-symbolic", action: SearchAction::CopyText(ans) });
     }
     let rem = MAX_RESULTS.saturating_sub(1 + items.len());
     items.extend(scored.into_iter().take(rem).map(|(_, app)| SearchItem {
@@ -307,6 +307,7 @@ fn render_results(
         lbl.set_xalign(0.0);
         lbl.set_hexpand(true);
         lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+        lbl.set_max_width_chars(42);
 
         row.append(&icon);
         row.append(&lbl);
