@@ -1,0 +1,78 @@
+/* === Home V7: Ultra-Minimal Centered Spotlight === */
+.home-zen-clock {
+  font-size: 72px;
+  font-weight: 300;
+  letter-spacing: -2px;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.28);
+  font-feature-settings: "tnum" 1;
+}
+.home-zen-date {
+  font-size: 16px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.80);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.26);
+}
+entry.home-search.home-zen-search,
+searchentry.home-search.home-zen-search {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 28px rgba(0, 0, 0, 0.22);
+  outline: none;
+  outline-width: 0;
+}
+entry.home-search.home-zen-search:focus-within,
+searchentry.home-search.home-zen-search:focus-within {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 10px 32px rgba(0, 0, 0, 0.28);
+  outline: none;
+  outline-width: 0;
+}
+searchentry.home-zen-search > text > placeholder {
+  color: rgba(245, 245, 247, 0.58);
+}
+.home-zen-results {
+  background-color: rgba(16, 20, 30, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.34);
+}
+.home-zen-results button.home-result-row {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.home-zen-results button.home-result-row:hover {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+.home-zen-results button.home-result-row.selected {
+  background-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.home-zen-results .home-result-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+
+.home-ai-card { padding: 8px 10px; }
+.home-ai-header { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.58); letter-spacing: 0.3px; }
+.home-ai-body { font-size: 13px; color: rgba(255, 255, 255, 0.94); line-height: 1.4; }
+button.home-ai-btn {
+  min-height: 28px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+  background-image: none; background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.92); box-shadow: none;
+}
+button.home-ai-btn:hover { background-color: rgba(255, 255, 255, 0.18); }
+
+window.home-overlay-dim, window.home-overlay-dim.background { background-color: rgba(8, 10, 18, 0.52); }
