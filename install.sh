@@ -75,6 +75,11 @@ if [[ -d config/icons/MiniOS ]]; then
   cp -a config/icons/MiniOS/. "$HOME/.local/share/icons/MiniOS/"
   mkdir -p "$HOME/.config/myos/icons"
   install -m 644 config/icons/MiniOS/scalable/apps/{home,terminal,browser,files,monitor,control}.svg "$HOME/.config/myos/icons/"
+  if [[ -d config/icons/minios-settings ]]; then
+    mkdir -p "$HOME/.local/share/icons/MiniOS/scalable/actions"
+    install -m 644 config/icons/minios-settings/*.svg "$HOME/.local/share/icons/MiniOS/scalable/actions/"
+    install -m 644 config/icons/minios-settings/minios-settings-appearance-symbolic.svg "$HOME/.local/share/icons/MiniOS/scalable/actions/preferences-desktop-theme-symbolic.svg"
+  fi
   gtk-update-icon-cache -f "$HOME/.local/share/icons/MiniOS" >/dev/null 2>&1 || true
 fi
 
