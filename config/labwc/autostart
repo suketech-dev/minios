@@ -15,3 +15,9 @@ GSK_RENDERER=cairo myos-home >/dev/null 2>&1 &
 GSK_RENDERER=cairo myos-bar >/dev/null 2>&1 &
 GSK_RENDERER=cairo myos-launcher >/dev/null 2>&1 &
 mako >/dev/null 2>&1 &
+
+# Auto-lock (5m), display off (8m), and lock before sleep
+swayidle -w \
+  timeout 300 'minios-lock' \
+  timeout 480 'wlopm --off "*"' resume 'wlopm --on "*"' \
+  before-sleep 'minios-lock' >/dev/null 2>&1 &
