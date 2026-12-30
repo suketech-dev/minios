@@ -187,20 +187,10 @@ pub fn build() -> HomeView {
         }
     });
 
-    let ctrl_btn = workspace_row(
-        "control-symbolic",
-        "Control Center",
-        "Wi-Fi, sound, display",
-        "badge-blue",
-    );
-    ctrl_btn.connect_clicked(|_| {
-        spawn_bg("myos-control", &[]);
-    });
 
     ws_card.append(&ws_hdr);
     ws_card.append(&orderdesk_btn);
     ws_card.append(&downloads_btn);
-    ws_card.append(&ctrl_btn);
 
     rail.append(&hero_card);
     rail.append(&sys_card);

@@ -11,11 +11,11 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Image,
-    Label, MenuButton, Orientation, Popover, ProgressBar, Separator,
+    Label, MenuButton, Orientation, Popover, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use myos_core::power::{self, PowerAction};
-use myos_core::{audio, battery, memory, sway, wifi, SystemRunner};
+use myos_core::{audio, battery, sway, wifi, SystemRunner};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 pub(crate) const VERSION_LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
@@ -312,19 +312,6 @@ fn build_ui(app: &Application) {
     let right = GtkBox::new(Orientation::Horizontal, 4);
     right.set_valign(Align::Center);
 
-    let ram_box = GtkBox::new(Orientation::Horizontal, 5);
-    let ram_bar = ProgressBar::new();
-    ram_bar.add_css_class("ram-bar");
-    ram_bar.set_valign(Align::Center);
-    let ram_lbl = Label::new(Some("--%"));
-    ram_lbl.add_css_class("bar-bat-text");
-    ram_box.append(&ram_bar);
-    ram_box.append(&ram_lbl);
-    let ram_btn = Button::new();
-    ram_btn.set_child(Some(&ram_box));
-    ram_btn.set_tooltip_text(Some("RAM Usage (Click to open top)"));
-    ram_btn.add_css_class("bar-icon-btn");
-    ram_btn.connect_clicked(|_| spawn_reaped("foot", &["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"], false));
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
     let lang_lbl = Label::new(Some("EN"));
@@ -366,8 +353,6 @@ fn build_ui(app: &Application) {
 
     let (ctrl_btn, _ctrl_img) = icon_button("control-symbolic", "Control Center (⌘C)");
 
-    right.append(&ram_btn);
-    right.append(&bar_sep());
     right.append(&lang_btn);
     right.append(&wifi_btn);
     right.append(&vol_btn);
@@ -383,7 +368,7 @@ fn build_ui(app: &Application) {
     refresh_clock(&clock_label);
     refresh_layout(&lang_lbl, &lang_cache);
     refresh_system_stats(
-        &ram_btn, &ram_bar, &ram_lbl, &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
+        &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
     );
     let wifi_busy = Rc::new(Cell::new(false));
     refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
@@ -405,7 +390,7 @@ fn build_ui(app: &Application) {
 
     glib::timeout_add_local(Duration::from_secs(3), move || {
         refresh_system_stats(
-            &ram_btn, &ram_bar, &ram_lbl, &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
+            &vol_btn, &vol_img, &bat_btn, &bat_img, &bat_lbl,
         );
         glib::ControlFlow::Continue
     });
@@ -558,31 +543,12 @@ fn battery_icon_name(capacity: u8, charging: bool) -> &'static str {
 
 #[allow(clippy::too_many_arguments)]
 fn refresh_system_stats(
-    ram_btn: &Button,
-    ram_bar: &ProgressBar,
-    ram_lbl: &Label,
     vol_btn: &Button,
     vol_img: &Image,
     bat_btn: &Button,
     bat_img: &Image,
     bat_lbl: &Label,
 ) {
-    if let Ok(m) = memory::read_default() {
-        ram_bar.set_fraction(f64::from(m.percent) / 100.0);
-        ram_bar.remove_css_class("ram-warn");
-        ram_bar.remove_css_class("ram-crit");
-        if m.percent >= 90 {
-            ram_bar.add_css_class("ram-crit");
-        } else if m.percent >= 75 {
-            ram_bar.add_css_class("ram-warn");
-        }
-        ram_lbl.set_text(&format!("{}%", m.percent));
-        ram_btn.set_tooltip_text(Some(&format!(
-            "RAM: {} / {} MiB ({}%) — Click for top",
-            m.used_mb, m.total_mb, m.percent
-        )));
-    }
-
     let (v_icon, v_tip) = match audio::get_state(&SystemRunner) {
         Ok(s) if s.muted => ("audio-volume-muted-symbolic", "Volume: Muted".to_string()),
         Ok(s) => {

@@ -26,7 +26,7 @@ use system::{
     bt_is_powered, bt_set_powered, current_wallpaper_path, latest_sender, load_hero_texture,
     mic_is_muted, mic_toggle_mute, read_kbd_backlight, set_kbd_backlight,
 };
-use widgets::{make_bento_tile, make_card, power_button, slider_block};
+use widgets::{make_bento_tile, make_card, slider_block};
 use wifi_ui::{populate_wifi, set_status};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
@@ -493,7 +493,7 @@ fn build_ui(app: &Application) {
     let (mon_tile, mon_badge, _, _) = make_bento_tile(
         "utilities-system-monitor-symbolic",
         "Monitor",
-        &mem_pct_str,
+        "System Monitor",
     );
     mon_badge.add_css_class("is-green");
     mon_tile.add_css_class("is-active-green");
@@ -570,83 +570,6 @@ fn build_ui(app: &Application) {
 
     left_col.append(&sliders_card);
 
-    // Power Segmented Card
-    let pwr_card = GtkBox::new(Orientation::Horizontal, 0);
-    pwr_card.add_css_class("ctrl-power-footer");
-    let pwr_box = GtkBox::new(Orientation::Horizontal, 10);
-    pwr_box.set_hexpand(true);
-    pwr_box.set_homogeneous(true);
-
-    let (suspend_btn, _) = power_button("sleep-symbolic", "Sleep");
-    let (reboot_btn, _) = power_button("view-refresh-symbolic", "Reboot");
-    let (poweroff_btn, _) = power_button("system-shutdown-symbolic", "Shut Down");
-    poweroff_btn.add_css_class("danger-btn");
-
-    let st_sus = status_lbl.clone();
-    let win_sus = window.clone();
-    suspend_btn.connect_clicked(move |_| {
-        if let Err(e) = power::execute(&SystemRunner, PowerAction::Suspend) {
-            set_status(&st_sus, &e.to_string());
-        } else {
-            win_sus.close();
-        }
-    });
-
-    let pa_exec = Rc::clone(&pending_action);
-    let mb_exec = modal_backdrop.clone();
-    let sh_exec = sheet.clone();
-    let st_exec = status_lbl.clone();
-    modal_confirm.connect_clicked(move |_| {
-        if let Some(act) = pa_exec.take() {
-            mb_exec.set_visible(false);
-            sh_exec.set_sensitive(true);
-            if let Err(e) = power::execute(&SystemRunner, act) {
-                set_status(&st_exec, &e.to_string());
-            }
-        }
-    });
-
-    let open_confirm = {
-        let sheet = sheet.clone();
-        let modal_backdrop = modal_backdrop.clone();
-        let modal_title = modal_title.clone();
-        let modal_confirm = modal_confirm.clone();
-        let modal_cancel = modal_cancel.clone();
-        let pending_action = Rc::clone(&pending_action);
-        move |title_text: &'static str, btn_text: &'static str, cls: &'static str, act: PowerAction| {
-            modal_title.set_text(title_text);
-            modal_confirm.set_label(btn_text);
-            modal_confirm.remove_css_class("confirm-danger");
-            modal_confirm.remove_css_class("confirm-warn");
-            modal_confirm.add_css_class(cls);
-            pending_action.set(Some(act));
-            sheet.set_sensitive(false);
-            modal_backdrop.set_visible(true);
-            modal_cancel.grab_focus();
-        }
-    };
-
-    let open_reboot = open_confirm.clone();
-    reboot_btn.connect_clicked(move |_| {
-        open_reboot("Reboot miniOS?", "Reboot", "confirm-warn", PowerAction::Reboot);
-    });
-    let open_shutdown = open_confirm.clone();
-    poweroff_btn.connect_clicked(move |_| {
-        open_shutdown("Shut down miniOS?", "Shut Down", "confirm-danger", PowerAction::PowerOff);
-    });
-    if let Ok(mode) = std::env::var("MINIOS_PREVIEW_MODAL") {
-        let open_prev = open_confirm;
-        glib::idle_add_local_once(move || match mode.as_str() {
-            "shutdown" => open_prev("Shut down miniOS?", "Shut Down", "confirm-danger", PowerAction::PowerOff),
-            "reboot" => open_prev("Reboot miniOS?", "Reboot", "confirm-warn", PowerAction::Reboot),
-            _ => {}
-        });
-    }
-
-    pwr_box.append(&suspend_btn);
-    pwr_box.append(&reboot_btn);
-    pwr_box.append(&poweroff_btn);
-    pwr_card.append(&pwr_box);
 
 
     // --- Right Column: Compact Wi-Fi Card + System Snapshot Card ---
@@ -779,7 +702,6 @@ fn build_ui(app: &Application) {
     cols.append(&left_col);
     cols.append(&right_col);
     control_page.append(&cols);
-    control_page.append(&pwr_card);
 
     let settings_page = settings_ui::build_settings_page(&status_lbl);
     stack.add_named(&control_page, Some("control"));

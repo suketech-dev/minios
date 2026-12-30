@@ -77,20 +77,5 @@ pub(crate) fn slider_block(icon_name: &str, title: &str, initial: u8, min: f64) 
     (wrap, scale, val)
 }
 
-pub(crate) fn power_button(icon_name: &str, label: &str) -> (Button, Label) {
-    let btn = Button::new();
-    btn.add_css_class("power-btn");
-
-    let bx = GtkBox::new(Orientation::Horizontal, 6);
-    bx.set_halign(Align::Center);
-    bx.set_valign(Align::Center);
-    let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(14);
-    let lbl = Label::new(Some(label));
-    bx.append(&img);
-    bx.append(&lbl);
-    btn.set_child(Some(&bx));
-    (btn, lbl)
-}
 
 
