@@ -1,5 +1,5 @@
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
 
@@ -123,11 +123,10 @@ struct SecSnap { ufw: bool, ssh: bool, upd: bool, lock: bool }
 
 fn probe_security() -> SecSnap {
     SecSnap {
-        ufw: cmd_out("systemctl", &["is-active", "ufw"]) == "active",
+        ufw: std::fs::read_to_string("/etc/ufw/ufw.conf").map(|c| c.lines().any(|l| l.trim() == "ENABLED=yes")).unwrap_or(false),
         ssh: std::fs::read_to_string("/etc/ssh/sshd_config.d/99-minios-hardening.conf")
             .map(|s| s.contains("PasswordAuthentication no")).unwrap_or(false),
-        upd: Path::new("/etc/apt/apt.conf.d/20auto-upgrades").exists()
-            && cmd_out("systemctl", &["is-enabled", "unattended-upgrades"]) == "enabled",
+        upd: std::fs::read_to_string("/etc/apt/apt.conf.d/20auto-upgrades").map(|c| c.contains("Unattended-Upgrade \"1\"")).unwrap_or(false),
         lock: Command::new("pgrep").args(["-x", "swayidle"]).status().map(|s| s.success()).unwrap_or(false),
     }
 }
@@ -271,6 +270,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
 
     // 2. Bluetooth
     let bt_card = make_card(8);
+    bt_card.set_vexpand(true);
     let bt_head = GtkBox::new(Orientation::Horizontal, 8);
     let bt_t = Label::new(Some("Bluetooth"));
     bt_t.add_css_class("section-title");
@@ -284,7 +284,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     bt_head.append(&bt_t);
     bt_head.append(&bt_ref);
     let bt_list = GtkBox::new(Orientation::Vertical, 6);
-    let bt_scroll = ScrolledWindow::builder().min_content_height(110).max_content_height(145).propagate_natural_height(true).child(&bt_list).build();
+    let bt_scroll = ScrolledWindow::builder().min_content_height(140).vexpand(true).child(&bt_list).build();
     let bt_busy = Rc::new(Cell::new(false));
     populate_bt(&bt_list, status_lbl, &bt_busy);
     {

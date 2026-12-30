@@ -701,9 +701,9 @@ button.about-close-btn:hover {
 
 /* minios-settings-tab */
 .ctrl-seg { background-color: alpha(@c-dark, 0.06); border: 1px solid alpha(@c-dark, 0.12); }
-.control-sheet button.ctrl-seg-btn { color: alpha(@c-dark, 0.72); }
-.control-sheet button.ctrl-seg-btn:hover { color: @c-dark; background-color: alpha(@c-dark, 0.06); }
-.control-sheet button.ctrl-seg-btn.active { background-color: @c-blue; color: @c-light; }
+.control-sheet button.ctrl-seg-btn { background-image: none; background-color: transparent; box-shadow: none; border: 1px solid transparent; color: alpha(@c-dark, 0.72); }
+.control-sheet button.ctrl-seg-btn:hover { background-image: none; color: @c-dark; background-color: alpha(@c-dark, 0.06); }
+.control-sheet button.ctrl-seg-btn.active { background-image: none; background-color: @c-blue; color: @c-light; border-color: transparent; font-weight: 600; }
 .settings-badge-ok { background-color: alpha(@c-green, 0.16); color: #2f7d22; border-color: alpha(@c-green, 0.40); }
 .settings-badge-off { background-color: alpha(@c-dark, 0.06); color: alpha(@c-dark, 0.65); border-color: alpha(@c-dark, 0.12); }
 .settings-keycap { color: @c-dark; background-color: alpha(@c-dark, 0.06); border-color: alpha(@c-dark, 0.14); }

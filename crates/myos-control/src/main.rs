@@ -833,7 +833,13 @@ fn build_ui(app: &Application) {
     let settings_page = settings_ui::build_settings_page(&status_lbl);
     stack.add_named(&control_page, Some("control"));
     stack.add_named(&settings_page, Some("settings"));
-    stack.set_visible_child_name("control");
+    if std::env::var("MINIOS_CONTROL_TAB").as_deref() == Ok("settings") {
+        stack.set_visible_child_name("settings");
+        tab_sett.add_css_class("active");
+        tab_ctrl.remove_css_class("active");
+    } else {
+        stack.set_visible_child_name("control");
+    }
 
     {
         let (st_c, tc, ts) = (stack.clone(), tab_ctrl.clone(), tab_sett.clone());
