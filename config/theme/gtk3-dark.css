@@ -36,9 +36,9 @@ toolbar button:hover {
   border-color: rgba(255, 255, 255, 0.10);
 }
 toolbar button:checked, toolbar button:active {
-  background-color: rgba(10, 132, 255, 0.22);
-  color: #64b5ff;
-  border-color: rgba(10, 132, 255, 0.35);
+  background-color: rgba(91, 141, 184, 0.22);
+  color: #9cc2df;
+  border-color: rgba(91, 141, 184, 0.36);
 }
 toolbar entry {
   background-color: rgba(255, 255, 255, 0.07);
@@ -57,7 +57,7 @@ treeview.view {
   color: #e5e5ea;
 }
 treeview.view:selected, treeview.view:selected:focus {
-  background-color: rgba(10, 132, 255, 0.26);
+  background-color: rgba(91, 141, 184, 0.24);
   color: #ffffff;
 }
 iconview.view, .view {
@@ -65,7 +65,7 @@ iconview.view, .view {
   color: #f5f5f7;
 }
 iconview.view:selected, iconview.view:selected:focus {
-  background-color: rgba(10, 132, 255, 0.30);
+  background-color: rgba(91, 141, 184, 0.28);
   color: #ffffff;
   border-radius: 10px;
 }
@@ -105,7 +105,7 @@ menu menuitem {
   padding: 5px 12px;
 }
 menu menuitem:hover {
-  background-color: #0a84ff;
+  background-color: #5b8db8;
   color: #ffffff;
 }
 menu separator {
@@ -139,12 +139,12 @@ dialog button:hover {
   background-color: rgba(255, 255, 255, 0.16);
 }
 dialog button.suggested-action {
-  background-color: #0a84ff;
-  border-color: #0a84ff;
+  background-color: #5b8db8;
+  border-color: #5b8db8;
   color: #ffffff;
 }
 dialog button.destructive-action {
-  background-color: #ff453a;
-  border-color: #ff453a;
+  background-color: #c46e4c;
+  border-color: #c46e4c;
   color: #ffffff;
 }
