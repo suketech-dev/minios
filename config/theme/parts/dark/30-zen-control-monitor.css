@@ -165,3 +165,45 @@ button.sys-nav-btn.active { background-color: rgba(91, 141, 184, 0.28); backgrou
 .tone-slate  { background-color: #666f82; }
 
 button.sys-nav-btn:focus-visible { outline: 2px solid #78afe0; outline-offset: -2px; }
+
+/* === System Settings Visual Elevation Polish (Dark) === */
+window.sys-settings-window, window.sys-settings-window.background, .sys-root, .sys-detail.control-sheet {
+  background-color: #13151c;
+}
+.sys-sidebar { background-color: #191c25; border-right: 1px solid rgba(255, 255, 255, 0.07); }
+.sys-detail .card {
+  background-color: #1d212c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+.sys-detail .settings-row { padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.sys-detail .settings-badge { border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 600; }
+.sys-detail button.ctrl-pill-btn {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 9px;
+  padding: 6px 14px;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.sys-detail button.ctrl-pill-btn:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+button.sys-nav-btn.active {
+  background-image: linear-gradient(180deg, rgba(102, 154, 202, 0.30), rgba(78, 126, 174, 0.24));
+  border-color: rgba(132, 186, 234, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+.sys-nav-badge { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 1px 3px rgba(0, 0, 0, 0.30); }
+.sys-page-badge { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.32); }
+.tone-indigo { background-image: linear-gradient(180deg, #8a78d4, #6856b5); }
+.tone-sky    { background-image: linear-gradient(180deg, #589ce2, #387bc4); }
+.tone-blue   { background-image: linear-gradient(180deg, #6091c8, #406fa6); }
+.tone-rose   { background-image: linear-gradient(180deg, #d66c84, #b54961); }
+.tone-amber  { background-image: linear-gradient(180deg, #d6894e, #b5672c); }
+.tone-teal   { background-image: linear-gradient(180deg, #56a3a1, #377f7d); }
+.tone-green  { background-image: linear-gradient(180deg, #5ca681, #3c825f); }
+.tone-slate  { background-image: linear-gradient(180deg, #788296, #565f72); }
