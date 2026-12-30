@@ -307,16 +307,6 @@ fn bar_sep() -> Separator {
     sep
 }
 
-fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
-    let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(16);
-    let btn = Button::new();
-    btn.set_child(Some(&img));
-    btn.set_tooltip_text(Some(tooltip));
-    btn.add_css_class("bar-icon-btn");
-    (btn, img)
-}
-
 fn build_ui(app: &Application) {
     myos_ui::load_css(FALLBACK_CSS);
 

@@ -133,8 +133,6 @@ fn populate_wifi_list(
                     let secured = !net.security.trim().is_empty() && net.security.trim() != "--";
                     let st_click = st_c.clone();
                     let pw_b = pw_box_c.clone();
-                    let pw_e = pw_entry_c.clone();
-                    let pw_s = Rc::clone(&pw_ssid_c);
                     let list_r = list_c.clone();
                     let pw_b2 = pw_box_c.clone();
                     let pw_e2 = pw_entry_c.clone();
@@ -239,7 +237,7 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
 
     let scroll = ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
-        .min_content_height(160)
+        .propagate_natural_height(true)
         .max_content_height(260)
         .child(&list_box)
         .build();

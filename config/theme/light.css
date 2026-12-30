@@ -1322,3 +1322,75 @@ popover.bar-sys-popover button.bar-pop-pill {
 popover.bar-sys-popover button.bar-pop-pill:hover {
   background-color: rgba(0, 0, 0, 0.11);
 }
+
+/* === MiniOS Zen Quick Popovers (Light) === */
+popover.bar-sys-popover > contents {
+  background-image: none;
+  background-color: rgba(250, 250, 252, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  padding: 4px;
+}
+popover.bar-sys-popover button.bar-pop-pill {
+  background-image: none;
+  background-color: rgba(30, 30, 34, 0.06);
+  border: 1px solid rgba(30, 30, 34, 0.10);
+  color: #1d1d1f;
+  box-shadow: none;
+}
+popover.bar-sys-popover button.bar-pop-pill:hover {
+  background-color: rgba(30, 30, 34, 0.11);
+  border-color: rgba(30, 30, 34, 0.16);
+}
+popover.bar-sys-popover scale.bar-pop-scale trough {
+  background-image: none;
+  min-height: 6px;
+  border: none;
+  border-radius: 999px;
+  background-color: rgba(30, 30, 34, 0.12);
+}
+popover.bar-sys-popover scale.bar-pop-scale trough highlight {
+  background-image: none;
+  min-height: 6px;
+  border: none;
+  border-radius: 999px;
+  background-color: #5b8db8;
+}
+popover.bar-sys-popover scale.bar-pop-scale slider {
+  background-image: none;
+  min-width: 18px;
+  min-height: 18px;
+  margin: -6px 0;
+  border-radius: 999px;
+  background-color: #ffffff;
+  border: 1px solid rgba(30, 30, 34, 0.14);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+popover.bar-sys-popover switch {
+  background-image: none;
+  background-color: rgba(30, 30, 34, 0.14);
+  border: 1px solid rgba(30, 30, 34, 0.08);
+  border-radius: 999px;
+  box-shadow: none;
+}
+popover.bar-sys-popover switch:checked {
+  background-image: none;
+  background-color: #5d9b7e;
+  border-color: #5d9b7e;
+}
+popover.bar-sys-popover switch > slider {
+  background-image: none;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+popover.bar-sys-popover passwordentry,
+popover.bar-sys-popover entry {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(30, 30, 34, 0.12);
+  border-radius: 10px;
+  color: #1d1d1f;
+}

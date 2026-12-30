@@ -395,6 +395,7 @@ fn build_ui(app: &Application) {
 
     let bento_row = GtkBox::new(Orientation::Horizontal, 12);
     bento_row.set_homogeneous(true);
+    bento_row.set_vexpand(true);
 
     let (bt_tile, bt_badge, bt_icon, bt_sub) = make_bento_tile(
         if bt_on { "bluetooth-active-symbolic" } else { "bluetooth-disabled-symbolic" },
@@ -477,8 +478,9 @@ fn build_ui(app: &Application) {
     bento_row.append(&mic_tile);
     left_col.append(&bento_row);
 
-    let bento_row2 = GtkBox::new(Orientation::Horizontal, 10);
+    let bento_row2 = GtkBox::new(Orientation::Horizontal, 12);
     bento_row2.set_homogeneous(true);
+    bento_row2.set_vexpand(true);
 
     let (theme_tile, theme_badge, _, _) = make_bento_tile(
         if is_light { "weather-clear-symbolic" } else { "weather-clear-night-symbolic" },
