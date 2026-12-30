@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -74,21 +73,6 @@ pub(crate) fn mic_toggle_mute() -> bool {
         .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
         .status();
     mic_is_muted()
-}
-
-pub(crate) fn saved_wifi_names() -> HashSet<String> {
-    Command::new("nmcli")
-        .args(["-t", "-f", "NAME", "connection", "show"])
-        .output()
-        .ok()
-        .map(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 

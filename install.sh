@@ -47,6 +47,8 @@ for s in "${SCRIPTS[@]}"; do
   fi
 done
 
+echo "==> Rebuilding theme CSS bundles..."
+./scripts/minios-css-build
 echo "==> Installing labwc, Sway (rollback), foot, and theme configs..."
 install -m 644 config/labwc/rc.xml "$HOME/.config/labwc/rc.xml"
 install -m 644 config/labwc/environment "$HOME/.config/labwc/environment"

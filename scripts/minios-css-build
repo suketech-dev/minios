@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+THEME="$ROOT/config/theme"
+CHECK=0
+[[ "${1:-}" == "--check" ]] && CHECK=1
+
+build_bundle() {
+  local mode="$1" target="$2"
+  local tmp
+  tmp="$(mktemp)"
+  LC_ALL=C cat "$THEME/parts/$mode"/*.css > "$tmp"
+  if [[ "$CHECK" -eq 1 ]]; then
+    if ! cmp -s "$tmp" "$target"; then
+      rm -f "$tmp"
+      echo "CSS_OUT_OF_SYNC: $target (run scripts/minios-css-build)" >&2
+      exit 1
+    fi
+    rm -f "$tmp"
+  else
+    mv -f "$tmp" "$target"
+  fi
+}
+
+build_bundle dark  "$THEME/style.css"
+build_bundle light "$THEME/light.css"
+echo "CSS_BUILD_OK"

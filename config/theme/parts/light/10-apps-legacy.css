@@ -1,0 +1,164 @@
+/* === Home V7: Ultra-Minimal Centered Spotlight (Light) === */
+.home-zen-clock {
+  color: rgba(29, 29, 31, 0.86);
+  text-shadow: 0 2px 24px rgba(255, 248, 240, 0.65);
+}
+.home-zen-date {
+  color: rgba(29, 29, 31, 0.68);
+  text-shadow: 0 1px 12px rgba(255, 248, 240, 0.55);
+}
+entry.home-search.home-zen-search,
+searchentry.home-search.home-zen-search {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.42);
+  color: #1d1d1f;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 8px 24px rgba(120, 90, 70, 0.10);
+  outline: none;
+  outline-width: 0;
+}
+entry.home-search.home-zen-search:focus-within,
+searchentry.home-search.home-zen-search:focus-within {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 10px 28px rgba(120, 90, 70, 0.14);
+  outline: none;
+  outline-width: 0;
+}
+searchentry.home-zen-search > text > placeholder {
+  color: rgba(29, 29, 31, 0.52);
+}
+
+/* === System Monitor (Light) === */
+window.monitor-window, window.monitor-dialog {
+  background-color: #f2f2f7;
+  color: #1d1d1f;
+}
+.monitor-title, .monitor-card-value, .monitor-dialog-title, .monitor-panel-title, .monitor-card-title {
+  color: #1d1d1f;
+}
+.monitor-subtitle, .monitor-card-sub, .monitor-table-header, .monitor-proc-user {
+  color: #6e6e73;
+}
+.monitor-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+.monitor-card.is-blue {
+  background-image: linear-gradient(155deg, rgba(91, 141, 184, 0.08), #ffffff 62%);
+  border-color: rgba(91, 141, 184, 0.16);
+}
+.monitor-card.is-green {
+  background-image: linear-gradient(155deg, rgba(93, 155, 126, 0.09), #ffffff 62%);
+  border-color: rgba(93, 155, 126, 0.18);
+}
+.monitor-card.is-purple {
+  background-image: linear-gradient(155deg, rgba(140, 122, 169, 0.08), #ffffff 62%);
+  border-color: rgba(140, 122, 169, 0.16);
+}
+.monitor-card.is-orange {
+  background-image: linear-gradient(155deg, rgba(196, 135, 82, 0.09), #ffffff 62%);
+  border-color: rgba(196, 135, 82, 0.18);
+}
+.monitor-icon-circle.is-blue { background-color: #5b8db8; }
+.monitor-icon-circle.is-green { background-color: #5d9b7e; }
+.monitor-icon-circle.is-purple { background-color: #8c7aa9; }
+.monitor-icon-circle.is-orange { background-color: #c48752; }
+.monitor-panel {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+.monitor-badge.is-blue { color: #3d6c94; background-color: rgba(91, 141, 184, 0.12); }
+.monitor-badge.is-green { color: #346e53; background-color: rgba(93, 155, 126, 0.14); }
+.monitor-badge.is-purple { color: #5d4c7a; background-color: rgba(140, 122, 169, 0.13); }
+.monitor-badge.is-orange { color: #8c5725; background-color: rgba(196, 135, 82, 0.14); }
+progressbar.monitor-bar trough {
+  border: none;
+  background-color: rgba(0, 0, 0, 0.07);
+}
+progressbar.monitor-bar.is-blue progress { background-color: #5b8db8; }
+progressbar.monitor-bar.is-green progress { background-color: #5d9b7e; }
+progressbar.monitor-bar.is-purple progress { background-color: #8c7aa9; }
+progressbar.monitor-bar.is-orange progress { background-color: #c48752; }
+.monitor-legend-pill.is-blue { color: #3d6c94; background-color: rgba(91, 141, 184, 0.11); }
+.monitor-legend-pill.is-green { color: #346e53; background-color: rgba(93, 155, 126, 0.13); }
+.monitor-segment {
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+button.monitor-seg-btn {
+  background-color: transparent;
+  background-image: none;
+  color: #6e6e73;
+}
+button.monitor-seg-btn:hover {
+  color: #1d1d1f;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+button.monitor-seg-btn:checked {
+  background-color: #5b8db8;
+  background-image: none;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(91, 141, 184, 0.28);
+}
+searchentry.monitor-search, entry.monitor-search {
+  background-color: #ffffff;
+  background-image: none;
+  color: #1d1d1f;
+  caret-color: #5b8db8;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+button.monitor-btn {
+  background-color: rgba(0, 0, 0, 0.05);
+  background-image: none;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+}
+button.monitor-btn-danger {
+  background-color: rgba(255, 59, 48, 0.12);
+  background-image: none;
+  color: #d70015;
+  border: 1px solid rgba(255, 59, 48, 0.28);
+}
+button.monitor-btn-danger:hover {
+  background-color: #b8422d;
+  color: #ffffff;
+}
+.monitor-table-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+window.monitor-window scrolledwindow,
+window.monitor-window viewport,
+list.monitor-proc-list {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+}
+row.monitor-proc-row {
+  background-color: transparent;
+}
+row.monitor-proc-row:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+row.monitor-proc-row:selected {
+  background-color: rgba(91, 141, 184, 0.16);
+  color: #0051a8;
+}
+.monitor-proc-name {
+  color: #1d1d1f;
+}
+.monitor-proc-num {
+  color: #3a3a3c;
+}
+.monitor-warm {
+  color: #3d6c94;
+  font-weight: 700;
+}
+.monitor-hot {
+  color: #b8422d;
+  font-weight: 700;
+}
+

@@ -1,0 +1,364 @@
+/* === MiniOS Zen UI (Dark — Floating Glass Dock & Airy Top Bar) === */
+window.bar-window, window.bar-window.background {
+  background-color: rgba(16, 16, 20, 0.48);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+}
+.bar-root {
+  background: transparent;
+}
+window.dock-window, window.dock-window.background {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.dock-pill {
+  background-color: rgba(16, 16, 20, 0.54);
+  background-image: none;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  padding: 2px 10px;
+  margin: 0;
+  box-shadow: none;
+}
+button.dock-btn {
+  background: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 3px 6px;
+  min-width: 34px;
+  min-height: 32px;
+  box-shadow: none;
+}
+button.dock-btn:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+button.dock-btn.active {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* === Zen Control Center Glass (Dark) === */
+.control-sheet {
+  background-color: rgba(22, 22, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 22px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* === MiniOS Zen Top Bar v2 (Floating Glass Islands — Dark) === */
+window.bar-window, window.bar-window.background {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.bar-root {
+  background-color: transparent;
+  border: none;
+  padding: 4px 12px 2px 12px;
+}
+.bar-island {
+  min-height: 26px;
+  border-radius: 999px;
+  background-color: rgba(18, 20, 28, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  padding: 0 6px;
+}
+.bar-island-left {
+  padding: 0 12px 0 4px;
+}
+.bar-island-center {
+  padding: 0 4px;
+}
+.bar-island-right {
+  padding: 0 6px;
+}
+.bar-app-name {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  color: rgba(246, 246, 250, 0.92);
+}
+.bar-clock {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  font-feature-settings: "tnum" 1;
+  color: rgba(248, 248, 252, 0.94);
+}
+.bar-clock-btn {
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+}
+.bar-sys-menu-btn > button {
+  min-height: 24px;
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+}
+.bar-icon-btn, .bar-lang-btn {
+  min-height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+}
+.bar-lang-text {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: rgba(246, 246, 250, 0.88);
+}
+.bar-bat-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  font-feature-settings: "tnum" 1;
+  color: rgba(246, 246, 250, 0.90);
+}
+.bar-sep {
+  min-width: 1px;
+  min-height: 12px;
+  margin: 7px 3px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.bar-icon-btn:hover, .bar-lang-btn:hover, .bar-clock-btn:hover, .bar-sys-menu-btn > button:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+}
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents {
+  background-color: rgba(20, 22, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 6px;
+}
+button.bar-power-item {
+  border-radius: 10px;
+}
+
+/* === MiniOS Zen Home Greeting (Dark) === */
+.home-zen-greeting {
+  font-family: "Google Sans Flex", sans-serif;
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.5px;
+  color: rgba(248, 248, 252, 0.94);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28);
+}
+
+/* === MiniOS Zen System Menu v2 (Dark) === */
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents {
+  background-color: rgba(20, 22, 30, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.bar-menu-header-row {
+  padding: 2px 4px 6px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bar-menu-badge {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.bar-menu-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(248, 248, 252, 0.96);
+}
+.bar-menu-ver {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(236, 238, 246, 0.56);
+  background-color: rgba(255, 255, 255, 0.07);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.bar-menu-group {
+  padding: 2px 0;
+}
+button.bar-power-item {
+  border-radius: 11px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgba(246, 246, 250, 0.90);
+}
+button.bar-power-item:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+.bar-power-grid {
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+button.bar-power-tile {
+  min-height: 54px;
+  border-radius: 12px;
+  padding: 8px 6px;
+  background-color: rgba(255, 255, 255, 0.06);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(246, 246, 250, 0.88);
+  box-shadow: none;
+  transition: all 140ms ease;
+}
+button.bar-power-tile:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.bar-power-tile-label {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+button.bar-power-tile.danger {
+  color: #f08a77;
+  background-color: rgba(224, 112, 92, 0.10);
+  border-color: rgba(224, 112, 92, 0.20);
+}
+button.bar-power-tile.danger image {
+  color: #f08a77;
+}
+button.bar-power-tile.danger:hover {
+  background-color: rgba(212, 90, 68, 0.88);
+  border-color: rgba(212, 90, 68, 0.96);
+  color: #ffffff;
+}
+button.bar-power-tile.danger:hover image {
+  color: #ffffff;
+}
+
+/* === MiniOS Zen Menu Polish (Dark) === */
+.bar-menu-badge {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+menubutton.bar-brand-btn,
+menubutton.bar-brand-btn:hover,
+menubutton.bar-brand-btn:active,
+menubutton.bar-brand-btn:checked,
+.bar-sys-menu-btn > button,
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:active,
+.bar-sys-menu-btn > button:checked {
+  border: none;
+  border-color: transparent;
+  border-radius: 999px;
+  outline: none;
+  box-shadow: none;
+}
+.bar-sys-menu-btn > button:hover,
+.bar-sys-menu-btn > button:checked {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* === MiniOS Zen About Dialog (Dark) === */
+window.about-window,
+window.about-window.background {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+}
+.about-card {
+  background-color: rgba(20, 22, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
+  padding: 24px 20px 18px 20px;
+  margin: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.about-emblem {
+  min-width: 56px;
+  min-height: 56px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  margin-bottom: 4px;
+}
+.about-logo {
+  color: rgba(248, 248, 252, 0.94);
+}
+.about-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: rgba(248, 248, 252, 0.96);
+}
+.about-ver-pill {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: rgba(236, 238, 246, 0.68);
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.about-specs-card {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 2px 14px;
+}
+.about-row {
+  padding: 8px 0;
+}
+.about-sep {
+  background-color: rgba(255, 255, 255, 0.08);
+  min-height: 1px;
+}
+.about-key {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(236, 238, 246, 0.60);
+}
+.about-val {
+  font-size: 12px;
+  font-weight: 500;
+  font-feature-settings: "tnum" 1;
+  color: rgba(248, 248, 252, 0.92);
+}
+button.about-close-btn {
+  min-width: 108px;
+  min-height: 32px;
+  border-radius: 999px;
+  padding: 0 20px;
+  background-color: rgba(255, 255, 255, 0.11);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(248, 248, 252, 0.94);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+  outline: none;
+}
+button.about-close-btn:hover {
+  background-color: rgba(255, 255, 255, 0.20);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+button.about-close-btn:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.42);
+}
+

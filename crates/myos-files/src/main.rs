@@ -5,7 +5,6 @@ mod thumb_cache;
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::rc::Rc;
 
 use gtk4::gdk;
