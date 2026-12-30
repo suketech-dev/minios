@@ -1274,56 +1274,11 @@ button.monitor-seg-btn:checked {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1.0);
 }
 
-/* === Top Bar Quick Popovers (Light) === */
+/* === Top Bar Zen Quick Popovers (Light) === */
 menubutton.bar-icon-btn > button:hover,
 menubutton.bar-icon-btn > button:checked {
-  background-color: rgba(0, 0, 0, 0.07);
+  background-color: rgba(30, 30, 34, 0.07);
 }
-.bar-pop-title { color: #1d1d1f; }
-.bar-pop-val { color: #6e6e73; }
-.bar-pop-status { color: #6e6e73; }
-button.bar-pop-pill {
-  background-color: rgba(0, 0, 0, 0.05);
-  border-color: rgba(0, 0, 0, 0.10);
-  color: #1d1d1f;
-}
-button.bar-pop-pill:hover {
-  background-color: rgba(0, 0, 0, 0.10);
-}
-button.bar-pop-row { color: #1d1d1f; }
-button.bar-pop-row:hover {
-  background-color: rgba(0, 0, 0, 0.06);
-}
-button.bar-pop-row.is-active {
-  background-color: rgba(91, 141, 184, 0.15);
-  border-color: rgba(91, 141, 184, 0.30);
-  color: #3d6c94;
-}
-.bar-pop-scale trough { background-color: rgba(0, 0, 0, 0.12); }
-.bar-pop-scale slider {
-  background-color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.18);
-}
-
-popover.bar-sys-popover > contents {
-  background-color: rgba(252, 252, 254, 0.96);
-  border: 1px solid rgba(0, 0, 0, 0.10);
-  border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  padding: 2px;
-}
-
-popover.bar-sys-popover button.bar-pop-pill {
-  background-image: none;
-  background-color: rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.10);
-  color: #1d1d1f;
-}
-popover.bar-sys-popover button.bar-pop-pill:hover {
-  background-color: rgba(0, 0, 0, 0.11);
-}
-
-/* === MiniOS Zen Quick Popovers (Light) === */
 popover.bar-sys-popover > contents {
   background-image: none;
   background-color: rgba(250, 250, 252, 0.90);
@@ -1332,6 +1287,9 @@ popover.bar-sys-popover > contents {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
   padding: 4px;
 }
+.bar-pop-title { color: #1d1d1f; }
+.bar-pop-val { color: #6e6e73; }
+.bar-pop-status { color: #6e6e73; }
 popover.bar-sys-popover button.bar-pop-pill {
   background-image: none;
   background-color: rgba(30, 30, 34, 0.06);
@@ -1343,9 +1301,21 @@ popover.bar-sys-popover button.bar-pop-pill:hover {
   background-color: rgba(30, 30, 34, 0.11);
   border-color: rgba(30, 30, 34, 0.16);
 }
+button.bar-pop-row { color: #1d1d1f; }
+button.bar-pop-row:hover {
+  background-color: rgba(30, 30, 34, 0.06);
+}
+button.bar-pop-row.is-active {
+  background-color: rgba(91, 141, 184, 0.15);
+  border-color: rgba(91, 141, 184, 0.30);
+  color: #3d6c94;
+}
 popover.bar-sys-popover scale.bar-pop-scale trough {
   background-image: none;
   min-height: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: none;
   border-radius: 999px;
   background-color: rgba(30, 30, 34, 0.12);
@@ -1353,6 +1323,9 @@ popover.bar-sys-popover scale.bar-pop-scale trough {
 popover.bar-sys-popover scale.bar-pop-scale trough highlight {
   background-image: none;
   min-height: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: none;
   border-radius: 999px;
   background-color: #5b8db8;
@@ -1393,4 +1366,58 @@ popover.bar-sys-popover entry {
   border: 1px solid rgba(30, 30, 34, 0.12);
   border-radius: 10px;
   color: #1d1d1f;
+}
+
+/* === Unified Top Bar Button Hover (Light) === */
+menubutton.bar-brand-btn,
+menubutton.bar-brand-btn:hover,
+menubutton.bar-brand-btn:active,
+menubutton.bar-brand-btn:checked,
+menubutton.bar-sys-menu-btn,
+menubutton.bar-sys-menu-btn:hover,
+menubutton.bar-sys-menu-btn:active,
+menubutton.bar-sys-menu-btn:checked,
+menubutton.bar-icon-btn,
+menubutton.bar-icon-btn:hover,
+menubutton.bar-icon-btn:active,
+menubutton.bar-icon-btn:checked {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+}
+menubutton.bar-sys-menu-btn > button,
+menubutton.bar-icon-btn > button,
+button.bar-lang-btn {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  border-color: transparent;
+  border-radius: 999px;
+  outline: none;
+  box-shadow: none;
+  min-height: 24px;
+  min-width: 28px;
+  padding: 0 8px;
+  margin: 0;
+  transition: background-color 120ms ease;
+}
+menubutton.bar-sys-menu-btn > button:hover,
+menubutton.bar-sys-menu-btn > button:checked,
+menubutton.bar-icon-btn > button:hover,
+menubutton.bar-icon-btn > button:checked,
+button.bar-lang-btn:hover {
+  background-color: rgba(30, 30, 34, 0.08);
+  border-color: transparent;
+  box-shadow: none;
+}
+menubutton.bar-sys-menu-btn > button:active,
+menubutton.bar-icon-btn > button:active,
+button.bar-lang-btn:active {
+  background-color: rgba(30, 30, 34, 0.13);
+  box-shadow: none;
 }
