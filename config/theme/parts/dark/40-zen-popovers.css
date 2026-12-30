@@ -22,7 +22,7 @@ menubutton.bar-icon-btn > button:checked {
 popover.bar-sys-popover > contents {
   margin-right: 12px;
   background-image: none;
-  background-color: rgba(22, 24, 30, 0.88);
+  background-color: rgba(20, 22, 30, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);

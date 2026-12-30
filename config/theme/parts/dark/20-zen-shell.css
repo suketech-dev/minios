@@ -139,7 +139,7 @@ window.bar-window, window.bar-window.background {
 }
 popover.bar-power-popover > contents,
 popover.bar-power-popover.background > contents {
-  background-color: rgba(20, 22, 30, 0.88);
+  background-color: rgba(20, 22, 30, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   padding: 6px;
@@ -161,7 +161,7 @@ button.bar-power-item {
 /* === MiniOS Zen System Menu v2 (Dark) === */
 popover.bar-power-popover > contents,
 popover.bar-power-popover.background > contents {
-  background-color: rgba(20, 22, 30, 0.86);
+  background-color: rgba(20, 22, 30, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   padding: 10px;
@@ -280,7 +280,7 @@ window.about-window.background {
   border: none;
 }
 .about-card {
-  background-color: rgba(20, 22, 30, 0.88);
+  background-color: rgba(20, 22, 30, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
   padding: 24px 20px 18px 20px;
