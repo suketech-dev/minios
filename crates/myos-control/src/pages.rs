@@ -45,11 +45,7 @@ pub(crate) fn page_shell(icon: &str, tone: &str, title: &str, subtitle: &str) ->
     page
 }
 
-pub(crate) fn build_appearance_page(
-    window: &ApplicationWindow,
-    status_lbl: &Label,
-    is_light: bool,
-) -> GtkBox {
+pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Label, sidebar_av: &Image, is_light: bool) -> GtkBox {
     let page = page_shell("minios-settings-appearance-symbolic", "tone-indigo", "Appearance", "Theme, wallpaper, and profile identity");
 
     let hero_wrap = Overlay::new();
@@ -109,15 +105,20 @@ pub(crate) fn build_appearance_page(
     page.append(&hero_wrap);
 
     {
-        let (wc, sc, ic, pc) = (window.clone(), status_lbl.clone(), av_img.clone(), av_path.clone());
+        let (wc, sc, ic, sa, pc) = (window.clone(), status_lbl.clone(), av_img.clone(), sidebar_av.clone(), av_path.clone());
         av_btn.connect_clicked(move |_| {
-            let (s2, i2, p2) = (sc.clone(), ic.clone(), pc.clone());
+            let (s2, i2, sa2, p2) = (sc.clone(), ic.clone(), sa.clone(), pc.clone());
             personalize_ui::pick_image(wc.clone(), "Choose Profile Photo", move |chosen| {
-                let (i3, p3) = (i2.clone(), p2.clone());
+                let (i3, sa3, p3) = (i2.clone(), sa2.clone(), p2.clone());
                 personalize_ui::run_personalize(
                     vec!["avatar".into(), chosen.to_string_lossy().into_owned()],
                     s2.clone(),
-                    move || i3.set_from_file(Some(&p3)),
+                    move || {
+                        i3.clear();
+                        i3.set_from_file(Some(&p3));
+                        sa3.clear();
+                        sa3.set_from_file(Some(&p3));
+                    },
                 );
             });
         });
@@ -137,11 +138,12 @@ pub(crate) fn build_appearance_page(
         });
     }
     {
-        let (sc, ic, pc, bc) = (status_lbl.clone(), av_img, av_path, hero_bg);
+        let (sc, ic, sa, pc, bc) = (status_lbl.clone(), av_img, sidebar_av.clone(), av_path, hero_bg);
         rst_btn.connect_clicked(move |_| {
+            let sa2 = sa.clone();
             let (s2, i2, p2, b2) = (sc.clone(), ic.clone(), pc.clone(), bc.clone());
             personalize_ui::run_personalize(vec!["avatar-reset".into()], s2.clone(), move || {
-                i2.set_from_file(Some(&p2));
+                i2.clear(); i2.set_from_file(Some(&p2)); sa2.clear(); sa2.set_from_file(Some(&p2));
                 let b3 = b2.clone();
                 personalize_ui::run_personalize(vec!["wallpaper-reset".into()], s2.clone(), move || {
                     if let Some(t) = load_hero_texture(&current_wallpaper_path()) { b3.set_paintable(Some(&t)); }

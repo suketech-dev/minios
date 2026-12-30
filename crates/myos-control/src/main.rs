@@ -153,7 +153,7 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
     stack.set_vexpand(true);
 
     let items: [(&str, &str, &str, &str, &str, GtkBox); 8] = [
-        ("appearance", "minios-settings-appearance-symbolic", "tone-indigo", "Appearance", "appearance theme dark light wallpaper photo profile", pages::build_appearance_page(&window, &status_lbl, is_light)),
+        ("appearance", "minios-settings-appearance-symbolic", "tone-indigo", "Appearance", "appearance theme dark light wallpaper photo profile", pages::build_appearance_page(&window, &status_lbl, &av, is_light)),
         ("display", "minios-settings-display-symbolic", "tone-sky", "Display", "display brightness scale hidpi monitor screen resolution", pages::build_display_page(&status_lbl)),
         ("network", "minios-settings-network-symbolic", "tone-blue", "Network & Bluetooth", "network wifi wireless bluetooth pair scan ip hotspot", pages_extra::build_network_page(&status_lbl)),
         ("sound", "minios-settings-sound-symbolic", "tone-rose", "Sound", "sound audio volume output speakers headphones microphone mute", pages_extra::build_sound_page(&status_lbl)),
