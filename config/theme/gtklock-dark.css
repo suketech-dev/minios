@@ -1,118 +1,109 @@
-/* MiniOS Zen Lock v2 — Dark Mode (Full Moon Sanctuary) */
-@define-color zen-ink #f4f4f7;
-@define-color zen-muted rgba(236, 238, 246, 0.72);
-@define-color zen-subtle rgba(236, 238, 246, 0.44);
-@define-color zen-clay #d88260;
-@define-color zen-coral #e8836b;
-@define-color zen-amber #e3b363;
-
+/* MiniOS Zen Lock v3 — Dark Mode (Frameless Liquid Glass) */
 window {
-    background-color: #161822;
+    background-color: #141622;
     font-family: "Google Sans Flex", sans-serif;
-    color: @zen-ink;
+    color: #f6f6f9;
 }
 
 box, grid, revealer,
-#window-box, #info-box, #time-box, #minios-spacer,
-#body-revealer, #zen-identity, #zen-input-row, #zen-feedback-row {
+#info-box, #time-box, #minios-spacer,
+#body-revealer, #body-grid, #zen-identity, #zen-input-row, #zen-feedback-row {
     background-color: transparent;
     background-image: none;
     border: none;
     box-shadow: none;
 }
 
+/* Whisper-soft atmospheric scrim top & bottom; center stays 100% pure */
 #window-box {
-    padding: 84px 24px 44px 24px;
+    background-image: linear-gradient(
+        to bottom,
+        rgba(10, 12, 24, 0.30) 0%,
+        rgba(10, 12, 24, 0.00) 28%,
+        rgba(10, 12, 24, 0.00) 68%,
+        rgba(10, 12, 24, 0.52) 100%
+    );
+    padding: 72px 24px 52px 24px;
 }
 
 #clock-label {
-    font-size: 92px;
+    font-size: 116px;
     font-weight: 200;
-    letter-spacing: -2.5px;
+    letter-spacing: -3.5px;
     font-feature-settings: "tnum";
-    color: rgba(248, 248, 252, 0.96);
-    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.28);
+    color: rgba(250, 250, 255, 0.96);
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.32);
 }
 
 #date-label {
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 400;
-    letter-spacing: 0.4px;
-    color: @zen-muted;
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.24);
-}
-
-#body-grid {
-    background-color: rgba(18, 20, 28, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 26px;
-    padding: 20px 22px 14px 22px;
-    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.36);
-}
-
-#minios-avatar {
-    margin: 0;
+    letter-spacing: 0.7px;
+    color: rgba(238, 240, 248, 0.80);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
 }
 
 #minios-user {
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 500;
-    letter-spacing: 0.3px;
-    color: rgba(244, 244, 247, 0.92);
+    letter-spacing: 0.4px;
+    color: rgba(250, 250, 255, 0.94);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }
 
+/* Luminous Liquid Glass Pill (matching Zen Desktop Search Pill) */
 #input-field {
-    min-width: 216px;
-    min-height: 36px;
+    min-width: 236px;
+    min-height: 38px;
     border-radius: 999px;
-    padding: 0 14px;
-    background-color: rgba(255, 255, 255, 0.09);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: @zen-ink;
-    caret-color: @zen-clay;
-    font-size: 13px;
-    box-shadow: none;
-    transition: all 160ms ease;
+    padding: 0 16px;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+    caret-color: #ffffff;
+    font-size: 13.5px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    transition: all 180ms ease;
 }
 
 #input-field placeholder {
-    color: rgba(236, 238, 246, 0.46);
+    color: rgba(242, 244, 252, 0.56);
 }
 
 #input-field image {
-    color: rgba(236, 238, 246, 0.56);
+    color: rgba(242, 244, 252, 0.65);
 }
 
 #input-field:focus {
-    background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgba(216, 130, 96, 0.78);
+    background-color: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.52);
     outline: none;
-    box-shadow: none;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.34);
 }
 
 #unlock-button {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 38px;
+    min-height: 38px;
     border-radius: 999px;
     padding: 0;
-    background-color: rgba(255, 255, 255, 0.13);
+    background-color: rgba(255, 255, 255, 0.14);
     background-image: none;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: @zen-ink;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    color: rgba(255, 255, 255, 0.94);
     font-size: 16px;
     font-weight: 500;
-    box-shadow: none;
-    transition: all 160ms ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+    transition: all 180ms ease;
 }
 
 #unlock-button:hover {
-    background-color: rgba(216, 130, 96, 0.88);
-    border-color: rgba(216, 130, 96, 0.95);
+    background-color: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.58);
     color: #ffffff;
 }
 
 #unlock-button:active {
-    background-color: rgba(181, 93, 62, 0.95);
+    background-color: rgba(255, 255, 255, 0.36);
 }
 
 #unlock-button:focus {
@@ -121,20 +112,15 @@ box, grid, revealer,
 }
 
 #error-label {
-    color: @zen-coral;
-    font-size: 12px;
+    color: #ff9c8a;
+    font-size: 12.5px;
     font-weight: 500;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
 }
 
 #warning-label {
-    color: @zen-amber;
-    font-size: 12px;
+    color: #f4cb78;
+    font-size: 12.5px;
     font-weight: 500;
-}
-
-#zen-hint {
-    color: @zen-subtle;
-    font-size: 11px;
-    font-weight: 400;
-    letter-spacing: 0.2px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
 }
