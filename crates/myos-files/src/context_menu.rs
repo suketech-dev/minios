@@ -180,16 +180,21 @@ pub(crate) fn build_context_menu(d: ContextMenuDeps) -> Rc<dyn Fn(f64, f64, Opti
             let sr_c = st_r.clone();
             trash_b.connect_clicked(move |_| {
                 pop_c.popdown();
-                let f = gio::File::for_path(&p_tr);
-                match f.trash(gio::Cancellable::NONE) {
-                    Ok(()) => {
-                        sr_c.set_text("Moved to Trash");
-                        if let Some(r) = rf_c.borrow().as_ref() {
-                            r();
+                sr_c.set_text("Moving to Trash…");
+                let (p2, sr2, rf2) = (p_tr.clone(), sr_c.clone(), Rc::clone(&rf_c));
+                glib::spawn_future_local(async move {
+                    let res = gio::spawn_blocking(move || {
+                        gio::File::for_path(&p2).trash(gio::Cancellable::NONE).map_err(|e| e.to_string())
+                    }).await;
+                    match res {
+                        Ok(Ok(())) => {
+                            sr2.set_text("Moved to Trash");
+                            if let Some(r) = rf2.borrow().as_ref() { r(); }
                         }
+                        Ok(Err(e)) => sr2.set_text(&format!("Trash failed: {e}")),
+                        Err(_) => sr2.set_text("Trash failed"),
                     }
-                    Err(e) => sr_c.set_text(&format!("Trash failed: {e}")),
-                }
+                });
             });
         } else {
             let nf_b = add_item("New Folder", "folder-new-symbolic", false);
@@ -234,6 +239,9 @@ pub(crate) fn build_context_menu(d: ContextMenuDeps) -> Rc<dyn Fn(f64, f64, Opti
                                     copy_recursive(&src, &dst).map(|()| false)
                                 }
                                 ClipOp::Cut(src) => {
+                                    if src.parent() == Some(dst_dir.as_path()) {
+                                        return Ok(true);
+                                    }
                                     let name = src
                                         .file_name()
                                         .and_then(|s| s.to_str())
@@ -242,17 +250,17 @@ pub(crate) fn build_context_menu(d: ContextMenuDeps) -> Rc<dyn Fn(f64, f64, Opti
                                     std::fs::rename(&src, &dst)
                                         .or_else(|_| {
                                             copy_recursive(&src, &dst).and_then(|()| {
-                                                if src.is_dir() {
-                                                    std::fs::remove_dir_all(&src)
-                                                        .map_err(|e| e.to_string())
+                                                let is_real_dir = std::fs::symlink_metadata(&src)
+                                                    .map(|m| m.is_dir())
+                                                    .unwrap_or(false);
+                                                if is_real_dir {
+                                                    std::fs::remove_dir_all(&src).map_err(|e| e.to_string())
                                                 } else {
-                                                    std::fs::remove_file(&src)
-                                                        .map_err(|e| e.to_string())
+                                                    std::fs::remove_file(&src).map_err(|e| e.to_string())
                                                 }
                                             })
                                         })
                                         .map(|()| true)
-                                        .map_err(|e| e.to_string())
                                 }
                             })
                             .await;

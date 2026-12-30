@@ -259,7 +259,26 @@ pub fn safe_unique_copy_path(dest_dir: &Path, name: &str) -> PathBuf {
 }
 
 pub fn copy_recursive(src: &Path, dst: &Path) -> Result<(), String> {
-    if src.is_dir() {
+    let meta = fs::symlink_metadata(src).map_err(|e| e.to_string())?;
+    if meta.file_type().is_symlink() {
+        let target = fs::read_link(src).map_err(|e| e.to_string())?;
+        #[cfg(unix)]
+        return std::os::unix::fs::symlink(&target, dst).map_err(|e| e.to_string());
+    }
+    if meta.is_dir() {
+        let src_canon = fs::canonicalize(src).map_err(|e| e.to_string())?;
+        let mut anc = dst.parent();
+        while let Some(a) = anc {
+            if a.exists() {
+                if let Ok(ac) = fs::canonicalize(a) {
+                    if ac.starts_with(&src_canon) {
+                        return Err("Cannot copy a folder into itself".to_string());
+                    }
+                }
+                break;
+            }
+            anc = a.parent();
+        }
         fs::create_dir_all(dst).map_err(|e| e.to_string())?;
         for entry in fs::read_dir(src).map_err(|e| e.to_string())?.flatten() {
             let child_dst = dst.join(entry.file_name());
@@ -367,5 +386,34 @@ mod tests {
         let h = PathBuf::from("/home/popsuke");
         assert_eq!(tab_title_for_path(&h, &h), "Home");
         assert_eq!(tab_title_for_path(Path::new("/"), &h), "Disk (/)");
+    }
+
+    #[test]
+    fn copy_recursive_rejects_copy_into_self() {
+        let base = std::env::temp_dir().join(format!("minios_selfcopy_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let src = base.join("folder");
+        let sub = src.join("child");
+        fs::create_dir_all(&sub).unwrap();
+        let res = copy_recursive(&src, &sub.join("folder"));
+        let _ = fs::remove_dir_all(&base);
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn copy_recursive_preserves_symlink_without_loop() {
+        let base = std::env::temp_dir().join(format!("minios_symlink_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let src = base.join("src");
+        let dst = base.join("dst");
+        fs::create_dir_all(&src).unwrap();
+        let _ = std::os::unix::fs::symlink("..", src.join("parent_link"));
+        let res = copy_recursive(&src, &dst);
+        let is_sym = fs::symlink_metadata(dst.join("parent_link"))
+            .map(|m| m.file_type().is_symlink())
+            .unwrap_or(false);
+        let _ = fs::remove_dir_all(&base);
+        assert!(res.is_ok());
+        assert!(is_sym);
     }
 }

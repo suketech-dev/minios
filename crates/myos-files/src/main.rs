@@ -238,9 +238,8 @@ fn build_ui(app: &Application) {
     sidebar.append(&sys_hdr);
 
     let trash_dir = home.join(".local/share/Trash/files");
-    if trash_dir.is_dir() {
-        add_side_btn(&sidebar, "Trash", "user-trash-symbolic", trash_dir);
-    }
+    let _ = std::fs::create_dir_all(&trash_dir);
+    add_side_btn(&sidebar, "Trash", "user-trash-symbolic", trash_dir);
     add_side_btn(&sidebar, "Disk (/)", "drive-harddisk-symbolic", PathBuf::from("/"));
 
     let side_spacer = GtkBox::new(Orientation::Vertical, 0);
