@@ -1152,7 +1152,9 @@ popover.bar-power-popover,
 popover.bar-power-popover.background {
     background-color: transparent;
     background-image: none;
+    margin-left: 8px;
     margin-right: 8px;
+    margin-top: 4px;
 }
 
 popover.bar-power-popover > contents,
