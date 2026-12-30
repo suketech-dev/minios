@@ -1,12 +1,11 @@
-@define-color c-dark #333333;
-@define-color c-light #fafafa;
-@define-color c-blue #3568aa;
-@define-color c-blue-hi #4078c0;
-@define-color c-red #bd2c00;
-@define-color c-orange #c9510c;
+/* MiniOS Zen UI Lock Screen (Light) */
+@define-color c-dark #1d1d1f;
+@define-color c-light #faf7f2;
+@define-color c-red #c04a36;
+@define-color c-orange #b86a1f;
 
 window {
-    background-color: #f5f5f5;
+    background-color: #f5f2ec;
     font-family: "Google Sans Flex", sans-serif;
     color: @c-dark;
 }
@@ -20,64 +19,77 @@ box, grid, revealer,
 }
 
 #date-label {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 500;
-    color: rgba(51, 51, 51, 0.80);
-    margin-bottom: 0;
+    letter-spacing: 0.3px;
+    color: rgba(29, 29, 31, 0.68);
+    text-shadow: 0 1px 12px rgba(255, 248, 240, 0.60);
+    margin-bottom: 2px;
 }
 
 #clock-label {
-    font-size: 102px;
+    font-size: 84px;
     font-weight: 300;
-    letter-spacing: -2.5px;
-    color: @c-dark;
+    letter-spacing: -2.2px;
+    color: rgba(29, 29, 31, 0.86);
+    text-shadow: 0 2px 24px rgba(255, 248, 240, 0.68);
+    font-feature-settings: "tnum" 1;
 }
 
 #minios-avatar {
     margin-top: 0;
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 #minios-user {
     font-size: 14px;
     font-weight: 600;
+    letter-spacing: 0.2px;
     color: @c-light;
-    margin-bottom: 4px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.38);
+    margin-bottom: 6px;
 }
 
 #input-field {
-    min-width: 216px;
-    min-height: 34px;
+    min-width: 224px;
+    min-height: 36px;
     border-radius: 999px;
-    padding: 0 12px;
-    background-color: rgba(255, 255, 255, 0.90);
-    border: 1.5px solid rgba(51, 51, 51, 0.20);
+    padding: 0 14px;
+    background-color: rgba(255, 255, 255, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.88);
     color: @c-dark;
-    caret-color: @c-blue-hi;
+    caret-color: @c-dark;
     font-size: 13px;
-    box-shadow: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
 
 #input-field:focus {
-    background-color: #ffffff;
-    border-color: @c-blue-hi;
+    background-color: rgba(255, 255, 255, 0.90);
+    border-color: rgba(29, 29, 31, 0.30);
+    outline: none;
 }
 
 #unlock-button {
     min-width: 96px;
-    min-height: 30px;
+    min-height: 32px;
     border-radius: 999px;
-    padding: 0 18px;
-    background-color: @c-blue;
-    border: none;
-    color: @c-light;
+    padding: 0 20px;
+    background-color: rgba(255, 255, 255, 0.72);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    color: @c-dark;
     font-size: 12.5px;
     font-weight: 600;
-    box-shadow: none;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 #unlock-button:hover {
-    background-color: @c-blue-hi;
+    background-color: rgba(255, 255, 255, 0.92);
+    border-color: #ffffff;
+}
+
+#unlock-button:focus {
+    outline: none;
 }
 
 #error-label {
@@ -90,9 +102,4 @@ box, grid, revealer,
     color: @c-orange;
     font-size: 12.5px;
     font-weight: 600;
-}
-
-#input-field:focus, #unlock-button:focus {
-    outline: none;
-    box-shadow: none;
 }
