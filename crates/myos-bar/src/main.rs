@@ -435,6 +435,31 @@ fn build_ui(app: &Application) {
         );
     });
 
+    let focus_box = GtkBox::new(Orientation::Horizontal, 4);
+    focus_box.set_valign(Align::Center);
+    let focus_img = Image::from_icon_name("weather-clear-night-symbolic");
+    focus_img.set_pixel_size(13);
+    let focus_lbl = Label::new(Some("00:00"));
+    focus_lbl.add_css_class("bar-focus-text");
+    focus_box.append(&focus_img);
+    focus_box.append(&focus_lbl);
+    let focus_btn = Button::new();
+    focus_btn.set_child(Some(&focus_box));
+    focus_btn.add_css_class("bar-focus-btn");
+    focus_btn.set_tooltip_text(Some("Focus Timer — Click to Stop"));
+    focus_btn.set_visible(false);
+    let fb_click = focus_btn.clone();
+    focus_btn.connect_clicked(move |_| {
+        let _ = std::fs::remove_file(focus_timer_path());
+        fb_click.set_visible(false);
+        spawn_reaped(
+            "sh",
+            &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 2200 'Focus Timer' 'Stopped'"],
+            false,
+        );
+    });
+
+    right.append(&focus_btn);
     right.append(&vault_btn);
     right.append(&lang_btn);
     right.append(&bar_sep());
@@ -563,6 +588,13 @@ fn build_ui(app: &Application) {
     let bt_busy = Rc::new(Cell::new(false));
     bt_popover::refresh_bt_icon_async(&bt_btn, &bt_img, &bt_busy);
 
+    refresh_focus_timer(&focus_btn, &focus_lbl);
+    let f_btn_t = focus_btn.clone();
+    let f_lbl_t = focus_lbl.clone();
+    glib::timeout_add_local(Duration::from_secs(1), move || {
+        refresh_focus_timer(&f_btn_t, &f_lbl_t);
+        glib::ControlFlow::Continue
+    });
     let vault_busy = Rc::new(Cell::new(false));
     refresh_vault_async(&vault_btn, &vault_busy);
     let clock_clone = clock_label.clone();
@@ -713,6 +745,45 @@ fn query_wifi_state() -> (&'static str, String) {
             "network-wireless-offline-symbolic",
             "Wi-Fi: Unavailable".to_string(),
         ),
+    }
+}
+
+fn focus_timer_path() -> std::path::PathBuf {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
+    std::path::PathBuf::from(dir).join("minios-focus-until")
+}
+
+fn refresh_focus_timer(btn: &Button, lbl: &Label) {
+    let path = focus_timer_path();
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        btn.set_visible(false);
+        return;
+    };
+    let Ok(until) = raw.trim().parse::<u64>() else {
+        btn.set_visible(false);
+        return;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if until > now {
+        let rem = until - now;
+        let text = if rem >= 3600 {
+            format!("{}:{:02}:{:02}", rem / 3600, (rem % 3600) / 60, rem % 60)
+        } else {
+            format!("{:02}:{:02}", rem / 60, rem % 60)
+        };
+        lbl.set_text(&text);
+        btn.set_visible(true);
+    } else {
+        let _ = std::fs::remove_file(&path);
+        btn.set_visible(false);
+        spawn_reaped(
+            "sh",
+            &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 4000 'Focus Complete' 'Time is up'"],
+            false,
+        );
     }
 }
 

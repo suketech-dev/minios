@@ -29,6 +29,7 @@ pub enum BrainAction {
     ClearClip,
     Screenshot(bool),
     FocusMode(bool),
+    FocusTimer(u16),
 }
 
 #[derive(Clone, Debug)]
@@ -124,7 +125,13 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
         ("shot" | "screenshot", None | Some("area"), None) => Some(item("Screenshot Area -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(false))),
         ("shot" | "screenshot", Some("full"), None) => Some(item("Screenshot Full Screen -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(true))),
         ("focus", Some("on"), None) | ("dnd", None | Some("on"), None) => Some(item("Enable Focus Mode (Mute Notifications)", "weather-clear-night-symbolic", BrainAction::FocusMode(true))),
-        ("focus" | "dnd", Some("off"), None) => Some(item("Disable Focus Mode (Restore Notifications)", "weather-clear-symbolic", BrainAction::FocusMode(false))),
+        ("focus" | "dnd", Some("off" | "stop"), None) => Some(item("Stop Focus Mode / Timer (Restore Notifications)", "weather-clear-symbolic", BrainAction::FocusMode(false))),
+        ("focus", Some(n), None) => {
+            let mins: u16 = n.trim_end_matches('m').parse().ok()?;
+            if (1..=240).contains(&mins) {
+                Some(item(format!("Focus Timer {mins}m (DND on)"), "weather-clear-night-symbolic", BrainAction::FocusTimer(mins)))
+            } else { None }
+        }
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
     }
@@ -247,12 +254,27 @@ pub fn execute(action: &BrainAction) {
             spawn_detached_env("sh", &["-c", script], None, &[]);
         }
         BrainAction::FocusMode(on) => {
+            if !on { let _ = std::fs::remove_file(focus_timer_path()); }
             let flag = if on { "-a" } else { "-r" };
             let _ = Command::new("makoctl").args(["mode", flag, "do-not-disturb"]).status();
             if !on { toast("Focus Mode", "Notifications restored"); }
         }
+        BrainAction::FocusTimer(mins) => {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let until = now.saturating_add(u64::from(mins) * 60);
+            let _ = std::fs::write(focus_timer_path(), until.to_string());
+            let _ = Command::new("makoctl").args(["mode", "-a", "do-not-disturb"]).status();
+        }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) => {}
     });
+}
+
+fn focus_timer_path() -> PathBuf {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
+    PathBuf::from(dir).join("minios-focus-until")
 }
 
 pub fn run_ai_cmd(prompt: &str) -> (i32, String) {
@@ -298,6 +320,10 @@ mod tests {
         assert_eq!(parse_command("shot").map(|m| m.action), Some(BrainAction::Screenshot(false)));
         assert_eq!(parse_command("shot full").map(|m| m.action), Some(BrainAction::Screenshot(true)));
         assert_eq!(parse_command("focus on").map(|m| m.action), Some(BrainAction::FocusMode(true)));
+        assert_eq!(parse_command("focus 25").map(|m| m.action), Some(BrainAction::FocusTimer(25)));
+        assert_eq!(parse_command("focus 45m").map(|m| m.action), Some(BrainAction::FocusTimer(45)));
+        assert_eq!(parse_command("focus 0").map(|m| m.action), None);
+        assert_eq!(parse_command("focus stop").map(|m| m.action), Some(BrainAction::FocusMode(false)));
         assert_eq!(parse_command("clip clear").map(|m| m.action), Some(BrainAction::ClearClip));
     }
     #[test]
