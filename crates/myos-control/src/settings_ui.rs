@@ -262,6 +262,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     left.append(&lock_card);
     left.append(&sec_card);
     right.append(&kb_card);
+    right.append(&crate::display_ui::build_display_card(status_lbl));
     cols.append(&left);
     cols.append(&right);
     cols

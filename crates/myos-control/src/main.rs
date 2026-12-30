@@ -1,4 +1,5 @@
 mod blur;
+mod display_ui;
 mod system;
 mod widgets;
 mod settings_ui;
