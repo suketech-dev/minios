@@ -14,3 +14,4 @@ swaybg -i "$WALL" -m fill >/dev/null 2>&1 &
 GSK_RENDERER=cairo myos-home >/dev/null 2>&1 &
 GSK_RENDERER=cairo myos-bar >/dev/null 2>&1 &
 GSK_RENDERER=cairo myos-launcher >/dev/null 2>&1 &
+mako >/dev/null 2>&1 &

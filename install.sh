@@ -22,7 +22,7 @@ cargo build --release --workspace
 
 echo "==> Installing binaries and helper scripts..."
 mkdir -p "$HOME/.local/bin" "$HOME/.config/labwc" "$HOME/.config/sway" \
-         "$HOME/.config/myos" "$HOME/.config/foot" \
+         "$HOME/.config/myos" "$HOME/.config/foot" "$HOME/.config/mako" \
          "$HOME/.local/share/themes/MiniOS/openbox-3"
 
 BINS=(myos-bar myos-launcher myos-home myos-control)
@@ -58,8 +58,10 @@ THEME="dark"
 [[ -f "$HOME/.config/myos/theme" ]] && THEME="$(tr -d '[:space:]' < "$HOME/.config/myos/theme")"
 if [[ "$THEME" == "light" ]]; then
   install -m 644 config/labwc/themerc-light "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
+  install -m 644 config/mako/config-light "$HOME/.config/mako/config"
 else
   install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
+  install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
 fi
 [[ -f "$HOME/.config/myos/style.css" ]] || install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
 
@@ -80,6 +82,8 @@ if [[ "$NO_RESTART" -eq 0 ]]; then
     if pgrep -u "$USER" -x labwc >/dev/null; then
       labwc --reconfigure >/dev/null 2>&1 || true
     fi
+    pkill -x mako 2>/dev/null || true
+    command -v mako >/dev/null 2>&1 && setsid -f mako >/dev/null 2>&1 < /dev/null
     for app in myos-bar myos-home myos-launcher; do
       setsid -f "$HOME/.local/bin/$app" >/dev/null 2>&1 < /dev/null
     done

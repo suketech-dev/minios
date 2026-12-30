@@ -70,6 +70,77 @@ fn parse_wpctl_volume(stdout: &str) -> Result<AudioState, CoreError> {
     })
 }
 
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioSink {
+    pub id: u32,
+    pub name: String,
+    pub is_default: bool,
+}
+
+pub fn list_sinks(runner: &impl CommandRunner) -> Result<Vec<AudioSink>, CoreError> {
+    let out = runner.run("wpctl", &["status"])?;
+    Ok(parse_wpctl_sinks(&out.stdout))
+}
+
+pub fn set_default_sink(runner: &impl CommandRunner, id: u32) -> Result<(), CoreError> {
+    let id_str = id.to_string();
+    runner.run("wpctl", &["set-default", &id_str])?;
+    Ok(())
+}
+
+fn parse_wpctl_sinks(stdout: &str) -> Vec<AudioSink> {
+    let mut in_audio = false;
+    let mut in_sinks = false;
+    let mut sinks = Vec::new();
+
+    for line in stdout.lines() {
+        let trimmed = line.trim();
+        if !line.starts_with(' ') && !line.starts_with('\t') && !line.starts_with('├') && !line.starts_with('│') && !line.starts_with('└') {
+            in_audio = trimmed == "Audio";
+            in_sinks = false;
+            continue;
+        }
+        if !in_audio {
+            continue;
+        }
+        if trimmed.contains("Sinks:") {
+            in_sinks = true;
+            continue;
+        }
+        if in_sinks && (trimmed.contains("Sources:") || trimmed.contains("Filters:") || trimmed.contains("Streams:") || trimmed.contains("Devices:")) {
+            break;
+        }
+        if !in_sinks {
+            continue;
+        }
+        let clean = trimmed.trim_start_matches(['│', '├', '└', '─', ' ']);
+        if clean.is_empty() {
+            continue;
+        }
+        let (is_default, rest) = match clean.strip_prefix('*') {
+            Some(r) => (true, r.trim()),
+            None => (false, clean),
+        };
+        let Some((id_part, name_part)) = rest.split_once('.') else {
+            continue;
+        };
+        let Ok(id) = id_part.trim().parse::<u32>() else {
+            continue;
+        };
+        let name = name_part
+            .split('[')
+            .next()
+            .unwrap_or(name_part)
+            .trim()
+            .to_string();
+        if !name.is_empty() {
+            sinks.push(AudioSink { id, name, is_default });
+        }
+    }
+    sinks
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,5 +204,21 @@ mod tests {
                 ]
             )
         );
+    }
+
+    #[test]
+    fn parses_audio_sinks_ignoring_video_section() {
+        let sample = "Audio\n ├─ Sinks:\n │  *   56. Built-in Audio Analog Stereo [vol: 0.43]\n │      72. AirPods Pro [vol: 0.80]\n ├─ Sources:\nVideo\n ├─ Sinks:\n │      99. Virtual Camera\n";
+        let sinks = list_sinks(&MockRunner::with_stdout(sample)).unwrap();
+        assert_eq!(sinks.len(), 2);
+        assert_eq!(sinks[0], AudioSink { id: 56, name: "Built-in Audio Analog Stereo".into(), is_default: true });
+        assert_eq!(sinks[1], AudioSink { id: 72, name: "AirPods Pro".into(), is_default: false });
+    }
+
+    #[test]
+    fn set_default_sink_calls_wpctl() {
+        let mock = MockRunner::with_stdout("");
+        set_default_sink(&mock, 72).unwrap();
+        assert_eq!(mock.calls(), vec![("wpctl".to_string(), vec!["set-default".into(), "72".into()])]);
     }
 }

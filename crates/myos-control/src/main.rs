@@ -19,7 +19,7 @@ use gtk4::{
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use myos_core::power::PowerAction;
-use myos_core::{audio, brightness, power, wifi, SystemRunner};
+use myos_core::{audio, brightness, wifi, SystemRunner};
 
 use blur::{capture_blurred_backdrop, generate_blurred_wallpaper};
 use system::{
@@ -486,10 +486,6 @@ fn build_ui(app: &Application) {
     });
 
     let mem_snapshot = myos_core::memory::read_default().ok();
-    let mem_pct_str = mem_snapshot
-        .as_ref()
-        .map(|m| format!("RAM {}%", m.percent))
-        .unwrap_or_else(|| "System".to_string());
     let (mon_tile, mon_badge, _, _) = make_bento_tile(
         "utilities-system-monitor-symbolic",
         "Monitor",
@@ -525,12 +521,80 @@ fn build_ui(app: &Application) {
     let vol_tx = latest_sender(|v| {
         let _ = audio::set_volume(&SystemRunner, v);
     });
+    let vol_val_cb = vol_val.clone();
     vol_scale.connect_value_changed(move |s| {
         let pct = s.value().round().clamp(0.0, 100.0) as u8;
-        vol_val.set_text(&format!("{pct}%"));
+        vol_val_cb.set_text(&format!("{pct}%"));
         let _ = vol_tx.send(pct);
     });
     vol_scale.add_css_class("slider-blue");
+    let audio_sinks = audio::list_sinks(&SystemRunner).unwrap_or_default();
+    if !audio_sinks.is_empty() {
+        let sink_row = GtkBox::new(Orientation::Horizontal, 6);
+        sink_row.add_css_class("audio-sink-row");
+        sink_row.set_margin_top(2);
+
+        let sink_btns: std::rc::Rc<std::cell::RefCell<Vec<(u32, Button)>>> =
+            std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+
+        for sink in &audio_sinks {
+            let btn = Button::new();
+            btn.add_css_class("audio-sink-pill");
+            if sink.is_default {
+                btn.add_css_class("is-active");
+            }
+            btn.set_hexpand(true);
+            btn.set_tooltip_text(Some(&sink.name));
+
+            let short_name = sink
+                .name
+                .replace("Built-in Audio Analog Stereo", "Speakers")
+                .replace("Built-in Audio Digital Stereo", "Digital Audio");
+            let lbl = Label::new(Some(&short_name));
+            lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+            lbl.set_max_width_chars(22);
+            btn.set_child(Some(&lbl));
+
+            let sink_id = sink.id;
+            let btns_ref = sink_btns.clone();
+            let scale_ref = vol_scale.clone();
+            let val_ref = vol_val.clone();
+            btn.connect_clicked(move |_| {
+                for (id, b) in btns_ref.borrow().iter() {
+                    if *id == sink_id {
+                        b.add_css_class("is-active");
+                    } else {
+                        b.remove_css_class("is-active");
+                    }
+                }
+                let scale_cb = scale_ref.clone();
+                let val_cb = val_ref.clone();
+                let (tx, rx) = std::sync::mpsc::channel();
+                std::thread::spawn(move || {
+                    let _ = audio::set_default_sink(&SystemRunner, sink_id);
+                    let st = audio::get_state(&SystemRunner).ok();
+                    let _ = tx.send(st);
+                });
+                glib::timeout_add_local(std::time::Duration::from_millis(60), move || {
+                    match rx.try_recv() {
+                        Ok(Some(st)) => {
+                            scale_cb.set_value(st.volume_percent as f64);
+                            val_cb.set_text(&format!("{}%", st.volume_percent));
+                            glib::ControlFlow::Break
+                        }
+                        Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            glib::ControlFlow::Break
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
+                    }
+                });
+            });
+
+            sink_btns.borrow_mut().push((sink.id, btn.clone()));
+            sink_row.append(&btn);
+        }
+        vol_wrap.append(&sink_row);
+    }
     sliders_card.append(&vol_wrap);
 
     let br_pct = brightness::get_state(&runner).map(|b| b.percent).unwrap_or(50);

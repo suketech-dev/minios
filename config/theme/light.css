@@ -728,3 +728,17 @@ popover.bar-power-popover.background > contents {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
     border: 1px solid rgba(0, 0, 0, 0.10);
 }
+
+.audio-sink-pill {
+  background: rgba(0, 0, 0, 0.05);
+  color: rgba(29, 29, 31, 0.78);
+  border-color: rgba(0, 0, 0, 0.09);
+}
+.audio-sink-pill:hover {
+  background: rgba(0, 0, 0, 0.09);
+}
+.audio-sink-pill.is-active {
+  background: rgba(0, 122, 255, 0.14);
+  color: #0066d6;
+  border-color: rgba(0, 122, 255, 0.35);
+}

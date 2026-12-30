@@ -84,6 +84,13 @@ if [[ "$MODE" == "light" ]]; then
 else
   cp "$HOME/myos/config/labwc/themerc-dark" "$HOME/.local/share/themes/MiniOS/openbox-3/themerc" 2>/dev/null || true
 fi
+mkdir -p "$HOME/.config/mako"
+if [[ "$MODE" == "light" ]]; then
+  cp "$HOME/myos/config/mako/config-light" "$HOME/.config/mako/config" 2>/dev/null || true
+else
+  cp "$HOME/myos/config/mako/config-dark" "$HOME/.config/mako/config" 2>/dev/null || true
+fi
+makoctl reload >/dev/null 2>&1 || true
 if pgrep -x labwc >/dev/null 2>&1; then
   pkill -HUP -x labwc 2>/dev/null || true
   if [[ -f "$WALL" ]]; then
