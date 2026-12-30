@@ -991,3 +991,13 @@ popover.bar-power-popover.background > contents {
   border-radius: 16px;
   padding: 6px;
 }
+
+/* === MiniOS Zen Home Greeting (Light) === */
+.home-zen-greeting {
+  font-family: "Google Sans Flex", sans-serif;
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.5px;
+  color: rgba(34, 34, 38, 0.88);
+  text-shadow: none;
+}

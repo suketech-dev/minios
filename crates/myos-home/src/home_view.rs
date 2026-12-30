@@ -1,11 +1,10 @@
-//! MiniOS Home view (GTK4) — Ultra-Minimal Centered Spotlight.
-use gtk4::prelude::*;
+//! MiniOS Home view (GTK4) — Ultra-Minimal Zen Greeting & Centered Spotlight.
 use gtk4 as gtk;
+use gtk4::prelude::*;
 
 pub struct HomeView {
     pub root: gtk::Overlay,
-    pub clock: gtk::Label,
-    pub date: gtk::Label,
+    pub greeting: gtk::Label,
     pub search: gtk::SearchEntry,
     pub results_box: gtk::Box,
 }
@@ -16,24 +15,17 @@ pub fn build() -> HomeView {
     base.set_hexpand(true);
     base.set_vexpand(true);
 
-    let hero = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let hero = gtk::Box::new(gtk::Orientation::Vertical, 0);
     hero.add_css_class("home-zen-hero");
     hero.set_halign(gtk::Align::Center);
     hero.set_valign(gtk::Align::Start);
-    hero.set_margin_top(132);
+    hero.set_margin_top(176);
 
-    let clock = gtk::Label::new(Some("--:--"));
-    clock.add_css_class("home-clock");
-    clock.add_css_class("home-zen-clock");
-    clock.set_halign(gtk::Align::Center);
-    clock.set_xalign(0.5);
-
-    let date = gtk::Label::new(Some(""));
-    date.add_css_class("home-date");
-    date.add_css_class("home-zen-date");
-    date.set_halign(gtk::Align::Center);
-    date.set_xalign(0.5);
-    date.set_margin_bottom(24);
+    let greeting = gtk::Label::new(Some("Welcome"));
+    greeting.add_css_class("home-zen-greeting");
+    greeting.set_halign(gtk::Align::Center);
+    greeting.set_xalign(0.5);
+    greeting.set_margin_bottom(22);
 
     let search = gtk::SearchEntry::new();
     search.add_css_class("home-search");
@@ -42,8 +34,7 @@ pub fn build() -> HomeView {
     search.set_halign(gtk::Align::Center);
     search.set_size_request(440, 46);
 
-    hero.append(&clock);
-    hero.append(&date);
+    hero.append(&greeting);
     hero.append(&search);
     base.append(&hero);
 
@@ -63,8 +54,7 @@ pub fn build() -> HomeView {
 
     HomeView {
         root,
-        clock,
-        date,
+        greeting,
         search,
         results_box,
     }

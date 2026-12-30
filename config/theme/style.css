@@ -2038,3 +2038,13 @@ popover.bar-power-popover.background > contents {
 button.bar-power-item {
   border-radius: 10px;
 }
+
+/* === MiniOS Zen Home Greeting (Dark) === */
+.home-zen-greeting {
+  font-family: "Google Sans Flex", sans-serif;
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.5px;
+  color: rgba(248, 248, 252, 0.94);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.28);
+}

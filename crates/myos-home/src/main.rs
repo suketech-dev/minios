@@ -407,12 +407,11 @@ fn build_ui(app: &Application) {
 
     window.set_child(Some(&view.root));
 
-    refresh_clock(&view.clock, &view.date);
+    refresh_greeting(&view.greeting);
 
-    let clock = view.clock.clone();
-    let date = view.date.clone();
-    glib::timeout_add_local(Duration::from_secs(5), move || {
-        refresh_clock(&clock, &date);
+    let greeting = view.greeting.clone();
+    glib::timeout_add_local(Duration::from_secs(60), move || {
+        refresh_greeting(&greeting);
         glib::ControlFlow::Continue
     });
 
@@ -450,21 +449,33 @@ fn build_ui(app: &Application) {
     window.present();
 }
 
-fn refresh_clock(clock: &gtk4::Label, date: &gtk4::Label) {
-    if let Ok(now) = glib::DateTime::now_local() {
-        if let Ok(t) = now.format("%H:%M") {
-            clock.set_text(&t);
-        }
-        if let Ok(d) = now.format("%A, %e %B") {
-            date.set_text(d.trim());
-        }
+fn greeting_for_hour(hour: i32, user: &str) -> String {
+    let prefix = match hour {
+        5..=11 => "Good morning",
+        12..=16 => "Good afternoon",
+        17..=21 => "Good evening",
+        _ => "Good night",
+    };
+    let clean = user.trim();
+    if clean.is_empty() {
+        prefix.to_string()
+    } else {
+        format!("{prefix}, {clean}")
     }
+}
+
+fn refresh_greeting(label: &gtk4::Label) {
+    let user = std::env::var("USER").unwrap_or_default();
+    let hour = glib::DateTime::now_local()
+        .map(|now| now.hour())
+        .unwrap_or(12);
+    label.set_text(&greeting_for_hour(hour, &user));
 }
 
 
 #[cfg(test)]
 mod tests {
-    use super::{build_results, match_rank, percent_encode, APPS};
+    use super::{build_results, greeting_for_hour, match_rank, percent_encode, APPS};
 
     #[test]
     fn percent_encodes_spaces_and_specials() {
@@ -496,5 +507,14 @@ mod tests {
         let res = build_results("monitor");
         assert_eq!(res[0].label, "Monitor");
         assert_eq!(res.last().unwrap().label, r#"Search the web for "monitor""#);
+    }
+
+    #[test]
+    fn greeting_matches_time_of_day() {
+        assert_eq!(greeting_for_hour(8, "popsuke"), "Good morning, popsuke");
+        assert_eq!(greeting_for_hour(14, "popsuke"), "Good afternoon, popsuke");
+        assert_eq!(greeting_for_hour(19, "popsuke"), "Good evening, popsuke");
+        assert_eq!(greeting_for_hour(23, "popsuke"), "Good night, popsuke");
+        assert_eq!(greeting_for_hour(2, ""), "Good night");
     }
 }
