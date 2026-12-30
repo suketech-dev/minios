@@ -94,14 +94,14 @@ const DOCK_ITEMS: &[DockItem] = &[
     },
     DockItem {
         label: "Monitor",
-        tooltip: "System Monitor (top)",
+        tooltip: "System Monitor",
         icon_file: "monitor.svg",
         icon: "utilities-system-monitor-symbolic",
         match_key: "minios-monitor",
-        proc_name: None,
+        proc_name: Some("myos-monitor"),
         action: DockAction::App {
-            bin: "foot",
-            args: &["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"],
+            bin: "env",
+            args: &["GSK_RENDERER=cairo", "myos-monitor"],
             app_id: "minios-monitor",
             toggle: false,
         },

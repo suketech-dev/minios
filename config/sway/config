@@ -62,7 +62,7 @@ floating_modifier $mod normal
 bindsym $mod+1 exec ~/.local/bin/minios-ws 1 foot foot
 bindsym $mod+2 exec ~/.local/bin/minios-ws 2 firefox-esr firefox-esr
 bindsym $mod+3 exec ~/.local/bin/minios-ws 3 pcmanfm pcmanfm
-bindsym $mod+4 exec ~/.local/bin/minios-ws 4 minios-monitor foot -a minios-monitor -e top
+bindsym $mod+4 exec ~/.local/bin/minios-ws 4 minios-monitor env GSK_RENDERER=cairo myos-monitor
 bindsym $mod+5 workspace number 5
 bindsym $mod+6 workspace number 6
 

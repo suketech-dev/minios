@@ -495,8 +495,8 @@ fn build_ui(app: &Application) {
     mon_tile.add_css_class("is-active-green");
     let win_mon_tile = window.clone();
     mon_tile.connect_clicked(move |_| {
-        if let Ok(mut child) = Command::new("foot")
-            .args(["-a", "minios-monitor", "-T", "System Monitor", "-e", "top"])
+        if let Ok(mut child) = Command::new("env")
+            .args(["GSK_RENDERER=cairo", "myos-monitor"])
             .spawn()
         {
             std::thread::spawn(move || { let _ = child.wait(); });

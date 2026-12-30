@@ -1645,3 +1645,188 @@ searchentry.home-zen-search > text > placeholder {
   border-radius: 18px;
   padding: 8px;
 }
+
+/* === System Monitor (myos-monitor) === */
+window.monitor-window, window.monitor-dialog {
+  background-color: #1c1c1e;
+  color: #f5f5f7;
+}
+.monitor-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.monitor-subtitle {
+  font-size: 12px;
+  color: #8e8e93;
+  font-feature-settings: "tnum";
+}
+.monitor-card {
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.monitor-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #aeaeb2;
+}
+.monitor-card-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  font-feature-settings: "tnum";
+}
+.monitor-card-sub {
+  font-size: 11px;
+  color: #8e8e93;
+  font-feature-settings: "tnum";
+}
+.monitor-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64b5ff;
+  background-color: rgba(10, 132, 255, 0.16);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-feature-settings: "tnum";
+}
+progressbar.monitor-bar trough {
+  min-height: 6px;
+  border-radius: 999px;
+  border: none;
+  background-color: rgba(255, 255, 255, 0.10);
+}
+progressbar.monitor-bar progress {
+  min-height: 6px;
+  border-radius: 999px;
+  border: none;
+  background-color: #0a84ff;
+}
+.monitor-legend-cpu {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0a84ff;
+  font-feature-settings: "tnum";
+}
+.monitor-legend-mem {
+  font-size: 11px;
+  font-weight: 600;
+  color: #30d158;
+  font-feature-settings: "tnum";
+}
+.monitor-segment {
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  padding: 2px;
+}
+button.monitor-seg-btn {
+  background-color: transparent;
+  background-image: none;
+  color: #aeaeb2;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 12px;
+  min-height: 24px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+button.monitor-seg-btn:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+button.monitor-seg-btn:checked {
+  background-color: #0a84ff;
+  background-image: none;
+  color: #ffffff;
+}
+searchentry.monitor-search, entry.monitor-search {
+  background-color: rgba(255, 255, 255, 0.08);
+  background-image: none;
+  color: #f5f5f7;
+  caret-color: #0a84ff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  min-height: 30px;
+  box-shadow: none;
+}
+button.monitor-btn {
+  background-color: rgba(255, 255, 255, 0.10);
+  background-image: none;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+button.monitor-btn-danger {
+  background-color: rgba(255, 69, 58, 0.18);
+  background-image: none;
+  color: #ff6961;
+  border: 1px solid rgba(255, 69, 58, 0.35);
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+button.monitor-btn-danger:hover {
+  background-color: #ff453a;
+  color: #ffffff;
+}
+button.monitor-btn-danger:disabled {
+  opacity: 0.38;
+}
+.monitor-table-header {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8e8e93;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+window.monitor-window scrolledwindow,
+window.monitor-window viewport,
+list.monitor-proc-list {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+}
+row.monitor-proc-row {
+  background-color: transparent;
+  border-radius: 8px;
+}
+row.monitor-proc-row:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+row.monitor-proc-row:selected {
+  background-color: rgba(10, 132, 255, 0.28);
+  color: #ffffff;
+}
+.monitor-proc-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+.monitor-proc-user {
+  font-size: 12px;
+  color: #8e8e93;
+}
+.monitor-proc-num {
+  font-size: 12px;
+  color: #d1d1d6;
+  font-feature-settings: "tnum";
+}
+.monitor-hot {
+  color: #ff9f0a;
+  font-weight: 700;
+}
+.monitor-dialog-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}

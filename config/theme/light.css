@@ -774,3 +774,101 @@ searchentry.home-search.home-zen-search:focus-within {
 searchentry.home-zen-search > text > placeholder {
   color: rgba(29, 29, 31, 0.52);
 }
+
+/* === System Monitor (Light) === */
+window.monitor-window, window.monitor-dialog {
+  background-color: #f5f5f7;
+  color: #1d1d1f;
+}
+.monitor-title, .monitor-card-value, .monitor-dialog-title {
+  color: #1d1d1f;
+}
+.monitor-subtitle, .monitor-card-sub, .monitor-table-header, .monitor-proc-user {
+  color: #6e6e73;
+}
+.monitor-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+.monitor-card-title {
+  color: #6e6e73;
+}
+.monitor-badge {
+  color: #007aff;
+  background-color: rgba(0, 122, 255, 0.12);
+}
+progressbar.monitor-bar trough {
+  border: none;
+  background-color: rgba(0, 0, 0, 0.08);
+}
+progressbar.monitor-bar progress {
+  border: none;
+  background-color: #007aff;
+}
+.monitor-segment {
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+button.monitor-seg-btn {
+  background-color: transparent;
+  background-image: none;
+  color: #6e6e73;
+}
+button.monitor-seg-btn:hover {
+  color: #1d1d1f;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+button.monitor-seg-btn:checked {
+  background-color: #007aff;
+  background-image: none;
+  color: #ffffff;
+}
+searchentry.monitor-search, entry.monitor-search {
+  background-color: #ffffff;
+  background-image: none;
+  color: #1d1d1f;
+  caret-color: #007aff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+button.monitor-btn {
+  background-color: rgba(0, 0, 0, 0.05);
+  background-image: none;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+}
+button.monitor-btn-danger {
+  background-color: rgba(255, 59, 48, 0.12);
+  background-image: none;
+  color: #d70015;
+  border: 1px solid rgba(255, 59, 48, 0.30);
+}
+button.monitor-btn-danger:hover {
+  background-color: #ff3b30;
+  color: #ffffff;
+}
+.monitor-table-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+window.monitor-window scrolledwindow,
+window.monitor-window viewport,
+list.monitor-proc-list {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+}
+row.monitor-proc-row {
+  background-color: transparent;
+}
+row.monitor-proc-row:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+row.monitor-proc-row:selected {
+  background-color: rgba(0, 122, 255, 0.16);
+  color: #0051a8;
+}
+.monitor-proc-name {
+  color: #1d1d1f;
+}
+.monitor-proc-num {
+  color: #3a3a3c;
+}

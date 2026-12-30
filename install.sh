@@ -25,7 +25,7 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/labwc" "$HOME/.config/sway" \
          "$HOME/.config/myos" "$HOME/.config/foot" "$HOME/.config/mako" \
          "$HOME/.local/share/themes/MiniOS/openbox-3"
 
-BINS=(myos-bar myos-launcher myos-home myos-control)
+BINS=(myos-bar myos-launcher myos-home myos-control myos-monitor)
 SCRIPTS=(minios-layout minios-lock minios-personalize minios-theme minios-ws)
 
 for p in "${BINS[@]}"; do

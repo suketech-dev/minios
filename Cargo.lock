@@ -519,6 +519,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "myos-monitor"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "myos-ui",
+]
+
+[[package]]
 name = "myos-ui"
 version = "0.1.0"
 dependencies = [

@@ -69,7 +69,7 @@ const APPS: &[AppDef] = &[
         keywords: &["monitor", "top", "htop", "cpu", "ram", "memory", "system"],
         icon_file: "monitor.svg",
         fallback_icon: "utilities-system-monitor-symbolic",
-        action: || SearchAction::App("4", "minios-monitor", &["foot", "-a", "minios-monitor", "-T", "System Monitor", "-e", "top"]),
+        action: || SearchAction::App("4", "minios-monitor", &["env", "GSK_RENDERER=cairo", "myos-monitor"]),
     },
 ];
 
