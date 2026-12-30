@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <defs>
+    <linearGradient id="zen-clay" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d88260"/>
+      <stop offset="100%" stop-color="#b55d3e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="22" cy="22" r="21" fill="url(#zen-clay)"/>
+  <circle cx="22" cy="22" r="20" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+  <path d="M13.5 28.5V16.2c0-.7.8-1.1 1.4-.7l7.1 5.6 7.1-5.6c.6-.4 1.4 0 1.4.7v12.3"
+        fill="none" stroke="#faf8f5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

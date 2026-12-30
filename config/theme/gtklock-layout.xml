@@ -2,31 +2,36 @@
 <interface>
   <object class="GtkBox" id="window-box">
     <property name="name">window-box</property>
-    <property name="margin">24</property>
-    <property name="halign">center</property>
-    <property name="valign">center</property>
+    <property name="hexpand">1</property>
+    <property name="vexpand">1</property>
+    <property name="halign">fill</property>
+    <property name="valign">fill</property>
     <property name="orientation">vertical</property>
     <property name="spacing">0</property>
+
+    <!-- Upper Sanctuary: Zen Timepiece (Clock -> Date, matching Desktop) -->
     <child>
       <object class="GtkBox" id="info-box">
         <property name="name">info-box</property>
         <property name="halign">center</property>
+        <property name="valign">start</property>
         <property name="orientation">vertical</property>
-        <property name="spacing">4</property>
+        <property name="spacing">0</property>
         <child>
           <object class="GtkBox" id="time-box">
             <property name="name">time-box</property>
             <property name="halign">center</property>
             <property name="orientation">vertical</property>
+            <property name="spacing">6</property>
             <child>
-              <object class="GtkLabel" id="date-label">
-                <property name="name">date-label</property>
+              <object class="GtkLabel" id="clock-label">
+                <property name="name">clock-label</property>
                 <property name="halign">center</property>
               </object>
             </child>
             <child>
-              <object class="GtkLabel" id="clock-label">
-                <property name="name">clock-label</property>
+              <object class="GtkLabel" id="date-label">
+                <property name="name">date-label</property>
                 <property name="halign">center</property>
               </object>
             </child>
@@ -34,28 +39,53 @@
         </child>
       </object>
     </child>
+
+    <!-- Open Horizon (Ma / breathing space for Sunrise & Full Moon artwork) -->
     <child>
       <object class="GtkBox" id="minios-spacer">
         <property name="name">minios-spacer</property>
-        <property name="height-request">360</property>
+        <property name="vexpand">1</property>
+        <property name="hexpand">1</property>
       </object>
     </child>
+
+    <!-- Lower Zen Auth Island -->
     <child>
       <object class="GtkRevealer" id="body-revealer">
         <property name="name">body-revealer</property>
-        <property name="transition-type">none</property>
+        <property name="halign">center</property>
+        <property name="valign">end</property>
+        <property name="transition-type">crossfade</property>
+        <property name="transition-duration">220</property>
         <property name="reveal-child">0</property>
         <child>
           <object class="GtkGrid" id="body-grid">
             <property name="name">body-grid</property>
             <property name="halign">center</property>
-            <property name="row-spacing">7</property>
+            <property name="row-spacing">10</property>
             <property name="column-spacing">0</property>
+
+            <!-- Identity: Zen Ceramic Emblem + Username -->
             <child>
-              <object class="GtkImage" id="minios-avatar">
-                <property name="name">minios-avatar</property>
-                <property name="file">/home/popsuke/.config/myos/icons/minios-avatar.svg</property>
+              <object class="GtkBox" id="zen-identity">
+                <property name="name">zen-identity</property>
                 <property name="halign">center</property>
+                <property name="orientation">vertical</property>
+                <property name="spacing">6</property>
+                <child>
+                  <object class="GtkImage" id="minios-avatar">
+                    <property name="name">minios-avatar</property>
+                    <property name="file">/home/popsuke/.config/myos/icons/minios-avatar.svg</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="minios-user">
+                    <property name="name">minios-user</property>
+                    <property name="label">popsuke</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -63,11 +93,37 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
+            <!-- Horizontal Unlock Capsule: Password Entry + Circular Arrow -->
             <child>
-              <object class="GtkLabel" id="minios-user">
-                <property name="name">minios-user</property>
-                <property name="label">popsuke</property>
+              <object class="GtkBox" id="zen-input-row">
+                <property name="name">zen-input-row</property>
                 <property name="halign">center</property>
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="input-field">
+                    <property name="name">input-field</property>
+                    <property name="width-request">220</property>
+                    <property name="valign">center</property>
+                    <property name="visibility">0</property>
+                    <property name="caps-lock-warning">0</property>
+                    <property name="input-purpose">password</property>
+                    <property name="placeholder-text">Password</property>
+                    <property name="secondary-icon-name">view-reveal-symbolic</property>
+                    <signal name="icon-release" handler="window_pw_toggle_vis" />
+                    <signal name="activate" handler="window_pw_check" />
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="unlock-button">
+                    <property name="name">unlock-button</property>
+                    <property name="label">→</property>
+                    <property name="valign">center</property>
+                    <property name="tooltip-text">Unlock</property>
+                    <signal name="clicked" handler="window_pw_check" />
+                  </object>
+                </child>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -75,19 +131,26 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
+            <!-- Dedicated Feedback Row (Error / Warning never shifts input) -->
             <child>
-              <object class="GtkEntry" id="input-field">
-                <property name="name">input-field</property>
-                <property name="width-request">216</property>
+              <object class="GtkBox" id="zen-feedback-row">
+                <property name="name">zen-feedback-row</property>
                 <property name="halign">center</property>
-                <property name="visibility">0</property>
-                <property name="caps-lock-warning">0</property>
-                <property name="input-purpose">password</property>
-                <property name="placeholder-text">Enter Password</property>
-                <property name="primary-icon-name">system-lock-screen-symbolic</property>
-                <property name="secondary-icon-name">view-reveal-symbolic</property>
-                <signal name="icon-release" handler="window_pw_toggle_vis" />
-                <signal name="activate" handler="window_pw_check" />
+                <property name="orientation">vertical</property>
+                <property name="spacing">2</property>
+                <child>
+                  <object class="GtkLabel" id="warning-label">
+                    <property name="name">warning-label</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="error-label">
+                    <property name="name">error-label</property>
+                    <property name="halign">center</property>
+                  </object>
+                </child>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -95,30 +158,13 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
+            <!-- Subtle Zen Hint -->
             <child>
-              <object class="GtkBox">
+              <object class="GtkLabel" id="zen-hint">
+                <property name="name">zen-hint</property>
+                <property name="label">Press Enter to unlock</property>
                 <property name="halign">center</property>
-                <property name="spacing">6</property>
-                <child>
-                  <object class="GtkLabel" id="warning-label">
-                    <property name="name">warning-label</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkLabel" id="error-label">
-                    <property name="name">error-label</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="unlock-button">
-                    <property name="name">unlock-button</property>
-                    <property name="label" translatable="yes">Unlock</property>
-                    <style>
-                      <class name="suggested-action" />
-                    </style>
-                    <signal name="clicked" handler="window_pw_check" />
-                  </object>
-                </child>
               </object>
               <packing>
                 <property name="left-attach">0</property>
@@ -126,6 +172,8 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
+            <!-- PAM Message Container (required by gtklock) -->
             <child>
               <object class="GtkRevealer" id="message-revealer">
                 <property name="transition-type">none</property>
@@ -134,7 +182,7 @@
                 <child>
                   <object class="GtkScrolledWindow" id="message-scrolled-window">
                     <property name="hscrollbar-policy">never</property>
-                    <property name="max-content-height">256</property>
+                    <property name="max-content-height">180</property>
                     <property name="propagate-natural-height">1</property>
                     <child>
                       <object class="GtkViewport">
@@ -155,6 +203,8 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
+            <!-- Hidden Input Label (required by gtklock) -->
             <child>
               <object class="GtkLabel" id="input-label">
                 <property name="name">input-label</property>
@@ -168,6 +218,7 @@
                 <property name="width">1</property>
               </packing>
             </child>
+
           </object>
         </child>
       </object>
