@@ -119,15 +119,21 @@ fn fetch_bt() -> Vec<BtDevice> {
 }
 
 #[derive(Debug, Clone)]
-struct SecSnap { ufw: bool, ssh: bool, upd: bool, lock: bool }
+struct SecSnap { ufw: bool, ssh: bool, upd: bool, lock: bool, sudo_scoped: bool }
 
 fn probe_security() -> SecSnap {
+    let broad_sudo = Command::new("sudo")
+        .args(["-n", "/usr/bin/test", "-f", "/etc/sudoers.d/90-popsuke-nopasswd"])
+        .status()
+        .map(|st| st.success())
+        .unwrap_or(false);
     SecSnap {
         ufw: std::fs::read_to_string("/etc/ufw/ufw.conf").map(|c| c.lines().any(|l| l.trim() == "ENABLED=yes")).unwrap_or(false),
         ssh: std::fs::read_to_string("/etc/ssh/sshd_config.d/99-minios-hardening.conf")
             .map(|s| s.contains("PasswordAuthentication no")).unwrap_or(false),
         upd: std::fs::read_to_string("/etc/apt/apt.conf.d/20auto-upgrades").map(|c| c.contains("Unattended-Upgrade \"1\"")).unwrap_or(false),
         lock: Command::new("pgrep").args(["-x", "swayidle"]).status().map(|s| s.success()).unwrap_or(false),
+        sudo_scoped: !broad_sudo,
     }
 }
 
@@ -228,26 +234,47 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
 
     // 3. Security Status
     let sec_card = make_card(8);
+    let sec_head = GtkBox::new(Orientation::Horizontal, 8);
     let st_t = Label::new(Some("Security"));
     st_t.add_css_class("section-title");
     st_t.set_xalign(0.0);
+    st_t.set_hexpand(true);
+    let sec_audit = Button::with_label("Audit");
+    sec_audit.add_css_class("ctrl-pill-btn");
+    sec_head.append(&st_t);
+    sec_head.append(&sec_audit);
     let (r_ufw, b_ufw) = status_row("Firewall (UFW)");
     let (r_ssh, b_ssh) = status_row("SSH Auth");
     let (r_upd, b_upd) = status_row("Auto Updates");
     let (r_lck, b_lck) = status_row("Auto-Lock");
-    sec_card.append(&st_t);
-    for r in [&r_ufw, &r_ssh, &r_upd, &r_lck] { sec_card.append(r); }
-    {
-        let (bu, bs, bap, bl) = (b_ufw.clone(), b_ssh.clone(), b_upd.clone(), b_lck.clone());
-        glib::spawn_future_local(async move {
-            if let Ok(s) = gio::spawn_blocking(probe_security).await {
-                set_badge(&bu, s.ufw, "Active", "Off");
-                set_badge(&bs, s.ssh, "Key-only", "Default");
-                set_badge(&bap, s.upd, "Enabled", "Off");
-                set_badge(&bl, s.lock, "Active", "Off");
-            }
-        });
-    }
+    let (r_sud, b_sud) = status_row("Sudo Policy");
+    sec_card.append(&sec_head);
+    for r in [&r_ufw, &r_ssh, &r_upd, &r_lck, &r_sud] { sec_card.append(r); }
+    let run_sec_probe: Rc<dyn Fn(bool)> = {
+        let (bu, bs, bap, bl, bsu, sl) = (b_ufw.clone(), b_ssh.clone(), b_upd.clone(), b_lck.clone(), b_sud.clone(), status_lbl.clone());
+        Rc::new(move |announce: bool| {
+            let (bu, bs, bap, bl, bsu, sl) = (bu.clone(), bs.clone(), bap.clone(), bl.clone(), bsu.clone(), sl.clone());
+            glib::spawn_future_local(async move {
+                let res = gio::spawn_blocking(move || {
+                    let snap = probe_security();
+                    let summary = if announce {
+                        cmd_out("minios-sec-check", &[]).lines().last().unwrap_or("Done").to_string()
+                    } else { String::new() };
+                    (snap, summary)
+                }).await;
+                if let Ok((s, summary)) = res {
+                    set_badge(&bu, s.ufw, "Active", "Off");
+                    set_badge(&bs, s.ssh, "Key-only", "Default");
+                    set_badge(&bap, s.upd, "Enabled", "Off");
+                    set_badge(&bl, s.lock, "Active", "Off");
+                    set_badge(&bsu, s.sudo_scoped, "Scoped", "Broad");
+                    if announce && !summary.is_empty() { set_status(&sl, &format!("Security: {summary}")); }
+                }
+            });
+        })
+    };
+    run_sec_probe(false);
+    { let f = Rc::clone(&run_sec_probe); sec_audit.connect_clicked(move |_| f(true)); }
 
     for (btn, val) in seg_btns.iter() {
         let (all, st, bl, chosen) = (seg_btns.clone(), status_lbl.clone(), b_lck.clone(), *val);
