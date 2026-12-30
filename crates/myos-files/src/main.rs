@@ -1,7 +1,10 @@
 mod archive;
+mod context_menu;
 mod fs_model;
 mod quicklook;
+mod state;
 mod thumb_cache;
+mod views;
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
@@ -18,95 +21,16 @@ use gtk4::{
 };
 
 use fs_model::{
-    breadcrumb_segments, copy_recursive, disk_usage, format_age, format_size, read_dir_entries,
-    is_image_file, safe_unique_copy_path, tab_title_for_path, FileEntry, SortDir, SortKey,
+    breadcrumb_segments, disk_usage, format_age, format_size, read_dir_entries,
+    is_image_file, tab_title_for_path, SortDir, SortKey,
 };
-use archive::{compress_to_zip, extract_archive, is_archive_file};
 use quicklook::QuickLookPane;
 use thumb_cache::{decode_scaled_image, raw_to_texture, ThumbCache};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ViewMode {
-    Grid,
-    List,
-}
-
-#[derive(Clone)]
-enum ClipOp {
-    Copy(PathBuf),
-    Cut(PathBuf),
-}
-
-#[derive(Clone)]
-enum InlineAction {
-    NewFolder,
-    Rename(PathBuf),
-}
-
-#[derive(Clone)]
-struct TabState {
-    current_dir: PathBuf,
-    history: Vec<PathBuf>,
-    history_idx: usize,
-    selected_path: Option<PathBuf>,
-    filter_query: String,
-}
-impl TabState {
-    fn new(dir: PathBuf) -> Self {
-        Self { current_dir: dir.clone(), history: vec![dir], history_idx: 0, selected_path: None, filter_query: String::new() }
-    }
-}
-struct AppState {
-    tabs: Vec<TabState>,
-    active_tab: usize,
-    current_dir: PathBuf,
-    history: Vec<PathBuf>,
-    history_idx: usize,
-    entries: Vec<FileEntry>,
-    selected_path: Option<PathBuf>,
-    view_mode: ViewMode,
-    show_hidden: bool,
-    sort_key: SortKey,
-    sort_dir: SortDir,
-    quicklook_open: bool,
-    filter_query: String,
-    clipboard: Option<ClipOp>,
-    inline_action: Option<InlineAction>,
-}
-impl AppState {
-    fn save_active_tab(&mut self) {
-        if let Some(t) = self.tabs.get_mut(self.active_tab) {
-            t.current_dir = self.current_dir.clone();
-            t.history = self.history.clone();
-            t.history_idx = self.history_idx;
-            t.selected_path = self.selected_path.clone();
-            t.filter_query = self.filter_query.clone();
-        }
-    }
-    fn load_active_tab(&mut self) {
-        if let Some(t) = self.tabs.get(self.active_tab).cloned() {
-            self.current_dir = t.current_dir;
-            self.history = t.history;
-            self.history_idx = t.history_idx;
-            self.selected_path = t.selected_path;
-            self.filter_query = t.filter_query;
-        }
-    }
-}
-
-use myos_core::proc::{home_dir, spawn_detached};
-
-fn open_path(path: &Path) {
-    if let Some(s) = path.to_str() {
-        spawn_detached("xdg-open", &[s], path.parent());
-    }
-}
-
-fn copy_text_to_clipboard(widget: &impl IsA<gtk4::Widget>, text: &str) {
-    widget.clipboard().set_text(text);
-}
+use myos_core::proc::home_dir;
+use state::{copy_text_to_clipboard, open_path, AppState, ClipOp, InlineAction, TabState, ViewMode};
 
 fn main() -> glib::ExitCode {
     let app = Application::builder()
@@ -570,604 +494,48 @@ fn build_ui(app: &Application) {
     *tabbar_fn.borrow_mut() = Some(Rc::clone(&rebuild_tabbar));
 
     // Context menu builder
-    let show_context_menu: Rc<dyn Fn(f64, f64, Option<FileEntry>)> = {
-        let pop = ctx_popover.clone();
-        let st = Rc::clone(&state);
-        let nav = Rc::clone(&navigate_to);
-        let ont_ctx = Rc::clone(&open_new_tab);
-        let rql_ctx = Rc::clone(&refresh_ql);
-        let rf = Rc::clone(&reload_fn);
-        let il_bar = inline_bar.clone();
-        let il_lbl = inline_lbl.clone();
-        let il_ent = inline_entry.clone();
-        let st_r = status_right.clone();
-        let op_b = op_bar.clone();
-        let op_l = op_lbl.clone();
-        let op_p = op_prog.clone();
-        let cc = content_col.clone();
-
-        Rc::new(move |x: f64, y: f64, target: Option<FileEntry>| {
-            let menu = GtkBox::new(Orientation::Vertical, 2);
-            menu.add_css_class("bar-pop-body");
-            menu.set_width_request(196);
-
-            let add_item = |label: &str, icon: &str, danger: bool| -> Button {
-                let b = Button::new();
-                b.add_css_class("bar-pop-row");
-                if danger {
-                    b.add_css_class("files-ctx-danger");
-                }
-                let r = GtkBox::new(Orientation::Horizontal, 8);
-                let im = Image::from_icon_name(icon);
-                im.set_pixel_size(14);
-                let lb = Label::new(Some(label));
-                lb.set_xalign(0.0);
-                lb.set_hexpand(true);
-                r.append(&im);
-                r.append(&lb);
-                b.set_child(Some(&r));
-                menu.append(&b);
-                b
-            };
-
-            if let Some(entry) = target {
-                let open_b = add_item("Open", "document-open-symbolic", false);
-                let p_open = entry.path.clone();
-                let is_dir = entry.is_dir;
-                let pop_c = pop.clone();
-                let nav_c = Rc::clone(&nav);
-                open_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    if is_dir {
-                        nav_c(p_open.clone(), true);
-                    } else {
-                        open_path(&p_open);
-                    }
-                });
-
-                if entry.is_dir {
-                    let tab_b = add_item("Open in New Tab", "tab-new-symbolic", false);
-                    let (p_t, pop_c, ont_c) = (entry.path.clone(), pop.clone(), Rc::clone(&ont_ctx));
-                    tab_b.connect_clicked(move |_| { pop_c.popdown(); ont_c(p_t.clone()); });
-                    let term_b = add_item("Open in Terminal", "utilities-terminal-symbolic", false);
-                    let p_term = entry.path.clone();
-                    let pop_c = pop.clone();
-                    term_b.connect_clicked(move |_| {
-                        pop_c.popdown();
-                        spawn_detached("foot", &[], Some(&p_term));
-                    });
-                }
-
-                let ql_i = add_item("Quick Look", "document-properties-symbolic", false);
-                let (p_q, st_q, pop_q, rql_q) = (entry.path.clone(), Rc::clone(&st), pop.clone(), Rc::clone(&rql_ctx));
-                ql_i.connect_clicked(move |_| { pop_q.popdown(); { let mut s = st_q.borrow_mut(); s.selected_path = Some(p_q.clone()); s.quicklook_open = true; } rql_q(); });
-                let copy_b = add_item("Copy", "edit-copy-symbolic", false);
-                let p_copy = entry.path.clone();
-                let st_c = Rc::clone(&st);
-                let pop_c = pop.clone();
-                let sr_c = st_r.clone();
-                copy_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    st_c.borrow_mut().clipboard = Some(ClipOp::Copy(p_copy.clone()));
-                    sr_c.set_text("Copied to clipboard");
-                });
-
-                let cut_b = add_item("Cut", "edit-cut-symbolic", false);
-                let p_cut = entry.path.clone();
-                let st_c = Rc::clone(&st);
-                let pop_c = pop.clone();
-                let sr_c = st_r.clone();
-                cut_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    st_c.borrow_mut().clipboard = Some(ClipOp::Cut(p_cut.clone()));
-                    sr_c.set_text("Ready to move");
-                });
-
-                let ren_b = add_item("Rename", "document-edit-symbolic", false);
-                let p_ren = entry.path.clone();
-                let n_ren = entry.name.clone();
-                let st_c = Rc::clone(&st);
-                let pop_c = pop.clone();
-                let ib = il_bar.clone();
-                let il = il_lbl.clone();
-                let ie = il_ent.clone();
-                ren_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    st_c.borrow_mut().inline_action = Some(InlineAction::Rename(p_ren.clone()));
-                    il.set_text("Rename");
-                    ie.set_text(&n_ren);
-                    ib.set_visible(true);
-                    ie.grab_focus();
-                });
-
-                if !entry.is_dir && is_archive_file(&entry.name) {
-                    let ex_b = add_item("Extract Here", "package-x-generic-symbolic", false);
-                    let (p_ex, cur_d, pop_c, rf_c, sr_c) = (entry.path.clone(), st.borrow().current_dir.clone(), pop.clone(), Rc::clone(&rf), st_r.clone());
-                    let (ob, ol, opw) = (op_b.clone(), op_l.clone(), op_p.clone());
-                    ex_b.connect_clicked(move |_| {
-                        pop_c.popdown();
-                        ol.set_text("Extracting…"); ob.set_visible(true); opw.pulse();
-                        let (p2, d2, sr2, rf2, ob2, op2) = (p_ex.clone(), cur_d.clone(), sr_c.clone(), Rc::clone(&rf_c), ob.clone(), opw.clone());
-                        glib::spawn_future_local(async move {
-                            let tid = glib::timeout_add_local(std::time::Duration::from_millis(120), move || { op2.pulse(); glib::ControlFlow::Continue });
-                            let res = gio::spawn_blocking(move || extract_archive(&p2, &d2)).await;
-                            tid.remove(); ob2.set_visible(false);
-                            match res {
-                                Ok(Ok(_)) => { sr2.set_text("Extracted"); if let Some(r) = rf2.borrow().as_ref() { r(); } }
-                                Ok(Err(e)) => sr2.set_text(&format!("Extract failed: {e}")),
-                                Err(_) => sr2.set_text("Extract failed"),
-                            }
-                        });
-                    });
-                }
-                let zip_b = add_item("Compress to .zip", "package-x-generic-symbolic", false);
-                let (p_zp, pop_c, rf_c, sr_c) = (entry.path.clone(), pop.clone(), Rc::clone(&rf), st_r.clone());
-                let (ob, ol, opw) = (op_b.clone(), op_l.clone(), op_p.clone());
-                zip_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    ol.set_text("Compressing…"); ob.set_visible(true); opw.pulse();
-                    let (p2, sr2, rf2, ob2, op2) = (p_zp.clone(), sr_c.clone(), Rc::clone(&rf_c), ob.clone(), opw.clone());
-                    glib::spawn_future_local(async move {
-                        let tid = glib::timeout_add_local(std::time::Duration::from_millis(120), move || { op2.pulse(); glib::ControlFlow::Continue });
-                        let res = gio::spawn_blocking(move || compress_to_zip(&p2)).await;
-                        tid.remove(); ob2.set_visible(false);
-                        match res {
-                            Ok(Ok(_)) => { sr2.set_text("Archive created"); if let Some(r) = rf2.borrow().as_ref() { r(); } }
-                            Ok(Err(e)) => sr2.set_text(&format!("Zip failed: {e}")),
-                            Err(_) => sr2.set_text("Zip failed"),
-                        }
-                    });
-                });
-                let path_b = add_item("Copy Path", "insert-link-symbolic", false);
-                let p_str = entry.path.to_string_lossy().to_string();
-                let pop_c = pop.clone();
-                let cc_c = cc.clone();
-                let sr_c = st_r.clone();
-                path_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    copy_text_to_clipboard(&cc_c, &p_str);
-                    sr_c.set_text("Path copied");
-                });
-
-                let trash_b = add_item("Move to Trash", "user-trash-symbolic", true);
-                let p_tr = entry.path.clone();
-                let pop_c = pop.clone();
-                let rf_c = Rc::clone(&rf);
-                let sr_c = st_r.clone();
-                trash_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    let f = gio::File::for_path(&p_tr);
-                    match f.trash(gio::Cancellable::NONE) {
-                        Ok(()) => {
-                            sr_c.set_text("Moved to Trash");
-                            if let Some(r) = rf_c.borrow().as_ref() {
-                                r();
-                            }
-                        }
-                        Err(e) => sr_c.set_text(&format!("Trash failed: {e}")),
-                    }
-                });
-            } else {
-                let nf_b = add_item("New Folder", "folder-new-symbolic", false);
-                let st_c = Rc::clone(&st);
-                let pop_c = pop.clone();
-                let ib = il_bar.clone();
-                let il = il_lbl.clone();
-                let ie = il_ent.clone();
-                nf_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    st_c.borrow_mut().inline_action = Some(InlineAction::NewFolder);
-                    il.set_text("New Folder");
-                    ie.set_text("");
-                    ib.set_visible(true);
-                    ie.grab_focus();
-                });
-
-                if st.borrow().clipboard.is_some() {
-                    let paste_b = add_item("Paste Here", "edit-paste-symbolic", false);
-                    let st_c = Rc::clone(&st);
-                    let pop_c = pop.clone();
-                    let rf_c = Rc::clone(&rf);
-                    let sr_c = st_r.clone();
-                    paste_b.connect_clicked(move |_| {
-                        pop_c.popdown();
-                        let (op, dst_dir) = {
-                            let s = st_c.borrow();
-                            (s.clipboard.clone(), s.current_dir.clone())
-                        };
-                        if let Some(op) = op {
-                            let sr2 = sr_c.clone();
-                            let rf2 = Rc::clone(&rf_c);
-                            let st2 = Rc::clone(&st_c);
-                            glib::spawn_future_local(async move {
-                                let res = gio::spawn_blocking(move || match op {
-                                    ClipOp::Copy(src) => {
-                                        let name = src
-                                            .file_name()
-                                            .and_then(|s| s.to_str())
-                                            .unwrap_or("item");
-                                        let dst = safe_unique_copy_path(&dst_dir, name);
-                                        copy_recursive(&src, &dst).map(|()| false)
-                                    }
-                                    ClipOp::Cut(src) => {
-                                        let name = src
-                                            .file_name()
-                                            .and_then(|s| s.to_str())
-                                            .unwrap_or("item");
-                                        let dst = safe_unique_copy_path(&dst_dir, name);
-                                        std::fs::rename(&src, &dst)
-                                            .or_else(|_| {
-                                                copy_recursive(&src, &dst).and_then(|()| {
-                                                    if src.is_dir() {
-                                                        std::fs::remove_dir_all(&src)
-                                                            .map_err(|e| e.to_string())
-                                                    } else {
-                                                        std::fs::remove_file(&src)
-                                                            .map_err(|e| e.to_string())
-                                                    }
-                                                })
-                                            })
-                                            .map(|()| true)
-                                            .map_err(|e| e.to_string())
-                                    }
-                                })
-                                .await;
-                                match res {
-                                    Ok(Ok(clear_clip)) => {
-                                        if clear_clip {
-                                            st2.borrow_mut().clipboard = None;
-                                        }
-                                        sr2.set_text("Done");
-                                        if let Some(r) = rf2.borrow().as_ref() {
-                                            r();
-                                        }
-                                    }
-                                    Ok(Err(e)) => sr2.set_text(&format!("Paste failed: {e}")),
-                                    Err(_) => sr2.set_text("Paste failed"),
-                                }
-                            });
-                        }
-                    });
-                }
-
-                let term_b = add_item("Open Terminal Here", "utilities-terminal-symbolic", false);
-                let cur_dir = st.borrow().current_dir.clone();
-                let pop_c = pop.clone();
-                term_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    spawn_detached("foot", &[], Some(&cur_dir));
-                });
-
-                let ref_b = add_item("Refresh", "view-refresh-symbolic", false);
-                let pop_c = pop.clone();
-                let rf_c = Rc::clone(&rf);
-                ref_b.connect_clicked(move |_| {
-                    pop_c.popdown();
-                    if let Some(r) = rf_c.borrow().as_ref() {
-                        r();
-                    }
-                });
-            }
-
-            pop.set_child(Some(&menu));
-            pop.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
-            pop.popup();
-        })
-    };
-
+    let show_context_menu = context_menu::build_context_menu(context_menu::ContextMenuDeps {
+        pop: ctx_popover.clone(),
+        st: Rc::clone(&state),
+        nav: Rc::clone(&navigate_to),
+        ont_ctx: Rc::clone(&open_new_tab),
+        rql_ctx: Rc::clone(&refresh_ql),
+        rf: Rc::clone(&reload_fn),
+        il_bar: inline_bar.clone(),
+        il_lbl: inline_lbl.clone(),
+        il_ent: inline_entry.clone(),
+        st_r: status_right.clone(),
+        op_b: op_bar.clone(),
+        op_l: op_lbl.clone(),
+        op_p: op_prog.clone(),
+        cc: content_col.clone(),
+    });
     // Main reload closure
-    let reload: Rc<dyn Fn()> = {
-        let st = Rc::clone(&state);
-        let rg = Rc::clone(&reload_gen);
-        let tc = Rc::clone(&thumb_cache);
-        let sort_b = sort_btn.clone();
-        let rql = Rc::clone(&refresh_ql);
-        let cb = crumb_box.clone();
-        let pe = path_entry.clone();
-        let fb = flow_box.clone();
-        let lb = list_box.clone();
-        let vs = view_stack.clone();
-        let el = empty_lbl.clone();
-        let sl = status_left.clone();
-        let sr = status_right.clone();
-        let bb = back_btn.clone();
-        let fwb = fwd_btn.clone();
-        let ub = up_btn.clone();
-        let sb_list = Rc::clone(&side_buttons);
-        let stv = st_val.clone();
-        let stb = st_bar.clone();
-        let nav = Rc::clone(&navigate_to);
-        let ctx_fn = Rc::clone(&show_context_menu);
-        let win_c = window.clone();
-
-        Rc::new(move || {
-            let my_gen = rg.get().wrapping_add(1);
-            rg.set(my_gen);
-            let (dir, show_hidden, sort_key, sort_dir, filter_query, view_mode, can_back, can_fwd) = {
-                let s = st.borrow();
-                (
-                    s.current_dir.clone(),
-                    s.show_hidden,
-                    s.sort_key,
-                    s.sort_dir,
-                    s.filter_query.clone(),
-                    s.view_mode,
-                    s.history_idx > 0,
-                    s.history_idx + 1 < s.history.len(),
-                )
-            };
-            sort_b.set_label(&format!("{} {}", sort_key.label(), sort_dir.arrow()));
-
-            bb.set_sensitive(can_back);
-            fwb.set_sensitive(can_fwd);
-            ub.set_sensitive(dir.parent().is_some());
-            pe.set_text(&dir.to_string_lossy());
-
-            let title_name = dir
-                .file_name()
-                .and_then(|s| s.to_str())
-                .unwrap_or("Files");
-            win_c.set_title(Some(&format!("{title_name} — Files")));
-
-            // Highlight active sidebar item
-            for (btn, p) in sb_list.borrow().iter() {
-                if *p == dir {
-                    btn.add_css_class("active");
-                } else {
-                    btn.remove_css_class("active");
-                }
-            }
-
-            // Rebuild breadcrumbs
-            while let Some(c) = cb.first_child() {
-                cb.remove(&c);
-            }
-            let segs = breadcrumb_segments(&dir, &home_dir());
-            let last_i = segs.len().saturating_sub(1);
-            for (i, (label, seg_path)) in segs.into_iter().enumerate() {
-                if i > 0 {
-                    let sep = Label::new(Some("›"));
-                    sep.add_css_class("files-crumb-sep");
-                    cb.append(&sep);
-                }
-                let btn = Button::with_label(&label);
-                btn.add_css_class("files-crumb-btn");
-                if i == last_i {
-                    btn.add_css_class("active");
-                }
-                let nav_c = Rc::clone(&nav);
-                btn.connect_clicked(move |_| nav_c(seg_path.clone(), true));
-                cb.append(&btn);
-            }
-
-            let st_c = Rc::clone(&st);
-            let rg_c = Rc::clone(&rg);
-            let tc_c = Rc::clone(&tc);
-            let rql_c = Rc::clone(&rql);
-            let fb_c = fb.clone();
-            let lb_c = lb.clone();
-            let vs_c = vs.clone();
-            let el_c = el.clone();
-            let sl_c = sl.clone();
-            let sr_c = sr.clone();
-            let stv_c = stv.clone();
-            let stb_c = stb.clone();
-            let nav_c = Rc::clone(&nav);
-            let ctx_c = Rc::clone(&ctx_fn);
-
-            glib::spawn_future_local(async move {
-                let dir_bg = dir.clone();
-                let q_bg = filter_query.clone();
-                let res = gio::spawn_blocking(move || {
-                    let entries = read_dir_entries(&dir_bg, show_hidden, sort_key, sort_dir, &q_bg);
-                    let usage = disk_usage(&dir_bg);
-                    (entries, usage)
-                })
-                .await;
-
-                if rg_c.get() != my_gen { return; }
-
-                while let Some(c) = fb_c.first_child() {
-                    fb_c.remove(&c);
-                }
-                while let Some(c) = lb_c.first_child() {
-                    lb_c.remove(&c);
-                }
-
-                let Ok((entries_res, usage)) = res else {
-                    el_c.set_text("Failed to read directory");
-                    vs_c.set_visible_child_name("empty");
-                    return;
-                };
-
-                if let Some((used, total)) = usage {
-                    let frac = (used as f64 / total as f64).clamp(0.0, 1.0);
-                    stb_c.set_fraction(frac);
-                    stv_c.set_text(&format!("{} / {}", format_size(used), format_size(total)));
-                }
-
-                match entries_res {
-                    Err(err) => {
-                        el_c.set_text(&err);
-                        vs_c.set_visible_child_name("empty");
-                        sl_c.set_text("Error");
-                    }
-                    Ok(entries) => {
-                        let count = entries.len();
-                        let total_bytes: u64 = entries.iter().map(|e| e.size).sum();
-                        let free_str = usage
-                            .map(|(u, t)| format!("  ·  {} free", format_size(t.saturating_sub(u))))
-                            .unwrap_or_default();
-                        sl_c.set_text(&format!(
-                            "{count} item{}  ·  {}{free_str}",
-                            if count == 1 { "" } else { "s" },
-                            format_size(total_bytes)
-                        ));
-                        st_c.borrow_mut().entries = entries.clone();
-
-                        if entries.is_empty() {
-                            el_c.set_text(if filter_query.is_empty() {
-                                "Folder is empty"
-                            } else {
-                                "No matching files"
-                            });
-                            vs_c.set_visible_child_name("empty");
-                            rql_c();
-                            return;
-                        }
-
-                        match view_mode {
-                            ViewMode::Grid => {
-                                for entry in &entries {
-                                    let tile = GtkBox::new(Orientation::Vertical, 6);
-                                    tile.add_css_class("files-tile");
-                                    tile.set_size_request(112, 94);
-                                    tile.set_halign(Align::Center);
-                                    tile.set_valign(Align::Center);
-
-                                    let img = GtkBox::new(Orientation::Vertical, 0);
-                                    img.set_size_request(76, 52);
-                                    img.set_halign(Align::Center);
-                                    img.set_valign(Align::Center);
-                                    if !entry.is_dir && is_image_file(&entry.name) {
-                                        if let Some(tex) = tc_c.borrow().get(&entry.path, entry.modified_secs) {
-                                            let pic = Picture::for_paintable(&tex);
-                                            pic.set_size_request(72, 46);
-                                            img.add_css_class("files-thumb-frame"); img.append(&pic);
-                                        } else {
-                                            let ph = Image::from_icon_name(entry.icon_name); ph.set_pixel_size(44); img.append(&ph);
-                                            let (p_bg, mt, slot_c, rg_t, tc_t) = (entry.path.clone(), entry.modified_secs, img.clone(), Rc::clone(&rg_c), Rc::clone(&tc_c));
-                                            glib::spawn_future_local(async move {
-                                                let res = gio::spawn_blocking(move || decode_scaled_image(&p_bg, 72, 46).map(|r| (p_bg, r))).await;
-                                                if rg_t.get() != my_gen { return; }
-                                                if let Ok(Some((op, raw))) = res {
-                                                    let tex = raw_to_texture(&raw);
-                                                    tc_t.borrow_mut().insert(op, mt, tex.clone());
-                                                    while let Some(c) = slot_c.first_child() { slot_c.remove(&c); }
-                                                    let pic = Picture::for_paintable(&tex);
-                                                    pic.set_size_request(72, 46);
-                                                    slot_c.add_css_class("files-thumb-frame"); slot_c.append(&pic);
-                                                }
-                                            });
-                                        }
-                                    } else {
-                                        let ic = Image::from_icon_name(entry.icon_name); ic.set_pixel_size(44);
-                                        if entry.is_hidden { ic.set_opacity(0.6); }
-                                        img.append(&ic);
-                                    }
-
-                                    let lbl = Label::new(Some(&entry.name));
-                                    lbl.add_css_class("files-tile-name");
-                                    lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                                    lbl.set_max_width_chars(14);
-                                    lbl.set_lines(2);
-                                    lbl.set_wrap(true);
-                                    lbl.set_justify(gtk4::Justification::Center);
-
-                                    tile.append(&img);
-                                    tile.append(&lbl);
-
-                                    // Double-click to open & right-click context menu
-                                    let click = GestureClick::new();
-                                    click.set_button(0);
-                                    let e_cl = entry.clone();
-                                    let st_cl = Rc::clone(&st_c);
-                                    let nav_cl = Rc::clone(&nav_c);
-                                    let ctx_cl = Rc::clone(&ctx_c);
-                                    let sr_cl = sr_c.clone();
-                                    let tile_w = tile.clone();
-                                    click.connect_pressed(move |g, n_press, x, y| {
-                                        let btn_num = g.current_button();
-                                        st_cl.borrow_mut().selected_path = Some(e_cl.path.clone());
-                                        sr_cl.set_text(&e_cl.name);
-                                        if btn_num == 3 {
-                                            if let Some((cx, cy)) =
-                                                tile_w.translate_coordinates(&tile_w.parent().and_then(|p| p.parent()).and_then(|p| p.parent()).unwrap_or_else(|| tile_w.clone().upcast()), x, y)
-                                            {
-                                                ctx_cl(cx, cy, Some(e_cl.clone()));
-                                            } else {
-                                                ctx_cl(x, y, Some(e_cl.clone()));
-                                            }
-                                        } else if btn_num == 1 && n_press == 2 {
-                                            if e_cl.is_dir {
-                                                nav_cl(e_cl.path.clone(), true);
-                                            } else {
-                                                open_path(&e_cl.path);
-                                            }
-                                        }
-                                    });
-                                    tile.add_controller(click);
-                                    fb_c.insert(&tile, -1);
-                                }
-                                vs_c.set_visible_child_name("grid");
-                            }
-                            ViewMode::List => {
-                                for entry in &entries {
-                                    let row = GtkBox::new(Orientation::Horizontal, 10);
-                                    row.add_css_class("files-list-row");
-                                    let img = Image::from_icon_name(entry.icon_name);
-                                    img.set_pixel_size(20);
-                                    let name_l = Label::new(Some(&entry.name));
-                                    name_l.add_css_class("files-list-name");
-                                    name_l.set_xalign(0.0);
-                                    name_l.set_hexpand(true);
-                                    name_l.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-
-                                    let size_str = if entry.is_dir {
-                                        "—".to_string()
-                                    } else {
-                                        format_size(entry.size)
-                                    };
-                                    let size_l = Label::new(Some(&size_str));
-                                    size_l.add_css_class("files-list-meta");
-                                    size_l.set_width_chars(9);
-                                    size_l.set_xalign(1.0);
-
-                                    let age_l = Label::new(Some(&format_age(entry.modified_secs)));
-                                    age_l.add_css_class("files-list-meta");
-                                    age_l.set_width_chars(9);
-                                    age_l.set_xalign(1.0);
-
-                                    row.append(&img);
-                                    row.append(&name_l);
-                                    row.append(&size_l);
-                                    row.append(&age_l);
-
-                                    let click = GestureClick::new();
-                                    click.set_button(0);
-                                    let e_cl = entry.clone();
-                                    let st_cl = Rc::clone(&st_c);
-                                    let nav_cl = Rc::clone(&nav_c);
-                                    let ctx_cl = Rc::clone(&ctx_c);
-                                    let sr_cl = sr_c.clone();
-                                    click.connect_pressed(move |g, n_press, x, y| {
-                                        let btn_num = g.current_button();
-                                        st_cl.borrow_mut().selected_path = Some(e_cl.path.clone());
-                                        sr_cl.set_text(&e_cl.name);
-                                        if btn_num == 3 {
-                                            ctx_cl(x, y, Some(e_cl.clone()));
-                                        } else if btn_num == 1 && n_press == 2 {
-                                            if e_cl.is_dir {
-                                                nav_cl(e_cl.path.clone(), true);
-                                            } else {
-                                                open_path(&e_cl.path);
-                                            }
-                                        }
-                                    });
-                                    row.add_controller(click);
-                                    lb_c.append(&row);
-                                }
-                                vs_c.set_visible_child_name("list");
-                            }
-                        }
-                        rql_c();
-                    }
-                }
-            });
-        })
-    };
+    let reload = views::build_reload(views::ViewDeps {
+        st: Rc::clone(&state),
+        rg: Rc::clone(&reload_gen),
+        tc: Rc::clone(&thumb_cache),
+        sort_b: sort_btn.clone(),
+        rql: Rc::clone(&refresh_ql),
+        cb: crumb_box.clone(),
+        pe: path_entry.clone(),
+        fb: flow_box.clone(),
+        lb: list_box.clone(),
+        vs: view_stack.clone(),
+        el: empty_lbl.clone(),
+        sl: status_left.clone(),
+        sr: status_right.clone(),
+        bb: back_btn.clone(),
+        fwb: fwd_btn.clone(),
+        ub: up_btn.clone(),
+        sb_list: Rc::clone(&side_buttons),
+        stv: st_val.clone(),
+        stb: st_bar.clone(),
+        nav: Rc::clone(&navigate_to),
+        ctx_fn: Rc::clone(&show_context_menu),
+        win_c: window.clone(),
+    });
     *reload_fn.borrow_mut() = Some(Rc::clone(&reload));
-
     // Selection tracking on FlowBox & ListBox
     {
         let st = Rc::clone(&state);
