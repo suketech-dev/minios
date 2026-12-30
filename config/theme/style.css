@@ -1648,8 +1648,16 @@ searchentry.home-zen-search > text > placeholder {
 
 /* === System Monitor (myos-monitor) === */
 window.monitor-window, window.monitor-dialog {
-  background-color: #1c1c1e;
+  background-color: #161618;
   color: #f5f5f7;
+}
+.monitor-hero-badge {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 12px;
+  background-image: linear-gradient(145deg, #34c759, #0a84ff);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.28);
 }
 .monitor-title {
   font-size: 18px;
@@ -1661,37 +1669,79 @@ window.monitor-window, window.monitor-dialog {
   color: #8e8e93;
   font-feature-settings: "tnum";
 }
+/* Control Center V6 Bento Cards */
 .monitor-card {
-  background-color: rgba(255, 255, 255, 0.055);
+  background-color: rgba(36, 36, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+.monitor-card.is-blue {
+  background-image: linear-gradient(155deg, rgba(10, 132, 255, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(10, 132, 255, 0.22);
+}
+.monitor-card.is-green {
+  background-image: linear-gradient(155deg, rgba(48, 209, 88, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(48, 209, 88, 0.22);
+}
+.monitor-card.is-purple {
+  background-image: linear-gradient(155deg, rgba(191, 90, 242, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(191, 90, 242, 0.22);
+}
+.monitor-card.is-orange {
+  background-image: linear-gradient(155deg, rgba(255, 159, 10, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(255, 159, 10, 0.22);
+}
+.monitor-icon-circle {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 999px;
+  color: #ffffff;
+}
+.monitor-icon-circle.is-blue { background-color: #0a84ff; }
+.monitor-icon-circle.is-green { background-color: #30d158; }
+.monitor-icon-circle.is-purple { background-color: #bf5af2; }
+.monitor-icon-circle.is-orange { background-color: #ff9f0a; }
+.monitor-panel {
+  background-color: rgba(34, 34, 38, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.monitor-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5e5ea;
 }
 .monitor-card-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: #aeaeb2;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e5e5ea;
 }
 .monitor-card-value {
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
   color: #ffffff;
   font-feature-settings: "tnum";
 }
 .monitor-card-sub {
   font-size: 11px;
-  color: #8e8e93;
+  color: #98989d;
   font-feature-settings: "tnum";
 }
 .monitor-badge {
   font-size: 11px;
-  font-weight: 600;
-  color: #64b5ff;
-  background-color: rgba(10, 132, 255, 0.16);
+  font-weight: 700;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   font-feature-settings: "tnum";
 }
+.monitor-badge.is-blue { color: #64b5ff; background-color: rgba(10, 132, 255, 0.18); }
+.monitor-badge.is-green { color: #5de883; background-color: rgba(48, 209, 88, 0.18); }
+.monitor-badge.is-purple { color: #da8fff; background-color: rgba(191, 90, 242, 0.18); }
+.monitor-badge.is-orange { color: #ffb340; background-color: rgba(255, 159, 10, 0.18); }
 progressbar.monitor-bar trough {
   min-height: 6px;
   border-radius: 999px;
@@ -1702,33 +1752,34 @@ progressbar.monitor-bar progress {
   min-height: 6px;
   border-radius: 999px;
   border: none;
-  background-color: #0a84ff;
 }
-.monitor-legend-cpu {
+progressbar.monitor-bar.is-blue progress { background-color: #0a84ff; }
+progressbar.monitor-bar.is-green progress { background-color: #30d158; }
+progressbar.monitor-bar.is-purple progress { background-color: #bf5af2; }
+progressbar.monitor-bar.is-orange progress { background-color: #ff9f0a; }
+.monitor-legend-pill {
   font-size: 11px;
-  font-weight: 600;
-  color: #0a84ff;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 3px 10px;
   font-feature-settings: "tnum";
 }
-.monitor-legend-mem {
-  font-size: 11px;
-  font-weight: 600;
-  color: #30d158;
-  font-feature-settings: "tnum";
-}
+.monitor-legend-pill.is-blue { color: #64b5ff; background-color: rgba(10, 132, 255, 0.16); }
+.monitor-legend-pill.is-green { color: #5de883; background-color: rgba(48, 209, 88, 0.16); }
+/* Pill Segmented Control (Control Center V6) */
 .monitor-segment {
-  background-color: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 10px;
-  padding: 2px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 999px;
+  padding: 3px;
 }
 button.monitor-seg-btn {
   background-color: transparent;
   background-image: none;
   color: #aeaeb2;
   border: none;
-  border-radius: 8px;
-  padding: 4px 12px;
+  border-radius: 999px;
+  padding: 4px 14px;
   min-height: 24px;
   font-size: 12px;
   font-weight: 600;
@@ -1736,12 +1787,13 @@ button.monitor-seg-btn {
 }
 button.monitor-seg-btn:hover {
   color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: rgba(255, 255, 255, 0.07);
 }
 button.monitor-seg-btn:checked {
   background-color: #0a84ff;
   background-image: none;
   color: #ffffff;
+  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.35);
 }
 searchentry.monitor-search, entry.monitor-search {
   background-color: rgba(255, 255, 255, 0.08);
@@ -1749,8 +1801,10 @@ searchentry.monitor-search, entry.monitor-search {
   color: #f5f5f7;
   caret-color: #0a84ff;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  min-height: 30px;
+  border-radius: 999px;
+  padding-left: 8px;
+  padding-right: 8px;
+  min-height: 32px;
   box-shadow: none;
 }
 button.monitor-btn {
@@ -1758,8 +1812,8 @@ button.monitor-btn {
   background-image: none;
   color: #f5f5f7;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  padding: 5px 12px;
+  border-radius: 999px;
+  padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
   box-shadow: none;
@@ -1769,8 +1823,8 @@ button.monitor-btn-danger {
   background-image: none;
   color: #ff6961;
   border: 1px solid rgba(255, 69, 58, 0.35);
-  border-radius: 10px;
-  padding: 5px 12px;
+  border-radius: 999px;
+  padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
   box-shadow: none;
@@ -1784,9 +1838,9 @@ button.monitor-btn-danger:disabled {
 }
 .monitor-table-header {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: #8e8e93;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 window.monitor-window scrolledwindow,
@@ -1798,10 +1852,10 @@ list.monitor-proc-list {
 }
 row.monitor-proc-row {
   background-color: transparent;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 row.monitor-proc-row:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(255, 255, 255, 0.055);
 }
 row.monitor-proc-row:selected {
   background-color: rgba(10, 132, 255, 0.28);
@@ -1809,7 +1863,7 @@ row.monitor-proc-row:selected {
 }
 .monitor-proc-name {
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: #f5f5f7;
 }
 .monitor-proc-user {
@@ -1820,6 +1874,10 @@ row.monitor-proc-row:selected {
   font-size: 12px;
   color: #d1d1d6;
   font-feature-settings: "tnum";
+}
+.monitor-warm {
+  color: #64b5ff;
+  font-weight: 700;
 }
 .monitor-hot {
   color: #ff9f0a;
