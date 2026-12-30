@@ -109,7 +109,6 @@
     </windowRule>
     <windowRule title="Choose*">
       <action name="Unmaximize"/>
-      <action name="ResizeTo" width="760" height="480"/>
       <action name="MoveTo" x="center" y="center"/>
     </windowRule>
     <windowRule title="Select*">
