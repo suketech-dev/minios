@@ -89,41 +89,29 @@
   </keyboard>
 
   <windowRules>
-    <windowRule identifier="*">
+    <windowRule identifier="firefox-esr">
       <action name="Maximize"/>
     </windowRule>
-    <windowRule title="File Upload*">
-      <action name="Unmaximize"/>
-      <action name="ResizeTo" width="760" height="480"/>
-      <action name="MoveTo" x="center" y="center"/>
+    <windowRule identifier="foot">
+      <action name="Maximize"/>
     </windowRule>
-    <windowRule title="Open*">
-      <action name="Unmaximize"/>
-      <action name="ResizeTo" width="760" height="480"/>
-      <action name="MoveTo" x="center" y="center"/>
+    <windowRule identifier="pcmanfm">
+      <action name="Maximize"/>
     </windowRule>
-    <windowRule title="Save*">
-      <action name="Unmaximize"/>
-      <action name="ResizeTo" width="760" height="480"/>
-      <action name="MoveTo" x="center" y="center"/>
+    <windowRule identifier="minios-monitor">
+      <action name="Maximize"/>
     </windowRule>
-    <windowRule title="Choose*">
-      <action name="Unmaximize"/>
-      <action name="MoveTo" x="center" y="center"/>
-    </windowRule>
-    <windowRule title="Select*">
-      <action name="Unmaximize"/>
-      <action name="ResizeTo" width="760" height="480"/>
-      <action name="MoveTo" x="center" y="center"/>
+    <windowRule identifier="xarchiver">
+      <action name="Maximize"/>
     </windowRule>
     <windowRule identifier="xdg-desktop-portal-gtk">
       <action name="Unmaximize"/>
       <action name="ResizeTo" width="780" height="500"/>
-      <action name="MoveTo" x="center" y="center"/>
+      <action name="MoveTo" x="330" y="194"/>
     </windowRule>
     <windowRule identifier="pcmanfm" title="Choose*">
       <action name="Unmaximize"/>
-      <action name="MoveTo" x="center" y="center"/>
+      <action name="MoveTo" x="480" y="240"/>
     </windowRule>
   </windowRules>
 </labwc_config>
