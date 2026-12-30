@@ -1,4 +1,4 @@
-# MiniOS v2 — True Minimal (`v0.3.0`)
+# MiniOS v2 — True Minimal (`v0.4.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
 A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~141 MiB combined RAM for all 3 shells).
@@ -7,7 +7,7 @@ A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on
 
 1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000, ~665 MiB total OS RAM).
 2. **Focus / Calm OS** — Opinionated Dark Glass default with zero theme/customization clutter, built-in Do Not Disturb, and a calm RAM-only Focus Timer.
-3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`), instant lock/clipboard-clear (`minios-lock`), `swayidle` auto-lock, and an amber Top Bar indicator whenever Vault is unlocked.
+3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`), instant lock/clipboard-clear (`minios-lock`), `swayidle` auto-lock, an amber Top Bar Vault indicator, and `minios-hw-profile` (auto-HiDPI & backlight safe floor across laptops).
 4. **Command / AI-First OS** — `myos-home` Spotlight (`Alt+Space` / `Super+S` over any window) is the single command center for apps, cached file search, system controls, RAM-only clipboard, screenshots, terminal commands, calculator, and Gemini AI.
 
 ## Architecture (5 Crates, 3 Shell Binaries)
@@ -37,6 +37,7 @@ Standard lightweight apps: **`firefox-esr`** (Web), **`foot`** (Terminal), **`pc
 | `shot` / `shot full` | Screenshot selection (`slurp`+`grim`) or full screen -> clipboard (`wl-copy`) |
 | `focus <1..240>[m]` / `focus stop` | RAM-only Focus Timer (`tnum` Top Bar pill) + auto Do Not Disturb (`makoctl`) |
 | `vol N` / `mute` / `bright N` / `night on|off` | Audio, display brightness, and 4200K Night Shift (`wlsunset`) |
+| `scale <1\|1.25\|1.5\|2\|auto>` | Override or reset HiDPI display scale (`minios-hw-profile`) |
 | `sleep` / `reboot` / `shutdown` | Power actions (`reboot`/`shutdown` show inline confirm card) |
 
 ## AI Setup (`scripts/minios-ai`)
@@ -53,7 +54,7 @@ chmod 600 ~/.config/myos/ai.key
 
 - `config/theme/parts/dark/` — Modular Dark Glass CSS (`00-base.css`, `10-home-spotlight.css`, `20-zen-shell.css`, `40-zen-popovers.css`) bundled into `config/theme/style.css` via `scripts/minios-css-build`.
 - `config/labwc/` — Primary Wayland compositor config (`rc.xml`, `autostart`, `environment`, `themerc-dark`).
-- `scripts/` — `minios-ai`, `minios-css-build`, `minios-health`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`.
+- `scripts/` — `minios-ai`, `minios-css-build`, `minios-health`, `minios-hw-profile`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws`.
 
 ## Quick Start & Verification
 

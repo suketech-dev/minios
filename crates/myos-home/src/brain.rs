@@ -30,6 +30,7 @@ pub enum BrainAction {
     Screenshot(bool),
     FocusMode(bool),
     FocusTimer(u16),
+    SetScale(Option<u16>),
 }
 
 #[derive(Clone, Debug)]
@@ -131,6 +132,18 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
             if (1..=240).contains(&mins) {
                 Some(item(format!("Focus Timer {mins}m (DND on)"), "weather-clear-night-symbolic", BrainAction::FocusTimer(mins)))
             } else { None }
+        }
+        ("scale", Some("auto" | "reset"), None) => Some(item("Display Scale Auto (HiDPI Profile)", "display-brightness-symbolic", BrainAction::SetScale(None))),
+        ("scale", Some(v), None) => {
+            let pct = match v.trim_end_matches('x') {
+                "1" | "1.0" | "100%" => 100,
+                "1.25" | "125%" => 125,
+                "1.5" | "150%" => 150,
+                "1.75" | "175%" => 175,
+                "2" | "2.0" | "200%" => 200,
+                _ => return None,
+            };
+            Some(item(format!("Set Display Scale to {:.2}x", f32::from(pct) / 100.0), "display-brightness-symbolic", BrainAction::SetScale(Some(pct))))
         }
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
@@ -268,6 +281,25 @@ pub fn execute(action: &BrainAction) {
             let _ = std::fs::write(focus_timer_path(), until.to_string());
             let _ = Command::new("makoctl").args(["mode", "-a", "do-not-disturb"]).status();
         }
+        BrainAction::SetScale(opt) => {
+            let home = std::env::var("HOME").unwrap_or_default();
+            let cfg = PathBuf::from(&home).join(".config/myos");
+            let ov = cfg.join("hw-scale-override");
+            let msg = match opt {
+                Some(pct) => {
+                    let s = format!("{:.2}", f32::from(pct) / 100.0);
+                    let _ = std::fs::create_dir_all(&cfg);
+                    let _ = std::fs::write(&ov, format!("{s}\n"));
+                    format!("Set to {s}x")
+                }
+                None => {
+                    let _ = std::fs::remove_file(&ov);
+                    "Auto HiDPI profile restored".to_string()
+                }
+            };
+            let _ = Command::new("minios-hw-profile").status();
+            toast("Display Scale", &msg);
+        }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) => {}
     });
 }
@@ -325,6 +357,10 @@ mod tests {
         assert_eq!(parse_command("focus 0").map(|m| m.action), None);
         assert_eq!(parse_command("focus stop").map(|m| m.action), Some(BrainAction::FocusMode(false)));
         assert_eq!(parse_command("clip clear").map(|m| m.action), Some(BrainAction::ClearClip));
+        assert_eq!(parse_command("scale 1.5").map(|m| m.action), Some(BrainAction::SetScale(Some(150))));
+        assert_eq!(parse_command("scale 2").map(|m| m.action), Some(BrainAction::SetScale(Some(200))));
+        assert_eq!(parse_command("scale auto").map(|m| m.action), Some(BrainAction::SetScale(None)));
+        assert_eq!(parse_command("scale 9").map(|m| m.action), None);
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {
