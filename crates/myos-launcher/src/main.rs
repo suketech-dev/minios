@@ -102,7 +102,12 @@ fn main() -> glib::ExitCode {
     let app = Application::builder()
         .application_id("dev.minios.launcher")
         .build();
-    app.connect_activate(build_ui);
+    app.connect_activate(|app| {
+        if !app.windows().is_empty() {
+            return;
+        }
+        build_ui(app);
+    });
     app.run()
 }
 
