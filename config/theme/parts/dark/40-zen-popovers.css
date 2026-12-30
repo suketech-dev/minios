@@ -194,3 +194,10 @@ button.bar-lang-btn:active {
   box-shadow: none;
 }
 
+
+/* Zen Calm Scrim for click-anywhere Top Bar popover dismiss */
+window.bar-zen-scrim {
+  background: rgba(12, 15, 20, 0.18);
+  border: none;
+  box-shadow: none;
+}

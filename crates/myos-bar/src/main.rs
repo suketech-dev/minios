@@ -426,7 +426,7 @@ fn build_ui(app: &Application) {
             .decorated(false)
             .visible(false)
             .build();
-        backdrop.add_css_class("bar-window");
+        backdrop.add_css_class("bar-zen-scrim");
         backdrop.init_layer_shell();
         backdrop.set_layer(Layer::Top);
         backdrop.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::None);

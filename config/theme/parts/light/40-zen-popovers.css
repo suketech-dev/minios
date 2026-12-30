@@ -147,3 +147,10 @@ button.bar-lang-btn:active {
   box-shadow: none;
 }
 
+
+/* Zen Calm Scrim (Light) */
+window.bar-zen-scrim {
+  background: rgba(28, 33, 42, 0.08);
+  border: none;
+  box-shadow: none;
+}
