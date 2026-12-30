@@ -211,7 +211,7 @@ popover.sys-menu-popover > contents {
   border-radius: 16px;
 }
 popover.sys-menu-popover > contents {
-  min-width: 292px;
+  min-width: 320px;
   padding: 12px 14px;
 }
 window.bar-zen-scrim {
