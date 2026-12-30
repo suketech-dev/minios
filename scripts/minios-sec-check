@@ -12,4 +12,11 @@ sudo grep -q "^PermitRootLogin no" /etc/ssh/sshd_config.d/99-minios-hardening.co
 sudo test -f /etc/sudoers.d/90-popsuke-nopasswd && wrn "sudo NOPASSWD: ALL present" || ok "no broad NOPASSWD"
 pgrep -x swayidle >/dev/null 2>&1 && ok "swayidle auto-lock running" || wrn "swayidle auto-lock not running"
 systemctl is-enabled --quiet unattended-upgrades 2>/dev/null && ok "unattended-upgrades enabled" || wrn "unattended-upgrades disabled"
+[ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ] && ok "AppArmor active" || wrn "AppArmor inactive"
+[ -f /etc/NetworkManager/conf.d/50-minios-privacy.conf ] && ok "Wi-Fi scan MAC privacy enabled" || wrn "Wi-Fi scan MAC privacy not installed"
+if [ -f "$HOME/.config/myos/privacy.conf" ] && grep -q '^vault_autolock=0$' "$HOME/.config/myos/privacy.conf"; then
+  wrn "Vault auto-lock disabled"
+else
+  ok "Vault auto-lock on screen lock"
+fi
 echo "Summary: ${pass} PASS, ${warn} WARN"

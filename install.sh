@@ -121,4 +121,10 @@ if [[ "${SYSTEM_INSTALL:-0}" -eq 1 ]] && [[ -f config/polkit/50-minios-networkma
   sudo install -m 644 config/polkit/50-minios-networkmanager.rules /etc/polkit-1/rules.d/50-minios-networkmanager.rules
 fi
 
+if [[ "${SYSTEM_INSTALL:-0}" -eq 1 ]] && [[ -f config/networkmanager/50-minios-privacy.conf ]]; then
+  sudo mkdir -p /etc/NetworkManager/conf.d
+  sudo install -m 644 config/networkmanager/50-minios-privacy.conf /etc/NetworkManager/conf.d/50-minios-privacy.conf
+  sudo nmcli general reload conf >/dev/null 2>&1 || true
+fi
+
 echo "==> MiniOS installed! (Use --system to also sync /usr/local/bin)"
