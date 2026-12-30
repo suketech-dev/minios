@@ -2,7 +2,13 @@
 import json, os, sys, urllib.error, urllib.request
 from pathlib import Path
 
-prompt = " ".join(sys.argv[1:]).strip()
+args = sys.argv[1:]
+cmd_mode = False
+if args and args[0] == "--cmd":
+    cmd_mode = True
+    args = args[1:]
+
+prompt = " ".join(args).strip()
 if not prompt:
     print("Empty prompt.")
     sys.exit(1)
@@ -11,15 +17,19 @@ key = os.environ.get("GEMINI_API_KEY", "").strip()
 key_file = Path.home() / ".config/myos/ai.key"
 if not key and key_file.is_file():
     key = key_file.read_text(encoding="utf-8", errors="ignore").strip()
-
 if not key:
     print("No Gemini API key yet.\nSet it once:\n  echo YOUR_KEY > ~/.config/myos/ai.key && chmod 600 ~/.config/myos/ai.key")
     sys.exit(2)
 
+sys_inst = (
+    "Return ONLY a single safe Debian Linux bash command on one line. No markdown fences, no backticks, no explanation."
+    if cmd_mode
+    else "Answer concisely in plain text (no markdown tables, max 6 short lines) in the user's language."
+)
 primary = os.environ.get("MINIOS_AI_MODEL", "gemini-flash-lite-latest").strip()
 models = list(dict.fromkeys([primary, "gemini-3.5-flash-lite", "gemini-flash-latest"]))
 body = json.dumps({
-    "system_instruction": {"parts": [{"text": "Answer concisely in plain text (no markdown tables, max 6 short lines) in the user's language."}]},
+    "system_instruction": {"parts": [{"text": sys_inst}]},
     "contents": [{"parts": [{"text": prompt}]}],
 }).encode("utf-8")
 
@@ -32,6 +42,9 @@ for model in models:
             data = json.loads(resp.read().decode("utf-8"))
         parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
         text = "".join(p.get("text", "") for p in parts).strip()
+        if cmd_mode:
+            lines = [ln.strip().strip("`") for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("```")]
+            text = lines[0] if lines else ""
         print(text or "(Empty response)")
         sys.exit(0)
     except urllib.error.HTTPError as e:

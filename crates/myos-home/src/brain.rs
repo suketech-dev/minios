@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use myos_core::power::{self, PowerAction};
 use myos_core::proc::spawn_detached_env;
@@ -22,6 +24,7 @@ pub enum BrainAction {
     RunTerminal(String),
     OpenPath(PathBuf),
     AskAi(String),
+    AiCommand(String),
 }
 
 #[derive(Clone, Debug)]
@@ -37,6 +40,12 @@ fn item(label: impl Into<String>, icon: &'static str, action: BrainAction) -> Br
 
 pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     let q = raw.trim();
+    if let Some(rest) = q.strip_prefix('!') {
+        let prompt = rest.trim();
+        if !prompt.is_empty() {
+            return Some(item(format!("AI Command: {prompt}"), "utilities-terminal-symbolic", BrainAction::AiCommand(prompt.to_string())));
+        }
+    }
     if let Some(rest) = q.strip_prefix('?') {
         let prompt = rest.trim();
         if !prompt.is_empty() {
@@ -72,14 +81,48 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     }
 }
 
-pub fn search_files(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
-    if max_hits == 0 { return Vec::new(); }
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return Vec::new(); };
-    let roots: Vec<PathBuf> = SEARCH_SUBDIRS.iter().map(|d| home.join(d)).filter(|p| p.is_dir()).collect();
-    search_files_in_roots(raw, &home, &roots, max_hits)
+struct CachedEntry { name_lower: String, label: String, is_dir: bool, path: PathBuf }
+struct FileCache { updated: Instant, entries: Vec<CachedEntry> }
+static FILE_CACHE: OnceLock<Mutex<Option<FileCache>>> = OnceLock::new();
+
+fn build_file_cache(home: &Path) -> Vec<CachedEntry> {
+    let mut entries = Vec::new();
+    let mut stack: Vec<(PathBuf, u8)> = SEARCH_SUBDIRS.iter().rev().map(|d| home.join(d)).filter(|p| p.is_dir()).map(|p| (p, 0)).collect();
+    while let Some((dir, depth)) = stack.pop() {
+        if entries.len() >= MAX_SCAN { break; }
+        let Ok(rd) = std::fs::read_dir(&dir) else { continue; };
+        for entry in rd.flatten() {
+            if entries.len() >= MAX_SCAN { break; }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') { continue; }
+            let path = entry.path();
+            let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
+            if is_dir && SKIP_DIRS.contains(&name.as_str()) { continue; }
+            let rel = path.strip_prefix(home).map(|p| format!("~/{}", p.display())).unwrap_or_else(|_| path.display().to_string());
+            entries.push(CachedEntry { name_lower: name.to_lowercase(), label: format!("{name}  —  {rel}"), is_dir, path: path.clone() });
+            if is_dir && depth < 3 { stack.push((path, depth + 1)); }
+        }
+    }
+    entries
 }
 
-pub fn search_files_in_roots(raw: &str, home: &Path, roots: &[PathBuf], max_hits: usize) -> Vec<BrainMatch> {
+pub fn search_files(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
+    let needle = raw.trim().to_lowercase();
+    if needle.is_empty() || max_hits == 0 { return Vec::new(); }
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return Vec::new(); };
+    let lock = FILE_CACHE.get_or_init(|| Mutex::new(None));
+    let Ok(mut guard) = lock.lock() else { return Vec::new(); };
+    let stale = guard.as_ref().is_none_or(|c| c.updated.elapsed() > Duration::from_secs(30));
+    if stale { *guard = Some(FileCache { updated: Instant::now(), entries: build_file_cache(&home) }); }
+    guard.as_ref().map(|c| {
+        c.entries.iter().filter(|e| e.name_lower.contains(&needle)).take(max_hits)
+            .map(|e| item(e.label.clone(), if e.is_dir { "folder" } else { "text-x-generic" }, BrainAction::OpenPath(e.path.clone())))
+            .collect()
+    }).unwrap_or_default()
+}
+
+#[cfg(test)]
+fn search_files_in_roots(raw: &str, home: &Path, roots: &[PathBuf], max_hits: usize) -> Vec<BrainMatch> {
     let needle = raw.trim().to_lowercase();
     if needle.is_empty() || max_hits == 0 { return Vec::new(); }
     let mut hits = Vec::new();
@@ -136,8 +179,21 @@ pub fn execute(action: &BrainAction) {
             if path.is_dir() { spawn_detached_env("pcmanfm", &[&s], None, &[("GSK_RENDERER", "cairo")]); }
             else { spawn_detached_env("xdg-open", &[&s], None, &[]); }
         }
-        BrainAction::AskAi(_) => {}
+        BrainAction::AskAi(_) | BrainAction::AiCommand(_) => {}
     });
+}
+
+pub fn run_ai_cmd(prompt: &str) -> (i32, String) {
+    let bin = if Path::new("/usr/local/bin/minios-ai").exists() { "/usr/local/bin/minios-ai" } else { "minios-ai" };
+    match Command::new(bin).args(["--cmd", prompt]).output() {
+        Ok(o) => {
+            let code = o.status.code().unwrap_or(1);
+            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            (code, if !out.is_empty() { out } else { err })
+        }
+        Err(e) => (1, format!("Failed to launch minios-ai: {e}")),
+    }
 }
 
 pub fn run_ai_query(prompt: &str) -> (i32, String) {
@@ -166,6 +222,7 @@ mod tests {
         assert_eq!(parse_command("reboot").map(|m| m.action), Some(BrainAction::Power(PowerKind::Reboot)));
         assert_eq!(parse_command("> htop").map(|m| m.action), Some(BrainAction::RunTerminal("htop".into())));
         assert_eq!(parse_command("? hi").map(|m| m.action), Some(BrainAction::AskAi("hi".into())));
+        assert_eq!(parse_command("! disk usage").map(|m| m.action), Some(BrainAction::AiCommand("disk usage".into())));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {
