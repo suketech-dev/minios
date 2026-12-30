@@ -2406,7 +2406,7 @@ popover.bar-sys-popover > contents {
   background-color: rgba(22, 24, 30, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 20px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   padding: 4px;
 }
 .bar-pop-body {
@@ -2576,12 +2576,6 @@ button.bar-lang-btn:active {
 }
 
 
-/* Zen Calm Scrim for click-anywhere Top Bar popover dismiss */
-window.bar-zen-scrim {
-  background: rgba(12, 15, 20, 0.18);
-  border: none;
-  box-shadow: none;
-}
 
 /* Unified Top Bar Popover Spec */
 popover.bar-sys-popover > contents,
@@ -2594,9 +2588,10 @@ popover.sys-menu-popover > contents {
 popover.sys-menu-popover > contents {
   min-width: 320px;
   padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 window.bar-zen-scrim {
-  background: rgba(12, 15, 20, 0.18);
+  background: transparent;
   border: none;
   box-shadow: none;
 }

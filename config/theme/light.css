@@ -1285,7 +1285,7 @@ popover.bar-sys-popover > contents {
   background-color: rgba(250, 250, 252, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: 20px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   padding: 4px;
 }
 .bar-pop-title { color: #1d1d1f; }
@@ -1424,12 +1424,6 @@ button.bar-lang-btn:active {
 }
 
 
-/* Zen Calm Scrim (Light) */
-window.bar-zen-scrim {
-  background: rgba(28, 33, 42, 0.08);
-  border: none;
-  box-shadow: none;
-}
 
 /* Unified Top Bar Popover Spec (Light) */
 popover.bar-sys-popover > contents,
@@ -1442,9 +1436,10 @@ popover.sys-menu-popover > contents {
 popover.sys-menu-popover > contents {
   min-width: 320px;
   padding: 12px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 window.bar-zen-scrim {
-  background: rgba(28, 33, 42, 0.08);
+  background: transparent;
   border: none;
   box-shadow: none;
 }
