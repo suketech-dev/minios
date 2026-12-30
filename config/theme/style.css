@@ -2287,7 +2287,8 @@ button.about-close-btn:focus-visible {
   box-shadow: none;
 }
 .control-sheet button.ctrl-seg-btn:checked,
-.control-sheet button.ctrl-seg-btn.is-active {
+.control-sheet button.ctrl-seg-btn.is-active,
+.control-sheet button.ctrl-seg-btn.active {
   background-color: rgba(255, 255, 255, 0.18);
   border-color: rgba(255, 255, 255, 0.22);
   color: rgba(250, 250, 255, 0.96);
@@ -2346,4 +2347,22 @@ button.about-close-btn:focus-visible {
 .control-sheet .badge-purple {
   background-color: rgba(140, 122, 169, 0.22);
   color: #d6cceb;
+}
+
+.control-sheet button.ctrl-seg-btn.active {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(250, 250, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.control-sheet scale.slider-blue trough highlight {
+  background-color: #5b8db8;
+}
+.control-sheet progressbar.ctrl-sys-bar progress,
+.control-sheet progressbar.ram-bar progress {
+  background-color: #5b8db8;
+}
+.control-sheet progressbar.ctrl-sys-bar trough,
+.control-sheet progressbar.ram-bar trough {
+  background-color: rgba(255, 255, 255, 0.10);
 }
