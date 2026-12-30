@@ -1,6 +1,7 @@
 mod blur;
 mod system;
 mod widgets;
+mod settings_ui;
 mod wifi_ui;
 
 use std::cell::Cell;
@@ -13,7 +14,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, EventControllerKey,
-    Image, Label, Orientation, Overlay, ScrolledWindow, Switch,
+    Image, Label, Orientation, Overlay, ScrolledWindow, Stack, StackTransitionType, Switch,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 use myos_core::power::PowerAction;
@@ -275,10 +276,27 @@ fn build_ui(app: &Application) {
     let win_close = window.clone();
     close_btn.connect_clicked(move |_| win_close.close());
 
+    let tab_seg = GtkBox::new(Orientation::Horizontal, 3);
+    tab_seg.add_css_class("ctrl-seg");
+    let tab_ctrl = Button::with_label("Control");
+    tab_ctrl.add_css_class("ctrl-seg-btn");
+    tab_ctrl.add_css_class("active");
+    let tab_sett = Button::with_label("Settings");
+    tab_sett.add_css_class("ctrl-seg-btn");
+    tab_seg.append(&tab_ctrl);
+    tab_seg.append(&tab_sett);
+
     header.append(&title);
+    header.append(&tab_seg);
     header.append(&bat_pill);
     header.append(&close_btn);
     sheet.append(&header);
+
+    let stack = Stack::new();
+    stack.set_transition_type(StackTransitionType::Crossfade);
+    stack.set_transition_duration(140);
+    stack.set_vhomogeneous(false);
+    let control_page = GtkBox::new(Orientation::Vertical, 12);
 
     let status_lbl = Label::new(Some(""));
     status_lbl.set_xalign(0.0);
@@ -348,7 +366,7 @@ fn build_ui(app: &Application) {
     hero_scrim.append(&hero_meta);
     hero_scrim.append(&hero_actions);
     hero_wrap.add_overlay(&hero_scrim);
-    sheet.append(&hero_wrap);
+    control_page.append(&hero_wrap);
 
     {
         let (win_c, st_c, img_c, path_c) = (window.clone(), status_lbl.clone(), av_img.clone(), av_path.clone());
@@ -809,8 +827,32 @@ fn build_ui(app: &Application) {
 
     cols.append(&left_col);
     cols.append(&right_col);
-    sheet.append(&cols);
-    sheet.append(&pwr_card);
+    control_page.append(&cols);
+    control_page.append(&pwr_card);
+
+    let settings_page = settings_ui::build_settings_page(&status_lbl);
+    stack.add_named(&control_page, Some("control"));
+    stack.add_named(&settings_page, Some("settings"));
+    stack.set_visible_child_name("control");
+
+    {
+        let (st_c, tc, ts) = (stack.clone(), tab_ctrl.clone(), tab_sett.clone());
+        tab_ctrl.connect_clicked(move |_| {
+            st_c.set_visible_child_name("control");
+            tc.add_css_class("active");
+            ts.remove_css_class("active");
+        });
+    }
+    {
+        let (st_c, tc, ts) = (stack.clone(), tab_ctrl.clone(), tab_sett.clone());
+        tab_sett.connect_clicked(move |_| {
+            st_c.set_visible_child_name("settings");
+            ts.add_css_class("active");
+            tc.remove_css_class("active");
+        });
+    }
+
+    sheet.append(&stack);
     sheet.append(&status_lbl);
 
     overlay.set_hexpand(true);
