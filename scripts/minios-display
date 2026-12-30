@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# MiniOS Display persistence helper — applies ~/.config/myos/display.conf via wlr-randr
+set -euo pipefail
+CONF="${HOME}/.config/myos/display.conf"
+CMD="${1:-apply}"
+
+case "$CMD" in
+  apply)
+    [[ -f "$CONF" ]] || exit 0
+    command -v wlr-randr >/dev/null 2>&1 || exit 0
+    CONNECTED="$(wlr-randr 2>/dev/null | awk '/^[^[:space:]]/ {print $1}')"
+    declare -A MODE SCALE TRANS
+    while IFS='=' read -r k v; do
+      [[ -z "$k" || "$k" == \#* ]] && continue
+      k="${k//[[:space:]]/}"; v="${v//[[:space:]]/}"
+      out="${k%.*}"; prop="${k##*.}"
+      case "$prop" in
+        mode)      MODE["$out"]="$v" ;;
+        scale)     SCALE["$out"]="$v" ;;
+        transform) TRANS["$out"]="$v" ;;
+      esac
+    done < "$CONF"
+    for out in $CONNECTED; do
+      args=(--output "$out")
+      changed=0
+      if [[ -n "${MODE[$out]:-}" ]]; then args+=(--mode "${MODE[$out]}"); changed=1; fi
+      if [[ -n "${SCALE[$out]:-}" ]]; then args+=(--scale "${SCALE[$out]}"); changed=1; fi
+      if [[ -n "${TRANS[$out]:-}" ]]; then args+=(--transform "${TRANS[$out]}"); changed=1; fi
+      if [[ "$changed" -eq 1 ]]; then
+        wlr-randr "${args[@]}" >/dev/null 2>&1 || true
+      fi
+    done
+    ;;
+  *)
+    echo "Usage: minios-display apply" >&2
+    exit 1
+    ;;
+esac

@@ -289,6 +289,17 @@ pub(crate) fn build_display_page(status_lbl: &Label) -> GtkBox {
     });
     br_scale.add_css_class("slider-orange");
     br_card.append(&br_wrap);
+    let br_presets = GtkBox::new(Orientation::Horizontal, 6);
+    br_presets.add_css_class("ctrl-seg");
+    br_presets.set_homogeneous(true);
+    for pct in [25u8, 50, 75, 100] {
+        let b = Button::with_label(&format!("{pct}%"));
+        b.add_css_class("ctrl-seg-btn");
+        let sc = br_scale.clone();
+        b.connect_clicked(move |_| sc.set_value(f64::from(pct)));
+        br_presets.append(&b);
+    }
+    br_card.append(&br_presets);
     page.append(&br_card);
     page.append(&display_ui::build_display_card(status_lbl));
     page

@@ -23,3 +23,5 @@ swayidle -w \
   timeout 300 'minios-lock' \
   timeout 480 'wlopm --off "*"' resume 'wlopm --on "*"' \
   before-sleep 'minios-lock' >/dev/null 2>&1 &
+# Restore saved display scale/rotation
+/usr/local/bin/minios-display apply >/dev/null 2>&1 &
