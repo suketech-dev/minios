@@ -116,7 +116,7 @@ fn populate_displays(list: &GtkBox, st: &Label) {
 pub(crate) fn build_display_card(status_lbl: &Label) -> GtkBox {
     let card = make_card(8);
     let head = GtkBox::new(Orientation::Horizontal, 8);
-    let title = Label::new(Some("Display"));
+    let title = Label::new(Some("Resolution & Scaling"));
     title.add_css_class("section-title");
     title.set_xalign(0.0);
     title.set_hexpand(true);

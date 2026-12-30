@@ -191,6 +191,62 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
     load_saved();
     { let f = Rc::clone(&load_saved); wref.connect_clicked(move |_| f()); }
     page.append(&wifi_card);
+
+    let bt_card = make_card(10);
+    let bt_hdr = GtkBox::new(Orientation::Horizontal, 8);
+    let bt_t = Label::new(Some("Bluetooth"));
+    bt_t.add_css_class("ctrl-card-title");
+    bt_t.set_xalign(0.0);
+    bt_t.set_hexpand(true);
+    let bt_sw = gtk4::Switch::new();
+    bt_sw.set_active(crate::system::bt_is_powered());
+    bt_sw.set_valign(Align::Center);
+    {
+        let st = status_lbl.clone();
+        bt_sw.connect_state_set(move |sw, state| {
+            sw.set_sensitive(false);
+            let (sw_c, st_c) = (sw.clone(), st.clone());
+            glib::spawn_future_local(async move {
+                let actual = gio::spawn_blocking(move || crate::system::bt_set_powered(state)).await.unwrap_or(state);
+                sw_c.set_sensitive(true);
+                sw_c.set_state(actual);
+                set_status(&st_c, if actual { "Bluetooth turned on" } else { "Bluetooth turned off" });
+            });
+            glib::Propagation::Stop
+        });
+    }
+    bt_hdr.append(&bt_t);
+    bt_hdr.append(&bt_sw);
+    bt_card.append(&bt_hdr);
+
+    let bt_list = GtkBox::new(Orientation::Vertical, 4);
+    bt_card.append(&bt_list);
+    {
+        let bl = bt_list.clone();
+        glib::spawn_future_local(async move {
+            let out = gio::spawn_blocking(|| cmd_out_any("bluetoothctl", &["devices", "Paired"])).await.unwrap_or_default();
+            let devs: Vec<String> = out.lines().filter_map(|l| l.splitn(3, ' ').nth(2).map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect();
+            if devs.is_empty() {
+                let empty = Label::new(Some("No paired Bluetooth devices — pair new devices from Top Bar"));
+                empty.add_css_class("ctrl-card-sub");
+                empty.set_xalign(0.0);
+                bl.append(&empty);
+            } else {
+                for name in devs {
+                    let row = GtkBox::new(Orientation::Horizontal, 8);
+                    let nl = Label::new(Some(&name));
+                    nl.set_xalign(0.0);
+                    nl.set_hexpand(true);
+                    let tag = Label::new(Some("Paired"));
+                    tag.add_css_class("ctrl-card-sub");
+                    row.append(&nl);
+                    row.append(&tag);
+                    bl.append(&row);
+                }
+            }
+        });
+    }
+    page.append(&bt_card);
     page
 }
 

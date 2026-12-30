@@ -2408,6 +2408,8 @@ button.sys-nav-btn.active { background-color: rgba(91, 141, 184, 0.28); backgrou
 .tone-teal   { background-color: #46918f; }
 .tone-green  { background-color: #4c9470; }
 .tone-slate  { background-color: #666f82; }
+
+button.sys-nav-btn:focus-visible { outline: 2px solid #78afe0; outline-offset: -2px; }
 /* === Top Bar Display Pills & Zen Quick Popovers (Dark) === */
 .bar-display-pill {
   padding: 2px 8px;
