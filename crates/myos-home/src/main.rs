@@ -389,6 +389,7 @@ fn render_results(
     selected: &Rc<Cell<usize>>,
     rows_ref: &Rc<RefCell<Vec<Button>>>,
     search_entry: &gtk4::SearchEntry,
+    dismiss_overlay: &Rc<dyn Fn()>,
 ) {
     while let Some(c) = box_w.first_child() {
         box_w.remove(&c);
@@ -428,6 +429,7 @@ fn render_results(
         let act = item.action.clone();
         let entry_c = search_entry.clone();
         let box_c = box_w.clone();
+        let dis_c = Rc::clone(dismiss_overlay);
         btn.connect_clicked(move |_| {
             if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
                 show_ai_answer(&box_c, p.clone());
@@ -435,6 +437,7 @@ fn render_results(
                 show_power_confirm(&box_c, k);
             } else {
                 run_action(&act);
+                dis_c();
                 entry_c.set_text("");
                 box_c.set_visible(false);
             }
@@ -474,12 +477,26 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     let rows_state: Rc<RefCell<Vec<Button>>> = Rc::new(RefCell::new(Vec::new()));
     let selected: Rc<Cell<usize>> = Rc::new(Cell::new(0));
 
+    let is_exclusive = Rc::new(Cell::new(false));
+    let dismiss_cb: Rc<dyn Fn()> = Rc::new({
+        let (w, e) = (window.clone(), Rc::clone(&is_exclusive));
+        move || {
+            if w.layer() == Layer::Overlay {
+                w.set_layer(Layer::Bottom);
+                w.remove_css_class("home-overlay-dim");
+                w.set_keyboard_mode(KeyboardMode::OnDemand);
+                e.set(false);
+            }
+        }
+    });
+
     let rb = view.results_box.clone();
     let is_c = Rc::clone(&items_state);
     let rs_c = Rc::clone(&rows_state);
     let sel_c = Rc::clone(&selected);
     let se_c = view.search.clone();
     let root_pos = view.root.clone();
+    let dis_search = Rc::clone(&dismiss_cb);
     view.search.connect_search_changed(move |entry| {
         if let Some(bounds) = entry.compute_bounds(&root_pos) {
             let top = (bounds.y() + bounds.height() + 8.0).round() as i32;
@@ -488,11 +505,9 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
             rb.set_margin_start(left);
         }
         let found = build_results(&entry.text());
-        render_results(&rb, &found, &sel_c, &rs_c, &se_c);
+        render_results(&rb, &found, &sel_c, &rs_c, &se_c, &dis_search);
         *is_c.borrow_mut() = found;
     });
-
-    let is_exclusive = Rc::new(Cell::new(false));
     let win_act = window.clone();
     let excl_act = Rc::clone(&is_exclusive);
     let rb_act = view.results_box.clone();
