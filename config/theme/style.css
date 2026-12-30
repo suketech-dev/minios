@@ -1912,3 +1912,100 @@ button:focus-visible, switch:focus-visible, scale:focus-visible, entry:focus-wit
 .control-sheet scale trough { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
 .control-sheet scale trough highlight { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
 .control-sheet scale slider { min-width: 20px; min-height: 20px; padding: 0; margin: -7px 0; border: none; border-radius: 999px; background-image: none; background-color: @c-light; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.12); }
+
+/* minios-system-v6-glass */
+.bar-window, .bar-root {
+  background-color: rgba(20, 20, 24, 0.78);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+.bar-brand-btn, .bar-icon-btn, .bar-lang-btn, .bar-clock-btn, .bar-sys-menu-btn {
+  background-image: none; border-radius: 8px;
+}
+.bar-brand-btn:hover, .bar-icon-btn:hover, .bar-lang-btn:hover, .bar-clock-btn:hover, .bar-sys-menu-btn:hover {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+.bar-clock, .bar-bat-text, .home-rail-clock, .home-stat-row {
+  font-feature-settings: "tnum" 1;
+}
+.about-card, .confirm-dialog {
+  background-color: rgba(24, 24, 28, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+}
+.bar-power-item { background-image: none; border-radius: 10px; }
+.bar-power-item:hover { background-color: rgba(255, 255, 255, 0.10); }
+.confirm-cancel-btn {
+  background-image: none; background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+}
+.confirm-action-btn { background-image: none; border-radius: 12px; }
+
+.home-rail-hero, .home-rail-card, .home-bento-card {
+  background-color: rgba(22, 22, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+}
+.home-rail-search, .home-search {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  box-shadow: none;
+}
+.home-rail-search:focus-within, .home-search:focus-within {
+  border-color: @c-blue;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+.home-ws-btn {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.home-ws-btn:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.20);
+}
+.home-ws-badge { border-radius: 9px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
+.home-results {
+  background-color: rgba(24, 24, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+}
+.home-result-row { border-radius: 10px; }
+
+.dock-pill {
+  background-color: rgba(22, 22, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+}
+.dock-btn { background-image: none; border-radius: 14px; }
+.dock-btn:hover { background-color: rgba(255, 255, 255, 0.13); }
+.dock-btn.active {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+/* minios-dock-v6-fix */
+.dock-pill { background-color: transparent; background-position: 0 0, 0% 100%; border: none; border-top: 1px solid rgba(255, 255, 255, 0.14); border-radius: 0; box-shadow: none; }
+
+/* minios-popover-single-border */
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents {
+  background-color: rgba(24, 24, 28, 0.92);
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
+.bar-power-menu {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}

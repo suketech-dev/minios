@@ -755,3 +755,88 @@ button.about-close-btn:hover {
 .control-sheet scale trough { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
 .control-sheet scale trough highlight { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
 .control-sheet scale slider { min-width: 20px; min-height: 20px; padding: 0; margin: -7px 0; border: none; border-radius: 999px; background-image: none; background-color: @c-light; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.12); }
+
+/* minios-system-v6-glass */
+.bar-window, .bar-root {
+  background-color: rgba(246, 246, 249, 0.84);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.bar-brand-btn:hover, .bar-icon-btn:hover, .bar-lang-btn:hover, .bar-clock-btn:hover, .bar-sys-menu-btn:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+.about-card, .confirm-dialog {
+  background-color: rgba(250, 250, 252, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.16);
+}
+.bar-power-item:hover { background-color: rgba(0, 0, 0, 0.06); }
+.confirm-cancel-btn {
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: @c-dark;
+}
+
+.home-rail-hero, .home-rail-card, .home-bento-card {
+  background-color: rgba(248, 248, 251, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 20px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.10);
+}
+.home-rail-search, .home-search {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+.home-rail-search:focus-within, .home-search:focus-within {
+  border-color: @c-blue;
+  background-color: @c-light;
+}
+.home-ws-btn {
+  background-color: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+.home-ws-btn:hover {
+  background-color: @c-light;
+  border-color: rgba(0, 0, 0, 0.15);
+}
+.home-ws-badge { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14); }
+.home-results {
+  background-color: rgba(252, 252, 254, 0.96);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+.dock-pill {
+  background-color: rgba(246, 246, 249, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  border-radius: 20px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.16);
+}
+.dock-btn:hover { background-color: rgba(0, 0, 0, 0.07); }
+.dock-btn.active {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+/* minios-dock-v6-fix */
+.dock-pill { background-color: transparent; background-position: 0 0, 0% 100%; border: none; border-top: 1px solid rgba(0, 0, 0, 0.08); border-radius: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+
+/* minios-popover-single-border */
+popover.bar-power-popover > contents,
+popover.bar-power-popover.background > contents {
+  background-color: rgba(250, 250, 252, 0.95);
+  background-image: none;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+}
+.bar-power-menu {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
