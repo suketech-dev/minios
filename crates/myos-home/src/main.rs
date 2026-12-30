@@ -94,6 +94,7 @@ const APPS: &[AppDef] = &[
 ];
 
 fn main() -> glib::ExitCode {
+    brain::start_clipboard_watcher();
     let app = Application::builder()
         .application_id("dev.minios.home")
         .build();
@@ -213,6 +214,16 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
     }
     if q.starts_with('>') {
         items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
+        return items;
+    }
+    if lower == "clip" || lower.starts_with("clip ") {
+        let cq = q.get(4..).unwrap_or("").trim();
+        if !cq.eq_ignore_ascii_case("clear") {
+            items.extend(brain::search_clipboard(cq, MAX_RESULTS.saturating_sub(1)).into_iter().map(to_item));
+            if items.is_empty() {
+                items.push(SearchItem { label: "Clipboard history is empty".to_string(), icon_file: "", fallback_icon: "edit-find-symbolic", action: SearchAction::Brain(brain::BrainAction::ClearClip) });
+            }
+        }
         return items;
     }
     if let Some(fq) = q.strip_prefix("f ").or_else(|| q.strip_prefix("file ")) {

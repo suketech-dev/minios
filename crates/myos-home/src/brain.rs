@@ -25,6 +25,10 @@ pub enum BrainAction {
     OpenPath(PathBuf),
     AskAi(String),
     AiCommand(String),
+    CopyClip(String),
+    ClearClip,
+    Screenshot(bool),
+    FocusMode(bool),
 }
 
 #[derive(Clone, Debug)]
@@ -36,6 +40,46 @@ pub struct BrainMatch {
 
 fn item(label: impl Into<String>, icon: &'static str, action: BrainAction) -> BrainMatch {
     BrainMatch { label: label.into(), fallback_icon: icon, action }
+}
+
+static CLIP_HISTORY: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+
+pub fn start_clipboard_watcher() {
+    let lock = CLIP_HISTORY.get_or_init(|| Mutex::new(Vec::new()));
+    let _ = lock;
+    std::thread::spawn(|| loop {
+        if let Ok(out) = Command::new("wl-paste").args(["--no-newline", "--type", "text/plain"]).output() {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                if !text.trim().is_empty() && text.len() <= 4096 {
+                    if let Some(m) = CLIP_HISTORY.get() {
+                        if let Ok(mut hist) = m.lock() {
+                            if hist.first().map(|s| s.as_str()) != Some(text.as_str()) {
+                                hist.retain(|s| s != &text);
+                                hist.insert(0, text);
+                                hist.truncate(8);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    });
+}
+
+pub fn search_clipboard(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
+    let needle = filter.trim().to_lowercase();
+    let Some(m) = CLIP_HISTORY.get() else { return Vec::new(); };
+    let Ok(hist) = m.lock() else { return Vec::new(); };
+    hist.iter()
+        .filter(|s| needle.is_empty() || s.to_lowercase().contains(&needle))
+        .take(max_hits)
+        .map(|s| {
+            let preview: String = s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(46).collect();
+            item(format!("Clip: {preview}"), "edit-find-symbolic", BrainAction::CopyClip(s.clone()))
+        })
+        .collect()
 }
 
 pub fn parse_command(raw: &str) -> Option<BrainMatch> {
@@ -77,6 +121,11 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
         ("sleep" | "suspend", None, None) => Some(item("Sleep (Suspend)", "sleep-symbolic", BrainAction::Power(PowerKind::Suspend))),
         ("reboot" | "restart", None, None) => Some(item("Restart Computer", "reboot-symbolic", BrainAction::Power(PowerKind::Reboot))),
         ("shutdown" | "poweroff", None, None) => Some(item("Shut Down Computer", "system-shutdown-symbolic", BrainAction::Power(PowerKind::PowerOff))),
+        ("shot" | "screenshot", None | Some("area"), None) => Some(item("Screenshot Area -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(false))),
+        ("shot" | "screenshot", Some("full"), None) => Some(item("Screenshot Full Screen -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(true))),
+        ("focus", Some("on"), None) | ("dnd", None | Some("on"), None) => Some(item("Enable Focus Mode (Mute Notifications)", "weather-clear-night-symbolic", BrainAction::FocusMode(true))),
+        ("focus" | "dnd", Some("off"), None) => Some(item("Disable Focus Mode (Restore Notifications)", "weather-clear-symbolic", BrainAction::FocusMode(false))),
+        ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
     }
 }
@@ -179,6 +228,29 @@ pub fn execute(action: &BrainAction) {
             if path.is_dir() { spawn_detached_env("pcmanfm", &[&s], None, &[("GSK_RENDERER", "cairo")]); }
             else { spawn_detached_env("xdg-open", &[&s], None, &[]); }
         }
+        BrainAction::CopyClip(txt) => {
+            spawn_detached_env("wl-copy", &["--", &txt], None, &[]);
+            toast("Clipboard", "Copied item to clipboard");
+        }
+        BrainAction::ClearClip => {
+            if let Some(m) = CLIP_HISTORY.get() { if let Ok(mut h) = m.lock() { h.clear(); } }
+            let _ = Command::new("wl-copy").arg("--clear").status();
+            toast("Clipboard", "History cleared");
+        }
+        BrainAction::Screenshot(full) => {
+            std::thread::sleep(Duration::from_millis(260));
+            let script = if full {
+                "grim - | wl-copy -t image/png && notify-send -a MiniOS -t 2200 Screenshot 'Full screen copied to clipboard'"
+            } else {
+                r#"g=$(slurp) && [ -n "$g" ] && grim -g "$g" - | wl-copy -t image/png && notify-send -a MiniOS -t 2200 Screenshot 'Selection copied to clipboard'"#
+            };
+            spawn_detached_env("sh", &["-c", script], None, &[]);
+        }
+        BrainAction::FocusMode(on) => {
+            let flag = if on { "-a" } else { "-r" };
+            let _ = Command::new("makoctl").args(["mode", flag, "do-not-disturb"]).status();
+            if !on { toast("Focus Mode", "Notifications restored"); }
+        }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) => {}
     });
 }
@@ -223,6 +295,10 @@ mod tests {
         assert_eq!(parse_command("> htop").map(|m| m.action), Some(BrainAction::RunTerminal("htop".into())));
         assert_eq!(parse_command("? hi").map(|m| m.action), Some(BrainAction::AskAi("hi".into())));
         assert_eq!(parse_command("! disk usage").map(|m| m.action), Some(BrainAction::AiCommand("disk usage".into())));
+        assert_eq!(parse_command("shot").map(|m| m.action), Some(BrainAction::Screenshot(false)));
+        assert_eq!(parse_command("shot full").map(|m| m.action), Some(BrainAction::Screenshot(true)));
+        assert_eq!(parse_command("focus on").map(|m| m.action), Some(BrainAction::FocusMode(true)));
+        assert_eq!(parse_command("clip clear").map(|m| m.action), Some(BrainAction::ClearClip));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {
