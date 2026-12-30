@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SRC="${1:-$HOME/.face}"
+DST="$HOME/.config/myos/icons/minios-avatar.png"
+
+if [[ ! -f "$SRC" ]]; then
+    echo "Usage: minios-avatar <path-to-image>" >&2
+    echo "File not found: $SRC" >&2
+    exit 1
+fi
+
+mkdir -p "$(dirname "$DST")"
+
+python3 - "$SRC" "$DST" << "PY"
+import math, sys
+src, dst = sys.argv[1], sys.argv[2]
+SIZE = 72
+
+try:
+    from PIL import Image, ImageDraw, ImageOps
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGBA")
+    w, h = im.size
+    side = min(w, h)
+    left, top = (w - side) // 2, (h - side) // 2
+    im = im.crop((left, top, left + side, top + side))
+    # 4x supersampling for crisp circular edge & glass rim
+    S = SIZE * 4
+    im = im.resize((S, S), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(mask)
+    d.ellipse((6, 6, S - 6, S - 6), fill=255)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.paste(im, (0, 0), mask)
+    rim = ImageDraw.Draw(out)
+    rim.ellipse((6, 6, S - 6, S - 6), outline=(255, 255, 255, 165), width=6)
+    out = out.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    out.save(dst, "PNG")
+except ImportError:
+    import cairo, gi
+    gi.require_version("GdkPixbuf", "2.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GdkPixbuf
+    pb = GdkPixbuf.Pixbuf.new_from_file(src)
+    pb = pb.apply_embedded_orientation() or pb
+    w, h = pb.get_width(), pb.get_height()
+    side = min(w, h)
+    pb = pb.new_subpixbuf((w - side) // 2, (h - side) // 2, side, side)
+    pb = pb.scale_simple(SIZE, SIZE, GdkPixbuf.InterpType.HYPER)
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, SIZE, SIZE)
+    ctx = cairo.Context(surf)
+    ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 1.5, 0, 2 * math.pi)
+    ctx.save()
+    ctx.clip()
+    Gdk.cairo_set_source_pixbuf(ctx, pb, 0, 0)
+    ctx.paint()
+    ctx.restore()
+    ctx.set_source_rgba(1, 1, 1, 0.65)
+    ctx.set_line_width(1.5)
+    ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2 - 1.5, 0, 2 * math.pi)
+    ctx.stroke()
+    surf.write_to_png(dst)
+
+print(f"Avatar updated: {dst}")
+PY

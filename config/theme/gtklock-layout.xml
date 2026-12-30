@@ -74,7 +74,7 @@
                 <child>
                   <object class="GtkImage" id="minios-avatar">
                     <property name="name">minios-avatar</property>
-                    <property name="file">/home/popsuke/.config/myos/icons/minios-avatar.svg</property>
+                    <property name="file">/home/popsuke/.config/myos/icons/minios-avatar.png</property>
                     <property name="halign">center</property>
                   </object>
                 </child>
