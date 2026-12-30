@@ -320,6 +320,7 @@ fn build_ui(app: &Application) {
 
     window.init_layer_shell();
     window.set_layer(Layer::Top);
+    window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::OnDemand);
     window.set_anchor(Edge::Top, true);
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
@@ -411,49 +412,93 @@ fn build_ui(app: &Application) {
     root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
-    // Allow 1-click switching between Top Bar popovers (M, Wi-Fi, Sound)
+    // True 1-click switching between Top Bar popovers on Wayland (no xdg_popup grab swallow)
     {
-        let menu_btns = vec![sys_menu_btn.clone(), wifi_btn.clone(), bt_btn.clone(), vol_btn.clone()];
+        let menu_btns = vec![
+            sys_menu_btn.clone(),
+            wifi_btn.clone(),
+            bt_btn.clone(),
+            vol_btn.clone(),
+        ];
+        for (i, btn) in menu_btns.iter().enumerate() {
+            if let Some(pop) = btn.popover() {
+                pop.set_autohide(false);
+                let others: Vec<Popover> = menu_btns
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .filter_map(|(_, b)| b.popover())
+                    .collect();
+                pop.connect_show(move |_| {
+                    for o in &others {
+                        if o.is_visible() {
+                            o.popdown();
+                        }
+                    }
+                });
+            }
+        }
+
+        // Dismiss open popover when focus leaves Top Bar (click on desktop or another app)
+        let btns_blur = menu_btns.clone();
+        window.connect_is_active_notify(move |w| {
+            if !w.is_active() {
+                for b in &btns_blur {
+                    if let Some(p) = b.popover() {
+                        if p.is_visible() {
+                            p.popdown();
+                        }
+                    }
+                }
+            }
+        });
+
+        // Dismiss open popover when clicking empty Top Bar area (outside menu buttons)
+        let btns_bg = menu_btns.clone();
         let click = gtk4::GestureClick::new();
         click.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let win_c = window.clone();
         click.connect_pressed(move |_, _, x, y| {
-            let active_idx = menu_btns
+            let active_pop = btns_bg
                 .iter()
-                .position(|b| b.popover().is_some_and(|p| p.is_visible()));
-            let Some(active_idx) = active_idx else {
-                return;
-            };
-            let Some(mut w) = win_c.pick(x, y, gtk4::PickFlags::DEFAULT) else {
-                return;
-            };
-            let mut target_idx = None;
+                .filter_map(|b| b.popover())
+                .find(|p| p.is_visible());
+            let Some(pop) = active_pop else { return; };
+            let Some(mut w) = win_c.pick(x, y, gtk4::PickFlags::DEFAULT) else { return; };
             loop {
-                if let Some(idx) = menu_btns
-                    .iter()
-                    .position(|b| b.upcast_ref::<gtk4::Widget>() == &w)
+                if btns_bg.iter().any(|b| b.upcast_ref::<gtk4::Widget>() == &w)
+                    || pop.upcast_ref::<gtk4::Widget>() == &w
                 {
-                    target_idx = Some(idx);
-                    break;
+                    return;
                 }
                 match w.parent() {
                     Some(parent) => w = parent,
                     None => break,
                 }
             }
-            if let Some(t_idx) = target_idx {
-                if t_idx != active_idx {
-                    if let Some(pop) = menu_btns[active_idx].popover() {
-                        pop.popdown();
-                    }
-                    let target = menu_btns[t_idx].clone();
-                    glib::timeout_add_local_once(Duration::from_millis(25), move || {
-                        target.popup();
-                    });
-                }
-            }
+            pop.popdown();
         });
         window.add_controller(click);
+
+        // Dismiss open popover on Escape
+        let btns_esc = menu_btns;
+        let key_ctrl = gtk4::EventControllerKey::new();
+        key_ctrl.connect_key_pressed(move |_, key, _, _| {
+            if key == gtk4::gdk::Key::Escape {
+                let mut closed = false;
+                for b in &btns_esc {
+                    if let Some(p) = b.popover() {
+                        if p.is_visible() {
+                            p.popdown();
+                            closed = true;
+                        }
+                    }
+                }
+                if closed { return glib::Propagation::Stop; }
+            }
+            glib::Propagation::Proceed
+        });
+        window.add_controller(key_ctrl);
     }
 
     refresh_clock(&clock_label);
