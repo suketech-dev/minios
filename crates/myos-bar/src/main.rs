@@ -271,7 +271,7 @@ fn build_ui(app: &Application) {
     let window = ApplicationWindow::builder()
         .application(app)
         .title("MiniOS Bar")
-        .default_height(30)
+        .default_height(34)
         .build();
     window.add_css_class("bar-window");
 
@@ -280,14 +280,16 @@ fn build_ui(app: &Application) {
     window.set_anchor(Edge::Top, true);
     window.set_anchor(Edge::Left, true);
     window.set_anchor(Edge::Right, true);
-    window.set_exclusive_zone(30);
+    window.set_exclusive_zone(34);
 
     let root = CenterBox::new();
     root.add_css_class("bar-root");
 
     // === Left: miniOS System Menu + Focused App Name (macOS style) ===
-    let left = GtkBox::new(Orientation::Horizontal, 8);
+    let left = GtkBox::new(Orientation::Horizontal, 6);
     left.set_valign(Align::Center);
+    left.add_css_class("bar-island");
+    left.add_css_class("bar-island-left");
 
     let sys_menu_btn = build_system_menu_button();
     let app_lbl = Label::new(Some("Desktop"));
@@ -306,8 +308,16 @@ fn build_ui(app: &Application) {
     clock_btn.add_css_class("bar-clock-btn");
 
     // === Right: RAM | Input · Wi-Fi · Volume · Battery · Control Center | Date & Clock ===
-    let right = GtkBox::new(Orientation::Horizontal, 4);
+    let center = GtkBox::new(Orientation::Horizontal, 0);
+    center.set_valign(Align::Center);
+    center.add_css_class("bar-island");
+    center.add_css_class("bar-island-center");
+    center.append(&clock_btn);
+
+    let right = GtkBox::new(Orientation::Horizontal, 2);
     right.set_valign(Align::Center);
+    right.add_css_class("bar-island");
+    right.add_css_class("bar-island-right");
 
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
@@ -348,13 +358,13 @@ fn build_ui(app: &Application) {
     bat_btn.add_css_class("bar-icon-btn");
 
     right.append(&lang_btn);
+    right.append(&bar_sep());
     right.append(&wifi_btn);
     right.append(&vol_btn);
     right.append(&bat_btn);
-    right.append(&bar_sep());
-    right.append(&clock_btn);
 
     root.set_start_widget(Some(&left));
+    root.set_center_widget(Some(&center));
     root.set_end_widget(Some(&right));
     window.set_child(Some(&root));
 
