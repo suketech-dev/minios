@@ -53,18 +53,6 @@ fn toggle_control_center() {
     }
 }
 
-fn open_settings() {
-    let _ = Command::new("pkill").args(["-x", "myos-control"]).status();
-    if let Ok(mut child) = Command::new("myos-control")
-        .env("MINIOS_CONTROL_TAB", "settings")
-        .spawn()
-    {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-    }
-}
-
 fn open_control_modal(mode: &str) {
     let mode = mode.to_string();
     std::thread::spawn(move || {
@@ -125,7 +113,6 @@ fn build_system_menu_button() -> MenuButton {
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
     let ctrl_btn = power_menu_item("control-symbolic", "Control Center", None);
-    let sett_btn = power_menu_item("preferences-system-symbolic", "Settings…", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
     let sep2 = Separator::new(Orientation::Horizontal);
@@ -145,11 +132,6 @@ fn build_system_menu_button() -> MenuButton {
     ctrl_btn.connect_clicked(move |_| {
         p0.popdown();
         toggle_control_center();
-    });
-    let ps = popover.clone();
-    sett_btn.connect_clicked(move |_| {
-        ps.popdown();
-        open_settings();
     });
     let ph = popover.clone();
     home_btn.connect_clicked(move |_| {
@@ -186,7 +168,6 @@ fn build_system_menu_button() -> MenuButton {
     menu.append(&sep1);
     menu.append(&about_btn);
     menu.append(&ctrl_btn);
-    menu.append(&sett_btn);
     menu.append(&home_btn);
     menu.append(&sep2);
     menu.append(&lock_btn);
