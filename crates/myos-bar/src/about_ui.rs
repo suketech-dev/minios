@@ -98,7 +98,7 @@ pub(crate) fn show_about_dialog() {
 
     let win = gtk4::Window::builder()
         .title("About MiniOS")
-        .default_width(356)
+        .default_width(404)
         .resizable(false)
         .build();
     win.add_css_class("about-window");
