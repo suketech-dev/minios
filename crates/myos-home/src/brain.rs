@@ -31,6 +31,7 @@ pub enum BrainAction {
     FocusMode(bool),
     FocusTimer(u16),
     SetScale(Option<u16>),
+    ShowHelp,
 }
 
 #[derive(Clone, Debug)]
@@ -94,6 +95,9 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     }
     if let Some(rest) = q.strip_prefix('?') {
         let prompt = rest.trim();
+        if prompt.eq_ignore_ascii_case("cmds") || prompt.eq_ignore_ascii_case("help") {
+            return Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp));
+        }
         if !prompt.is_empty() {
             return Some(item(format!("Ask AI: {prompt}"), "search-symbolic", BrainAction::AskAi(prompt.to_string())));
         }
@@ -145,6 +149,7 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
             };
             Some(item(format!("Set Display Scale to {:.2}x", f32::from(pct) / 100.0), "display-brightness-symbolic", BrainAction::SetScale(Some(pct))))
         }
+        ("help" | "cmds" | "?cmds" | "?", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
     }
@@ -300,7 +305,7 @@ pub fn execute(action: &BrainAction) {
             let _ = Command::new("minios-hw-profile").status();
             toast("Display Scale", &msg);
         }
-        BrainAction::AskAi(_) | BrainAction::AiCommand(_) => {}
+        BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp => {}
     });
 }
 
@@ -361,6 +366,8 @@ mod tests {
         assert_eq!(parse_command("scale 2").map(|m| m.action), Some(BrainAction::SetScale(Some(200))));
         assert_eq!(parse_command("scale auto").map(|m| m.action), Some(BrainAction::SetScale(None)));
         assert_eq!(parse_command("scale 9").map(|m| m.action), None);
+        assert_eq!(parse_command("help").map(|m| m.action), Some(BrainAction::ShowHelp));
+        assert_eq!(parse_command("?cmds").map(|m| m.action), Some(BrainAction::ShowHelp));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {

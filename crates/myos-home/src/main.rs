@@ -417,6 +417,49 @@ fn show_ai_cmd_preview(box_w: &GtkBox, prompt: String, dismiss: Rc<dyn Fn()>) {
     });
 }
 
+fn show_help_card(box_w: &GtkBox) {
+    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("home-ai-card");
+    let hdr = Label::new(Some("Spotlight Commands & Shortcuts"));
+    hdr.add_css_class("home-ai-header");
+    hdr.set_xalign(0.0);
+    let text = "? <prompt>      Ask Gemini AI (inline card)
+! <task>        AI Shell Assistant (preview & run)
+> <cmd>         Run command in foot terminal
+f <query>       Search local files (30s cache)
+clip [q|clear]  RAM-only clipboard history
+shot [full]     Screenshot area / full -> clipboard
+focus <m>|stop  Focus timer (Top Bar) + auto DND
+scale <v>|auto  HiDPI scale (1, 1.25, 1.5, 2, auto)
+vol N / mute    Volume & mute control
+bright N        Display brightness (5-100%)
+night on|off    Night Shift 4200K (wlsunset)
+sleep / reboot / shutdown   Power controls
+
+Shortcuts: Alt+Space / Super+S (Spotlight) · Super+Space (EN/TH) · Super+L (Lock)";
+    let body = Label::new(Some(text));
+    body.add_css_class("home-ai-body");
+    body.set_xalign(0.0);
+    body.set_wrap(true);
+    body.set_selectable(true);
+    let sc = gtk4::ScrolledWindow::new();
+    sc.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
+    sc.set_propagate_natural_height(true);
+    sc.set_max_content_height(240);
+    sc.set_child(Some(&body));
+    let close = Button::with_label("Close");
+    close.add_css_class("home-ai-btn");
+    close.set_halign(Align::Start);
+    let b1 = box_w.clone();
+    close.connect_clicked(move |_| b1.set_visible(false));
+    card.append(&hdr);
+    card.append(&sc);
+    card.append(&close);
+    box_w.append(&card);
+    box_w.set_visible(true);
+}
+
 fn show_power_confirm(box_w: &GtkBox, kind: brain::PowerKind) {
     while let Some(c) = box_w.first_child() { box_w.remove(&c); }
     let (title, btn_lbl) = match kind {
@@ -511,7 +554,9 @@ fn render_results(
         let box_c = box_w.clone();
         let dis_c = Rc::clone(dismiss_overlay);
         btn.connect_clicked(move |_| {
-            if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
+            if matches!(act, SearchAction::Brain(brain::BrainAction::ShowHelp)) {
+                show_help_card(&box_c);
+            } else if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
                 show_ai_answer(&box_c, p.clone());
             } else if let SearchAction::Brain(brain::BrainAction::AiCommand(ref p)) = act {
                 show_ai_cmd_preview(&box_c, p.clone(), Rc::clone(&dis_c));
@@ -600,7 +645,9 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         win_act.set_keyboard_mode(KeyboardMode::OnDemand);
         excl_act.set(false);
         let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
-        if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
+        if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowHelp))) {
+            show_help_card(&rb_act);
+        } else if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
             show_ai_answer(&rb_act, p);
         } else if let Some(SearchAction::Brain(brain::BrainAction::AiCommand(p))) = picked {
             show_ai_cmd_preview(&rb_act, p, Rc::clone(&dis_act));
