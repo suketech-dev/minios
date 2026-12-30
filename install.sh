@@ -60,10 +60,18 @@ if [[ "$THEME" == "light" ]]; then
   install -m 644 config/labwc/themerc-light "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
   install -m 644 config/mako/config-light "$HOME/.config/mako/config"
   cat config/theme/style.css config/theme/light.css > "$HOME/.config/myos/style.css"
+  mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-light.css "$HOME/.config/gtk-3.0/gtk.css"
 else
   install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
   install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
   install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
+  mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-dark.css "$HOME/.config/gtk-3.0/gtk.css"
+fi
+
+if [[ -d config/icons/MiniOS ]]; then
+  mkdir -p "$HOME/.local/share/icons/MiniOS"
+  cp -a config/icons/MiniOS/. "$HOME/.local/share/icons/MiniOS/"
+  gtk-update-icon-cache -f "$HOME/.local/share/icons/MiniOS" >/dev/null 2>&1 || true
 fi
 
 PROFILE="$HOME/.bash_profile"

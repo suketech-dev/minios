@@ -1,0 +1,87 @@
+/* MiniOS V6 Finder Theme for GTK3 (Dark) */
+window, dialog, .background {
+  background-color: #1c1c1e;
+  color: #f5f5f7;
+}
+menubar {
+  background-color: #242426;
+  color: #d1d1d6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 2px 6px;
+}
+menubar > menuitem {
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+menubar > menuitem:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+toolbar {
+  background-color: #242426;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 10px;
+}
+toolbar button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-height: 26px;
+  color: #e5e5ea;
+  box-shadow: none;
+}
+toolbar button:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+toolbar button:checked, toolbar button:active {
+  background-color: rgba(10, 132, 255, 0.22);
+  color: #64b5ff;
+  border-color: rgba(10, 132, 255, 0.35);
+}
+toolbar entry {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 4px 10px;
+  box-shadow: none;
+}
+paned > separator {
+  background-color: rgba(255, 255, 255, 0.08);
+  min-width: 1px;
+}
+treeview.view {
+  background-color: #222224;
+  color: #e5e5ea;
+}
+treeview.view:selected, treeview.view:selected:focus {
+  background-color: rgba(10, 132, 255, 0.26);
+  color: #ffffff;
+}
+iconview.view, .view {
+  background-color: #1c1c1e;
+  color: #f5f5f7;
+}
+iconview.view:selected, iconview.view:selected:focus {
+  background-color: rgba(10, 132, 255, 0.30);
+  color: #ffffff;
+  border-radius: 10px;
+}
+statusbar, statusbar frame {
+  background-color: #222224;
+  color: #8e8e93;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  padding: 2px 8px;
+}
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+scrollbar slider:hover {
+  background-color: rgba(255, 255, 255, 0.38);
+}

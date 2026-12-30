@@ -90,6 +90,11 @@ if [[ "$MODE" == "light" ]]; then
 else
   cp "$HOME/myos/config/mako/config-dark" "$HOME/.config/mako/config" 2>/dev/null || true
 fi
+if [[ "$MODE" == "light" ]]; then
+  cp "$REPO_THEME/gtk3-light.css" "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
+else
+  cp "$REPO_THEME/gtk3-dark.css" "$HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
+fi
 makoctl reload >/dev/null 2>&1 || true
 if pgrep -x labwc >/dev/null 2>&1; then
   pkill -HUP -x labwc 2>/dev/null || true

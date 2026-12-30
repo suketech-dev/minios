@@ -1,0 +1,87 @@
+/* MiniOS V6 Finder Theme for GTK3 (Light) */
+window, dialog, .background {
+  background-color: #ffffff;
+  color: #1d1d1f;
+}
+menubar {
+  background-color: #f5f5f7;
+  color: #3a3a3c;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  padding: 2px 6px;
+}
+menubar > menuitem {
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+menubar > menuitem:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+}
+toolbar {
+  background-color: #f5f5f7;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 6px 10px;
+}
+toolbar button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 8px;
+  min-height: 26px;
+  color: #1d1d1f;
+  box-shadow: none;
+}
+toolbar button:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+toolbar button:checked, toolbar button:active {
+  background-color: rgba(0, 122, 255, 0.14);
+  color: #0066d6;
+  border-color: rgba(0, 122, 255, 0.30);
+}
+toolbar entry {
+  background-color: rgba(0, 0, 0, 0.04);
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  border-radius: 8px;
+  padding: 4px 10px;
+  box-shadow: none;
+}
+paned > separator {
+  background-color: rgba(0, 0, 0, 0.08);
+  min-width: 1px;
+}
+treeview.view {
+  background-color: #f2f2f7;
+  color: #1d1d1f;
+}
+treeview.view:selected, treeview.view:selected:focus {
+  background-color: rgba(0, 122, 255, 0.16);
+  color: #0055b8;
+}
+iconview.view, .view {
+  background-color: #ffffff;
+  color: #1d1d1f;
+}
+iconview.view:selected, iconview.view:selected:focus {
+  background-color: rgba(0, 122, 255, 0.18);
+  color: #1d1d1f;
+  border-radius: 10px;
+}
+statusbar, statusbar frame {
+  background-color: #f5f5f7;
+  color: #6e6e73;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  font-size: 11px;
+  padding: 2px 8px;
+}
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.18);
+}
+scrollbar slider:hover {
+  background-color: rgba(0, 0, 0, 0.32);
+}
