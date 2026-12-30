@@ -599,3 +599,34 @@ fn refresh_wifi_async(name: &gtk4::Label, pct: &gtk4::Label, busy: &Rc<Cell<bool
         flag.set(false);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{build_results, match_rank, percent_encode, APPS};
+
+    #[test]
+    fn percent_encodes_spaces_and_specials() {
+        assert_eq!(percent_encode("hello world"), "hello+world");
+        assert_eq!(percent_encode("a&b=c/d"), "a%26b%3Dc%2Fd");
+        assert_eq!(percent_encode("MiniOS-2.0_beta~1"), "MiniOS-2.0_beta~1");
+    }
+
+    #[test]
+    fn ranks_prefix_before_word_contains_and_keyword() {
+        let term = &APPS[0]; // Terminal, keyword: shell
+        let ctrl = &APPS[4]; // Control Center, keyword: wifi
+        assert_eq!(match_rank(term, "term"), Some(0));
+        assert_eq!(match_rank(ctrl, "cent"), Some(1));
+        assert_eq!(match_rank(term, "min"), Some(2));
+        assert_eq!(match_rank(ctrl, "wifi"), Some(3));
+        assert_eq!(match_rank(term, "x"), None);
+    }
+
+    #[test]
+    fn build_results_handles_empty_and_appends_web_search() {
+        assert!(build_results("   ").is_empty());
+        let res = build_results("monitor");
+        assert_eq!(res[0].label, "Monitor");
+        assert_eq!(res.last().unwrap().label, r#"Search the web for "monitor""#);
+    }
+}
