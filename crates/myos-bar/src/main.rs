@@ -252,6 +252,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
             }
         }
         "myos-control" => "Control Center".to_string(),
+        "xdg-desktop-portal-gtk" => "File Picker".to_string(),
         "myos-home" | "" => "Desktop".to_string(),
         _ => {
             let base = app_id.rsplit('.').next().unwrap_or(app_id).trim();

@@ -116,5 +116,14 @@
       <action name="ResizeTo" width="760" height="480"/>
       <action name="MoveTo" x="center" y="center"/>
     </windowRule>
+    <windowRule identifier="xdg-desktop-portal-gtk">
+      <action name="Unmaximize"/>
+      <action name="ResizeTo" width="780" height="500"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
+    <windowRule identifier="pcmanfm" title="Choose*">
+      <action name="Unmaximize"/>
+      <action name="MoveTo" x="center" y="center"/>
+    </windowRule>
   </windowRules>
 </labwc_config>
