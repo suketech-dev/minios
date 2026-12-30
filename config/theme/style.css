@@ -1645,9 +1645,9 @@ window.monitor-window, window.monitor-dialog {
   min-width: 38px;
   min-height: 38px;
   border-radius: 12px;
-  background-image: linear-gradient(145deg, #34c759, #0a84ff);
+  background-image: linear-gradient(145deg, #5d9b7e, #5b8db8);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.28);
+  box-shadow: 0 4px 14px rgba(91, 141, 184, 0.28);
 }
 .monitor-title {
   font-size: 18px;
@@ -1668,20 +1668,20 @@ window.monitor-window, window.monitor-dialog {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
 }
 .monitor-card.is-blue {
-  background-image: linear-gradient(155deg, rgba(10, 132, 255, 0.13), rgba(36, 36, 40, 0.94) 65%);
-  border-color: rgba(10, 132, 255, 0.22);
+  background-image: linear-gradient(155deg, rgba(91, 141, 184, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(91, 141, 184, 0.22);
 }
 .monitor-card.is-green {
-  background-image: linear-gradient(155deg, rgba(48, 209, 88, 0.13), rgba(36, 36, 40, 0.94) 65%);
-  border-color: rgba(48, 209, 88, 0.22);
+  background-image: linear-gradient(155deg, rgba(93, 155, 126, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(93, 155, 126, 0.22);
 }
 .monitor-card.is-purple {
-  background-image: linear-gradient(155deg, rgba(191, 90, 242, 0.13), rgba(36, 36, 40, 0.94) 65%);
-  border-color: rgba(191, 90, 242, 0.22);
+  background-image: linear-gradient(155deg, rgba(140, 122, 169, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(140, 122, 169, 0.22);
 }
 .monitor-card.is-orange {
-  background-image: linear-gradient(155deg, rgba(255, 159, 10, 0.13), rgba(36, 36, 40, 0.94) 65%);
-  border-color: rgba(255, 159, 10, 0.22);
+  background-image: linear-gradient(155deg, rgba(196, 135, 82, 0.13), rgba(36, 36, 40, 0.94) 65%);
+  border-color: rgba(196, 135, 82, 0.22);
 }
 .monitor-icon-circle {
   min-width: 32px;
@@ -1689,10 +1689,10 @@ window.monitor-window, window.monitor-dialog {
   border-radius: 999px;
   color: #ffffff;
 }
-.monitor-icon-circle.is-blue { background-color: #0a84ff; }
-.monitor-icon-circle.is-green { background-color: #30d158; }
-.monitor-icon-circle.is-purple { background-color: #bf5af2; }
-.monitor-icon-circle.is-orange { background-color: #ff9f0a; }
+.monitor-icon-circle.is-blue { background-color: #5b8db8; }
+.monitor-icon-circle.is-green { background-color: #5d9b7e; }
+.monitor-icon-circle.is-purple { background-color: #8c7aa9; }
+.monitor-icon-circle.is-orange { background-color: #c48752; }
 .monitor-panel {
   background-color: rgba(34, 34, 38, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.09);
@@ -1728,10 +1728,10 @@ window.monitor-window, window.monitor-dialog {
   padding: 2px 9px;
   font-feature-settings: "tnum";
 }
-.monitor-badge.is-blue { color: #64b5ff; background-color: rgba(10, 132, 255, 0.18); }
-.monitor-badge.is-green { color: #5de883; background-color: rgba(48, 209, 88, 0.18); }
-.monitor-badge.is-purple { color: #da8fff; background-color: rgba(191, 90, 242, 0.18); }
-.monitor-badge.is-orange { color: #ffb340; background-color: rgba(255, 159, 10, 0.18); }
+.monitor-badge.is-blue { color: #9cc2df; background-color: rgba(91, 141, 184, 0.18); }
+.monitor-badge.is-green { color: #9ad1b6; background-color: rgba(93, 155, 126, 0.18); }
+.monitor-badge.is-purple { color: #c8badd; background-color: rgba(140, 122, 169, 0.18); }
+.monitor-badge.is-orange { color: #dfb083; background-color: rgba(196, 135, 82, 0.18); }
 progressbar.monitor-bar trough {
   min-height: 6px;
   border-radius: 999px;
@@ -1743,10 +1743,10 @@ progressbar.monitor-bar progress {
   border-radius: 999px;
   border: none;
 }
-progressbar.monitor-bar.is-blue progress { background-color: #0a84ff; }
-progressbar.monitor-bar.is-green progress { background-color: #30d158; }
-progressbar.monitor-bar.is-purple progress { background-color: #bf5af2; }
-progressbar.monitor-bar.is-orange progress { background-color: #ff9f0a; }
+progressbar.monitor-bar.is-blue progress { background-color: #5b8db8; }
+progressbar.monitor-bar.is-green progress { background-color: #5d9b7e; }
+progressbar.monitor-bar.is-purple progress { background-color: #8c7aa9; }
+progressbar.monitor-bar.is-orange progress { background-color: #c48752; }
 .monitor-legend-pill {
   font-size: 11px;
   font-weight: 700;
@@ -1754,8 +1754,8 @@ progressbar.monitor-bar.is-orange progress { background-color: #ff9f0a; }
   padding: 3px 10px;
   font-feature-settings: "tnum";
 }
-.monitor-legend-pill.is-blue { color: #64b5ff; background-color: rgba(10, 132, 255, 0.16); }
-.monitor-legend-pill.is-green { color: #5de883; background-color: rgba(48, 209, 88, 0.16); }
+.monitor-legend-pill.is-blue { color: #9cc2df; background-color: rgba(91, 141, 184, 0.16); }
+.monitor-legend-pill.is-green { color: #9ad1b6; background-color: rgba(93, 155, 126, 0.16); }
 /* Pill Segmented Control (Control Center V6) */
 .monitor-segment {
   background-color: rgba(255, 255, 255, 0.08);
@@ -1780,16 +1780,16 @@ button.monitor-seg-btn:hover {
   background-color: rgba(255, 255, 255, 0.07);
 }
 button.monitor-seg-btn:checked {
-  background-color: #0a84ff;
+  background-color: #5b8db8;
   background-image: none;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.35);
+  box-shadow: 0 2px 8px rgba(91, 141, 184, 0.35);
 }
 searchentry.monitor-search, entry.monitor-search {
   background-color: rgba(255, 255, 255, 0.08);
   background-image: none;
   color: #f5f5f7;
-  caret-color: #0a84ff;
+  caret-color: #5b8db8;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   padding-left: 8px;
@@ -1848,7 +1848,7 @@ row.monitor-proc-row:hover {
   background-color: rgba(255, 255, 255, 0.055);
 }
 row.monitor-proc-row:selected {
-  background-color: rgba(10, 132, 255, 0.28);
+  background-color: rgba(91, 141, 184, 0.28);
   color: #ffffff;
 }
 .monitor-proc-name {
@@ -1866,11 +1866,11 @@ row.monitor-proc-row:selected {
   font-feature-settings: "tnum";
 }
 .monitor-warm {
-  color: #64b5ff;
+  color: #9cc2df;
   font-weight: 700;
 }
 .monitor-hot {
-  color: #ff9f0a;
+  color: #c48752;
   font-weight: 700;
 }
 .monitor-dialog-title {
@@ -2365,4 +2365,16 @@ button.about-close-btn:focus-visible {
 .control-sheet progressbar.ctrl-sys-bar trough,
 .control-sheet progressbar.ram-bar trough {
   background-color: rgba(255, 255, 255, 0.10);
+}
+
+/* === MiniOS Zen System Monitor === */
+.monitor-header-icon {
+  background-image: linear-gradient(145deg, #6ca88c, #4a7d65);
+}
+button.monitor-seg-btn.is-active,
+button.monitor-seg-btn:checked {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(250, 250, 255, 0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
