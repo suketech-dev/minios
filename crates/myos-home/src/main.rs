@@ -136,7 +136,7 @@ fn home_workspace_is_empty() -> bool {
 
 
 fn load_icon(icon_file: &str, fallback: &str) -> Image {
-    myos_ui::load_icon(icon_file, fallback, 32)
+    myos_ui::load_icon(icon_file, fallback, 20)
 }
 
 fn spawn_detached(cmd: &str, args: &[&str]) {
@@ -298,7 +298,7 @@ fn render_results(
         btn.add_css_class("home-result-row");
         btn.set_can_focus(false);
 
-        let row = GtkBox::new(Orientation::Horizontal, 12);
+        let row = GtkBox::new(Orientation::Horizontal, 10);
         row.set_valign(Align::Center);
 
         let icon = load_icon(item.icon_file, item.fallback_icon);
@@ -307,7 +307,8 @@ fn render_results(
         lbl.set_xalign(0.0);
         lbl.set_hexpand(true);
         lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        lbl.set_max_width_chars(42);
+        lbl.set_width_chars(1);
+        lbl.set_max_width_chars(32);
 
         row.append(&icon);
         row.append(&lbl);
