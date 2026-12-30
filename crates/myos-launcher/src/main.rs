@@ -7,7 +7,7 @@ use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, Image, Label,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Image, Label,
     Orientation, Separator,
 };
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
@@ -378,19 +378,28 @@ fn build_ui(app: &Application) {
     window.init_layer_shell();
     window.set_layer(Layer::Top);
     window.set_anchor(Edge::Bottom, true);
-    window.set_margin(Edge::Bottom, 10);
+    window.set_anchor(Edge::Left, true);
+    window.set_anchor(Edge::Right, true);
+    window.set_margin(Edge::Bottom, 0);
     window.auto_exclusive_zone_enable();
     window.set_keyboard_mode(KeyboardMode::None);
 
-    let taskbar = GtkBox::new(Orientation::Horizontal, 0);
+    let taskbar = CenterBox::new();
     taskbar.add_css_class("dock-pill");
-    taskbar.set_halign(Align::Center);
-    taskbar.set_valign(Align::Center);
+    taskbar.set_hexpand(true);
 
     let dock = GtkBox::new(Orientation::Horizontal, 6);
     dock.set_halign(Align::Center);
     dock.set_valign(Align::Center);
-    taskbar.append(&dock);
+    taskbar.set_center_widget(Some(&dock));
+
+    let show_desktop = Button::new();
+    show_desktop.add_css_class("win-show-desktop");
+    show_desktop.set_tooltip_text(Some("Show Desktop"));
+    show_desktop.set_valign(Align::Fill);
+    let home_action = DOCK_ITEMS[0].action;
+    show_desktop.connect_clicked(move |_| launch_action(home_action));
+    taskbar.set_end_widget(Some(&show_desktop));
 
     let mut items_ui = Vec::new();
     for item in DOCK_ITEMS {

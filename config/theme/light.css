@@ -914,13 +914,14 @@ window.dock-window, window.dock-window.background {
   box-shadow: none;
 }
 .dock-pill {
-  background-color: rgba(255, 255, 255, 0.68);
+  background-color: rgba(252, 250, 247, 0.62);
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  border-radius: 20px;
-  padding: 6px 10px;
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 0;
+  padding: 4px 12px;
   margin: 0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  box-shadow: none;
 }
 button.dock-btn {
   background: transparent;
