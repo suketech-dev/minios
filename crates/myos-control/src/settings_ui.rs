@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gtk4::gio;
 use gtk4::glib;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Image, Label, Orientation, ScrolledWindow};
+use gtk4::{Box as GtkBox, Button, Label, Orientation};
 
 use crate::widgets::make_card;
 use crate::wifi_ui::set_status;
@@ -114,6 +114,7 @@ fn cmd_out(prog: &str, args: &[&str]) -> String {
         .unwrap_or_default()
 }
 
+#[allow(dead_code)]
 fn fetch_bt() -> Vec<BtDevice> {
     parse_bt_devices(&cmd_out("bluetoothctl", &["devices"]), &cmd_out("bluetoothctl", &["devices", "Connected"]))
 }
@@ -158,6 +159,7 @@ fn set_badge(b: &Label, ok: bool, ok_t: &str, off_t: &str) {
     b.add_css_class(if ok { "settings-badge-ok" } else { "settings-badge-off" });
 }
 
+#[allow(dead_code)]
 fn populate_bt(list: &GtkBox, st: &Label, busy: &Rc<Cell<bool>>) {
     if busy.get() { return; }
     busy.set(true);
@@ -295,32 +297,6 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     lock_card.append(&ls);
     lock_card.append(&seg);
 
-    // 2. Bluetooth
-    let bt_card = make_card(8);
-    bt_card.set_vexpand(true);
-    let bt_head = GtkBox::new(Orientation::Horizontal, 8);
-    let bt_t = Label::new(Some("Bluetooth"));
-    bt_t.add_css_class("section-title");
-    bt_t.set_xalign(0.0);
-    bt_t.set_hexpand(true);
-    let bt_ref = Button::new();
-    let r_img = Image::from_icon_name("view-refresh-symbolic");
-    r_img.set_pixel_size(14);
-    bt_ref.set_child(Some(&r_img));
-    bt_ref.add_css_class("ctrl-pill-btn");
-    bt_head.append(&bt_t);
-    bt_head.append(&bt_ref);
-    let bt_list = GtkBox::new(Orientation::Vertical, 6);
-    let bt_scroll = ScrolledWindow::builder().min_content_height(140).vexpand(true).child(&bt_list).build();
-    let bt_busy = Rc::new(Cell::new(false));
-    populate_bt(&bt_list, status_lbl, &bt_busy);
-    {
-        let (lb, st, fl) = (bt_list.clone(), status_lbl.clone(), bt_busy.clone());
-        bt_ref.connect_clicked(move |_| populate_bt(&lb, &st, &fl));
-    }
-    bt_card.append(&bt_head);
-    bt_card.append(&bt_scroll);
-
     // 4. Keyboard & macOS Cmd Shortcuts
     let kb_card = make_card(8);
     let kb_head = GtkBox::new(Orientation::Horizontal, 8);
@@ -356,8 +332,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
     }
 
     left.append(&lock_card);
-    left.append(&bt_card);
-    right.append(&sec_card);
+    left.append(&sec_card);
     right.append(&kb_card);
     cols.append(&left);
     cols.append(&right);

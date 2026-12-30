@@ -1,4 +1,5 @@
 mod about_ui;
+mod bt_popover;
 mod quick_popovers;
 
 use std::cell::{Cell, RefCell};
@@ -384,6 +385,7 @@ fn build_ui(app: &Application) {
     });
 
     let (wifi_btn, wifi_img) = quick_popovers::build_wifi_menu_button();
+    let (bt_btn, bt_img) = bt_popover::build_bt_menu_button();
     let (vol_btn, vol_img) = quick_popovers::build_audio_menu_button();
 
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
@@ -400,6 +402,7 @@ fn build_ui(app: &Application) {
     right.append(&lang_btn);
     right.append(&bar_sep());
     right.append(&wifi_btn);
+    right.append(&bt_btn);
     right.append(&vol_btn);
     right.append(&bat_box);
 
@@ -410,7 +413,7 @@ fn build_ui(app: &Application) {
 
     // Allow 1-click switching between Top Bar popovers (M, Wi-Fi, Sound)
     {
-        let menu_btns = vec![sys_menu_btn.clone(), wifi_btn.clone(), vol_btn.clone()];
+        let menu_btns = vec![sys_menu_btn.clone(), wifi_btn.clone(), bt_btn.clone(), vol_btn.clone()];
         let click = gtk4::GestureClick::new();
         click.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let win_c = window.clone();
@@ -461,6 +464,8 @@ fn build_ui(app: &Application) {
     );
     let wifi_busy = Rc::new(Cell::new(false));
     refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
+    let bt_busy = Rc::new(Cell::new(false));
+    bt_popover::refresh_bt_icon_async(&bt_btn, &bt_img, &bt_busy);
 
     let clock_clone = clock_label.clone();
     glib::timeout_add_local(Duration::from_secs(5), move || {
