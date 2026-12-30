@@ -420,121 +420,86 @@ fn build_ui(app: &Application) {
             bt_btn.clone(),
             vol_btn.clone(),
         ];
-        // Transparent click-catcher below Top Bar so clicking ANYWHERE outside closes the open popover
-        let backdrop = ApplicationWindow::builder()
-            .application(app)
-            .decorated(false)
-            .visible(false)
-            .build();
-        backdrop.add_css_class("bar-zen-scrim");
-        backdrop.init_layer_shell();
-        backdrop.set_layer(Layer::Top);
-        backdrop.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::None);
-        backdrop.set_anchor(Edge::Top, true);
-        backdrop.set_anchor(Edge::Bottom, true);
-        backdrop.set_anchor(Edge::Left, true);
-        backdrop.set_anchor(Edge::Right, true);
-        backdrop.set_margin(Edge::Top, 38);
-        backdrop.set_exclusive_zone(-1);
-        let scrim_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        scrim_box.set_hexpand(true);
-        scrim_box.set_vexpand(true);
-        scrim_box.add_css_class("bar-zen-scrim-box");
-        backdrop.set_child(Some(&scrim_box));
-        let bd_btns = menu_btns.clone();
-        let bd_c = backdrop.clone();
-        let bd_click = gtk4::GestureClick::new();
-        bd_click.set_button(0);
-        bd_click.set_propagation_phase(gtk4::PropagationPhase::Capture);
-        bd_click.connect_pressed(move |_, _, _, _| {
-            for b in &bd_btns {
-                if let Some(p) = b.popover() {
-                    if p.is_visible() {
-                        p.popdown();
-                    }
-                }
-            }
-            bd_c.set_visible(false);
-        });
-        scrim_box.add_controller(bd_click);
-
+        // Native Wayland xdg_popup grab (autohide=true) + 1-click switch across Top Bar buttons
+        let hovered_btn: Rc<Cell<Option<usize>>> = Rc::new(Cell::new(None));
+        let esc_dismiss: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         for (i, btn) in menu_btns.iter().enumerate() {
+            let mot = gtk4::EventControllerMotion::new();
+            let h_in = hovered_btn.clone();
+            mot.connect_enter(move |_, _, _| h_in.set(Some(i)));
+            let h_out = hovered_btn.clone();
+            mot.connect_leave(move |_| {
+                if h_out.get() == Some(i) {
+                    h_out.set(None);
+                }
+            });
+            btn.add_controller(mot);
+
             if let Some(pop) = btn.popover() {
-                pop.set_autohide(false);
+                pop.set_autohide(true);
+                let align_right = i >= 1;
+                pop.set_halign(if align_right { Align::End } else { Align::Start });
+                let (b_init, w_init, p_init) = (btn.clone(), window.clone(), pop.clone());
+                glib::idle_add_local_once(move || {
+                    if let Some(bounds) = b_init.compute_bounds(&w_init) {
+                        let dx = if align_right {
+                            (w_init.width() as f32 - (bounds.x() + bounds.width())).round() as i32
+                        } else {
+                            (-bounds.x()).round() as i32
+                        };
+                        p_init.set_offset(dx, 8);
+                    }
+                });
                 let others: Vec<Popover> = menu_btns
                     .iter()
                     .enumerate()
                     .filter(|(j, _)| *j != i)
                     .filter_map(|(_, b)| b.popover())
                     .collect();
-                let bd_show = backdrop.clone();
-                pop.connect_show(move |_| {
+                let esc_reset = esc_dismiss.clone();
+                let (b_sh, w_sh) = (btn.clone(), window.clone());
+                pop.connect_show(move |p_sh| {
+                    esc_reset.set(false);
+                    if let Some(bounds) = b_sh.compute_bounds(&w_sh) {
+                        let dx = if align_right {
+                            (w_sh.width() as f32 - (bounds.x() + bounds.width())).round() as i32
+                        } else {
+                            (-bounds.x()).round() as i32
+                        };
+                        p_sh.set_offset(dx, 8);
+                    }
                     for o in &others {
                         if o.is_visible() {
                             o.popdown();
                         }
                     }
-                    bd_show.present();
                 });
-                let bd_hide = backdrop.clone();
-                let all_hide = menu_btns.clone();
+                let h_close = hovered_btn.clone();
+                let esc_c = esc_dismiss.clone();
+                let all_btns = menu_btns.clone();
                 pop.connect_closed(move |_| {
-                    let any_open = all_hide
-                        .iter()
-                        .any(|b| b.popover().is_some_and(|p| p.is_visible()));
-                    if !any_open {
-                        bd_hide.set_visible(false);
+                    if esc_c.replace(false) {
+                        return;
+                    }
+                    if let Some(target_idx) = h_close.get() {
+                        if target_idx != i {
+                            let target = all_btns[target_idx].clone();
+                            glib::timeout_add_local_once(Duration::from_millis(30), move || {
+                                target.popup();
+                            });
+                        }
                     }
                 });
             }
         }
 
-        // Dismiss open popover when focus leaves Top Bar (click on desktop or another app)
-        let btns_blur = menu_btns.clone();
-        window.connect_is_active_notify(move |w| {
-            if !w.is_active() {
-                for b in &btns_blur {
-                    if let Some(p) = b.popover() {
-                        if p.is_visible() {
-                            p.popdown();
-                        }
-                    }
-                }
-            }
-        });
-
-        // Dismiss open popover when clicking empty Top Bar area (outside menu buttons)
-        let btns_bg = menu_btns.clone();
-        let click = gtk4::GestureClick::new();
-        click.set_propagation_phase(gtk4::PropagationPhase::Capture);
-        let win_c = window.clone();
-        click.connect_pressed(move |_, _, x, y| {
-            let active_pop = btns_bg
-                .iter()
-                .filter_map(|b| b.popover())
-                .find(|p| p.is_visible());
-            let Some(pop) = active_pop else { return; };
-            let Some(mut w) = win_c.pick(x, y, gtk4::PickFlags::DEFAULT) else { return; };
-            loop {
-                if btns_bg.iter().any(|b| b.upcast_ref::<gtk4::Widget>() == &w)
-                    || pop.upcast_ref::<gtk4::Widget>() == &w
-                {
-                    return;
-                }
-                match w.parent() {
-                    Some(parent) => w = parent,
-                    None => break,
-                }
-            }
-            pop.popdown();
-        });
-        window.add_controller(click);
-
         // Dismiss open popover on Escape
         let btns_esc = menu_btns;
+        let esc_k = esc_dismiss.clone();
         let key_ctrl = gtk4::EventControllerKey::new();
         key_ctrl.connect_key_pressed(move |_, key, _, _| {
             if key == gtk4::gdk::Key::Escape {
+                esc_k.set(true);
                 let mut closed = false;
                 for b in &btns_esc {
                     if let Some(p) = b.popover() {

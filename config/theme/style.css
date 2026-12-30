@@ -2590,11 +2590,6 @@ popover.sys-menu-popover > contents {
   padding: 12px 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
-window.bar-zen-scrim, .bar-zen-scrim-box {
-  background-color: rgba(0, 0, 0, 0.004);
-  border: none;
-  box-shadow: none;
-}
 /* === MiniOS Zen Files (Dark) === */
 window.files-window, window.files-window.background {
   background-color: #191a1e;
