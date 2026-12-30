@@ -27,7 +27,7 @@ use thumb_cache::ThumbCache;
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
 use myos_core::proc::home_dir;
-use state::{copy_text_to_clipboard, open_path, AppState, ClipOp, InlineAction, TabState, ViewMode};
+use state::{copy_text_to_clipboard, open_path, AppState, CallbackSlot, ClipOp, InlineAction, TabState, ViewMode};
 
 fn main() -> glib::ExitCode {
     let app = Application::builder()
@@ -379,8 +379,8 @@ fn build_ui(app: &Application) {
     ctx_popover.set_has_arrow(false);
     ctx_popover.set_parent(&content_col);
 
-    let reload_fn: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
-    let tabbar_fn: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+    let reload_fn: CallbackSlot = Rc::new(RefCell::new(None));
+    let tabbar_fn: CallbackSlot = Rc::new(RefCell::new(None));
 
     let refresh_ql: Rc<dyn Fn()> = {
         let st = Rc::clone(&state);

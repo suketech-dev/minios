@@ -7,7 +7,7 @@ use myos_core::proc::spawn_detached;
 
 use crate::archive::{compress_to_zip, extract_archive, is_archive_file};
 use crate::fs_model::{copy_recursive, safe_unique_copy_path, FileEntry};
-use crate::state::{copy_text_to_clipboard, open_path, AppState, ClipOp, InlineAction};
+use crate::state::{copy_text_to_clipboard, open_path, AppState, CallbackSlot, ClipOp, InlineAction};
 
 pub(crate) struct ContextMenuDeps {
     pub pop: Popover,
@@ -15,7 +15,7 @@ pub(crate) struct ContextMenuDeps {
     pub nav: Rc<dyn Fn(PathBuf, bool)>,
     pub ont_ctx: Rc<dyn Fn(PathBuf)>,
     pub rql_ctx: Rc<dyn Fn()>,
-    pub rf: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
+    pub rf: CallbackSlot,
     pub il_bar: GtkBox,
     pub il_lbl: Label,
     pub il_ent: Entry,

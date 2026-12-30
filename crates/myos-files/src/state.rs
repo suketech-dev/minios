@@ -1,9 +1,13 @@
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::path::{Path, PathBuf};
 
 use gtk4::prelude::*;
 use myos_core::proc::spawn_detached;
 
 use crate::fs_model::{FileEntry, SortDir, SortKey};
+
+pub(crate) type CallbackSlot = Rc<RefCell<Option<Rc<dyn Fn()>>>>;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ViewMode {
