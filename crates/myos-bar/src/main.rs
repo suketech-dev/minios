@@ -94,34 +94,89 @@ fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> B
     btn
 }
 
+fn power_grid_tile(icon_name: &str, label: &str, extra_class: Option<&str>) -> Button {
+    let btn = Button::new();
+    btn.add_css_class("bar-power-tile");
+    if let Some(cls) = extra_class {
+        btn.add_css_class(cls);
+    }
+    btn.set_hexpand(true);
+    let col = GtkBox::new(Orientation::Vertical, 4);
+    col.set_halign(Align::Center);
+    col.set_valign(Align::Center);
+    let img = Image::from_icon_name(icon_name);
+    img.set_pixel_size(16);
+    let lbl = Label::new(Some(label));
+    lbl.add_css_class("bar-power-tile-label");
+    col.append(&img);
+    col.append(&lbl);
+    btn.set_child(Some(&col));
+    btn
+}
+
 fn build_system_menu_button() -> MenuButton {
     let popover = Popover::new();
     popover.add_css_class("bar-power-popover");
     popover.set_has_arrow(false);
-    popover.set_offset(0, 6);
+    popover.set_offset(0, 8);
 
-    let menu = GtkBox::new(Orientation::Vertical, 4);
+    let menu = GtkBox::new(Orientation::Vertical, 6);
     menu.add_css_class("bar-power-menu");
-    menu.set_size_request(204, -1);
+    menu.set_size_request(236, -1);
 
-    let hdr = Label::new(Some(&format!("MiniOS  {VERSION_LABEL}")));
-    hdr.add_css_class("bar-menu-header");
-    hdr.set_xalign(0.0);
+    // Zen Identity Header
+    let hdr_row = GtkBox::new(Orientation::Horizontal, 10);
+    hdr_row.add_css_class("bar-menu-header-row");
+    hdr_row.set_valign(Align::Center);
 
-    let sep1 = Separator::new(Orientation::Horizontal);
-    sep1.add_css_class("bar-power-sep");
+    let hdr_badge = GtkBox::new(Orientation::Horizontal, 0);
+    hdr_badge.add_css_class("bar-menu-badge");
+    hdr_badge.set_halign(Align::Center);
+    hdr_badge.set_valign(Align::Center);
+    let hdr_logo = Image::from_icon_name("minios-logo-symbolic");
+    hdr_logo.set_pixel_size(15);
+    hdr_badge.append(&hdr_logo);
+
+    let hdr_title = Label::new(Some("MiniOS"));
+    hdr_title.add_css_class("bar-menu-title");
+    hdr_title.set_xalign(0.0);
+    hdr_title.set_hexpand(true);
+
+    let hdr_ver = Label::new(Some(VERSION_LABEL));
+    hdr_ver.add_css_class("bar-menu-ver");
+
+    hdr_row.append(&hdr_badge);
+    hdr_row.append(&hdr_title);
+    hdr_row.append(&hdr_ver);
+
+    // Primary Navigation Group
+    let nav_box = GtkBox::new(Orientation::Vertical, 2);
+    nav_box.add_css_class("bar-menu-group");
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
     let ctrl_btn = power_menu_item("control-symbolic", "Control Center", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
-    let sep2 = Separator::new(Orientation::Horizontal);
-    sep2.add_css_class("bar-power-sep");
+    nav_box.append(&about_btn);
+    nav_box.append(&ctrl_btn);
+    nav_box.append(&home_btn);
 
-    let lock_btn = power_menu_item("system-lock-screen-symbolic", "Lock Screen", None);
-    let sleep_btn = power_menu_item("sleep-symbolic", "Sleep", None);
-    let reboot_btn = power_menu_item("view-refresh-symbolic", "Reboot…", None);
-    let shutdown_btn = power_menu_item("system-shutdown-symbolic", "Shut Down…", Some("danger"));
+    // 2x2 Power Quick-Grid
+    let grid = gtk4::Grid::new();
+    grid.add_css_class("bar-power-grid");
+    grid.set_row_spacing(6);
+    grid.set_column_spacing(6);
+    grid.set_column_homogeneous(true);
+
+    let lock_btn = power_grid_tile("system-lock-screen-symbolic", "Lock", None);
+    let sleep_btn = power_grid_tile("sleep-symbolic", "Sleep", None);
+    let reboot_btn = power_grid_tile("view-refresh-symbolic", "Reboot", None);
+    let shutdown_btn = power_grid_tile("system-shutdown-symbolic", "Shut Down", Some("danger"));
+
+    grid.attach(&lock_btn, 0, 0, 1, 1);
+    grid.attach(&sleep_btn, 1, 0, 1, 1);
+    grid.attach(&reboot_btn, 0, 1, 1, 1);
+    grid.attach(&shutdown_btn, 1, 1, 1, 1);
 
     let pa = popover.clone();
     about_btn.connect_clicked(move |_| {
@@ -164,16 +219,9 @@ fn build_system_menu_button() -> MenuButton {
         open_control_modal("shutdown");
     });
 
-    menu.append(&hdr);
-    menu.append(&sep1);
-    menu.append(&about_btn);
-    menu.append(&ctrl_btn);
-    menu.append(&home_btn);
-    menu.append(&sep2);
-    menu.append(&lock_btn);
-    menu.append(&sleep_btn);
-    menu.append(&reboot_btn);
-    menu.append(&shutdown_btn);
+    menu.append(&hdr_row);
+    menu.append(&nav_box);
+    menu.append(&grid);
     popover.set_child(Some(&menu));
 
     let btn = MenuButton::new();
