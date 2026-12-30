@@ -87,7 +87,7 @@ pub(crate) fn build_trackpad_card(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Network & Bluetooth", "Active IP address, saved Wi-Fi profiles, and paired devices");
+    let page = page_shell("minios-settings-network-symbolic", "tone-blue", "Network & Bluetooth", "Active IP address, saved Wi-Fi profiles, and paired devices");
 
     let ip_card = make_card(8);
     let ip_t = Label::new(Some("Active Connection"));
@@ -196,7 +196,7 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_sound_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Sound", "Output volume, playback device, and microphone");
+    let page = page_shell("minios-settings-sound-symbolic", "tone-rose", "Sound", "Output volume, playback device, and microphone");
     let vol_card = make_card(12);
     let cur = audio::get_state(&SystemRunner).unwrap_or(audio::AudioState { volume_percent: 50, muted: false });
     let (vw, vs, vv) = slider_block("audio-volume-high-symbolic", "Output Volume", cur.volume_percent, 0.0);
@@ -296,7 +296,7 @@ fn read_bat_field(name: &str) -> Option<String> {
 }
 
 pub(crate) fn build_system_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("System", "Hardware identity, battery health, and maintenance");
+    let page = page_shell("minios-settings-system-symbolic", "tone-slate", "System", "Hardware identity, battery health, and maintenance");
 
     let about = make_card(8);
     let at = Label::new(Some("About MiniOS"));

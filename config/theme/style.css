@@ -2396,6 +2396,18 @@ button.sys-nav-btn.active { background-color: rgba(91, 141, 184, 0.28); backgrou
 .sys-page { padding-bottom: 12px; }
 .sys-page-title { font-size: 20px; font-weight: 700; color: #f6f8fc; }
 .sys-page-sub { font-size: 12px; color: rgba(244, 246, 250, 0.58); margin-bottom: 4px; }
+
+.sys-nav-badge { min-width: 24px; min-height: 24px; border-radius: 7px; color: #ffffff; }
+.sys-page-badge { min-width: 36px; min-height: 36px; border-radius: 10px; color: #ffffff; }
+.sys-nav-badge image, .sys-page-badge image { color: #ffffff; }
+.tone-indigo { background-color: #7866c4; }
+.tone-sky    { background-color: #468bd4; }
+.tone-blue   { background-color: #4f80b8; }
+.tone-rose   { background-color: #c75a72; }
+.tone-amber  { background-color: #c7783c; }
+.tone-teal   { background-color: #46918f; }
+.tone-green  { background-color: #4c9470; }
+.tone-slate  { background-color: #666f82; }
 /* === Top Bar Display Pills & Zen Quick Popovers (Dark) === */
 .bar-display-pill {
   padding: 2px 8px;

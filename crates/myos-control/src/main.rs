@@ -55,17 +55,27 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
-fn nav_row(icon: &str, label: &str) -> Button {
+fn nav_row(icon: &str, tone: &str, label: &str) -> Button {
     let btn = Button::new();
     btn.add_css_class("sys-nav-btn");
     let row = GtkBox::new(Orientation::Horizontal, 10);
     row.set_valign(Align::Center);
+    let badge = GtkBox::new(Orientation::Horizontal, 0);
+    badge.add_css_class("sys-nav-badge");
+    badge.add_css_class(tone);
+    badge.set_halign(Align::Center);
+    badge.set_valign(Align::Center);
     let img = Image::from_icon_name(icon);
-    img.set_pixel_size(16);
+    img.set_pixel_size(14);
+    img.set_halign(Align::Center);
+    img.set_valign(Align::Center);
+    img.set_hexpand(true);
+    img.set_vexpand(true);
+    badge.append(&img);
     let lbl = Label::new(Some(label));
     lbl.set_xalign(0.0);
     lbl.set_hexpand(true);
-    row.append(&img);
+    row.append(&badge);
     row.append(&lbl);
     btn.set_child(Some(&row));
     btn
@@ -141,19 +151,19 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
     stack.set_hexpand(true);
     stack.set_vexpand(true);
 
-    let items: [(&str, &str, &str, &str, GtkBox); 8] = [
-        ("appearance", "preferences-desktop-theme-symbolic", "Appearance", "appearance theme dark light wallpaper photo profile", pages::build_appearance_page(&window, &status_lbl, is_light)),
-        ("display", "video-display-symbolic", "Display", "display brightness scale hidpi monitor screen resolution", pages::build_display_page(&status_lbl)),
-        ("network", "network-wireless-signal-excellent-symbolic", "Network & Bluetooth", "network wifi wireless bluetooth pair scan ip hotspot", pages_extra::build_network_page(&status_lbl)),
-        ("sound", "audio-volume-high-symbolic", "Sound", "sound audio volume output speakers headphones microphone mute", pages_extra::build_sound_page(&status_lbl)),
-        ("power", "system-shutdown-symbolic", "Power & Lock", "power lock suspend sleep timeout battery memory storage uptime monitor", pages::build_power_page(&status_lbl)),
-        ("devices", "input-keyboard-symbolic", "Devices & Input", "devices input trackpad touchpad scroll tap bluetooth microphone keyboard backlight layout shortcuts cmd", pages::build_devices_page(&status_lbl)),
-        ("privacy", "security-high-symbolic", "Privacy & Security", "privacy security firewall ufw ssh audit vault encrypted gocryptfs", pages::build_privacy_page(&status_lbl)),
-        ("system", "computer-symbolic", "System", "system about hardware battery health cycles updates version", pages_extra::build_system_page(&status_lbl)),
+    let items: [(&str, &str, &str, &str, &str, GtkBox); 8] = [
+        ("appearance", "minios-settings-appearance-symbolic", "tone-indigo", "Appearance", "appearance theme dark light wallpaper photo profile", pages::build_appearance_page(&window, &status_lbl, is_light)),
+        ("display", "minios-settings-display-symbolic", "tone-sky", "Display", "display brightness scale hidpi monitor screen resolution", pages::build_display_page(&status_lbl)),
+        ("network", "minios-settings-network-symbolic", "tone-blue", "Network & Bluetooth", "network wifi wireless bluetooth pair scan ip hotspot", pages_extra::build_network_page(&status_lbl)),
+        ("sound", "minios-settings-sound-symbolic", "tone-rose", "Sound", "sound audio volume output speakers headphones microphone mute", pages_extra::build_sound_page(&status_lbl)),
+        ("power", "minios-settings-power-symbolic", "tone-amber", "Power & Lock", "power lock suspend sleep timeout battery memory storage uptime monitor", pages::build_power_page(&status_lbl)),
+        ("devices", "minios-settings-devices-symbolic", "tone-teal", "Devices & Input", "devices input trackpad touchpad scroll tap bluetooth microphone keyboard backlight layout shortcuts cmd", pages::build_devices_page(&status_lbl)),
+        ("privacy", "minios-settings-privacy-symbolic", "tone-green", "Privacy & Security", "privacy security firewall ufw ssh audit vault encrypted gocryptfs", pages::build_privacy_page(&status_lbl)),
+        ("system", "minios-settings-system-symbolic", "tone-slate", "System", "system about hardware battery health cycles updates version", pages_extra::build_system_page(&status_lbl)),
     ];
 
     let mut nav_entries: Vec<(String, String, Button)> = Vec::new();
-    for (id, icon, title, kw, page) in items {
+    for (id, icon, tone, title, kw, page) in items {
         let sc = ScrolledWindow::new();
         sc.set_policy(PolicyType::Never, PolicyType::Automatic);
         sc.set_hexpand(true);
@@ -161,7 +171,7 @@ fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwit
         sc.set_child(Some(&page));
         stack.add_named(&sc, Some(id));
 
-        let btn = nav_row(icon, title);
+        let btn = nav_row(icon, tone, title);
         nav_list.append(&btn);
         nav_entries.push((id.to_string(), kw.to_string(), btn));
     }

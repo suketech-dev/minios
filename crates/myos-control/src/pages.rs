@@ -14,18 +14,34 @@ use crate::system::{
 use crate::widgets::{make_bento_tile, make_card, slider_block};
 use crate::{display_ui, personalize_ui, settings_ui};
 
-pub(crate) fn page_shell(title: &str, subtitle: &str) -> GtkBox {
+pub(crate) fn page_shell(icon: &str, tone: &str, title: &str, subtitle: &str) -> GtkBox {
     let page = GtkBox::new(Orientation::Vertical, 14);
     page.add_css_class("sys-page");
-    let hdr = GtkBox::new(Orientation::Vertical, 2);
+    let hdr = GtkBox::new(Orientation::Horizontal, 12);
+    hdr.set_valign(gtk4::Align::Center);
+    let badge = GtkBox::new(Orientation::Horizontal, 0);
+    badge.add_css_class("sys-page-badge");
+    badge.add_css_class(tone);
+    badge.set_halign(gtk4::Align::Center);
+    badge.set_valign(gtk4::Align::Center);
+    let ic = gtk4::Image::from_icon_name(icon);
+    ic.set_pixel_size(18);
+    ic.set_halign(gtk4::Align::Center);
+    ic.set_valign(gtk4::Align::Center);
+    ic.set_hexpand(true);
+    ic.set_vexpand(true);
+    badge.append(&ic);
+    let txt = GtkBox::new(Orientation::Vertical, 2);
     let t = Label::new(Some(title));
     t.add_css_class("sys-page-title");
     t.set_xalign(0.0);
     let s = Label::new(Some(subtitle));
     s.add_css_class("sys-page-sub");
     s.set_xalign(0.0);
-    hdr.append(&t);
-    hdr.append(&s);
+    txt.append(&t);
+    txt.append(&s);
+    hdr.append(&badge);
+    hdr.append(&txt);
     page.append(&hdr);
     page
 }
@@ -35,7 +51,7 @@ pub(crate) fn build_appearance_page(
     status_lbl: &Label,
     is_light: bool,
 ) -> GtkBox {
-    let page = page_shell("Appearance", "Theme, wallpaper, and profile identity");
+    let page = page_shell("minios-settings-appearance-symbolic", "tone-indigo", "Appearance", "Theme, wallpaper, and profile identity");
 
     let hero_wrap = Overlay::new();
     hero_wrap.add_css_class("ctrl-hero");
@@ -169,7 +185,7 @@ pub(crate) fn build_appearance_page(
 }
 
 pub(crate) fn build_display_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Display", "Screen brightness, HiDPI scaling, and monitors");
+    let page = page_shell("minios-settings-display-symbolic", "tone-sky", "Display", "Screen brightness, HiDPI scaling, and monitors");
     let br_card = make_card(12);
     let br_pct = brightness::get_state(&SystemRunner).map(|b| b.percent).unwrap_or(50);
     let (br_wrap, br_scale, br_val) = slider_block("display-brightness-symbolic", "Screen Brightness", br_pct.max(1), 1.0);
@@ -187,7 +203,7 @@ pub(crate) fn build_display_page(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_power_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Power & Lock", "Screen lock timeout, suspend, and system resources");
+    let page = page_shell("minios-settings-power-symbolic", "tone-amber", "Power & Lock", "Screen lock timeout, suspend, and system resources");
     page.append(&settings_ui::build_autolock_card(status_lbl));
 
     let sys_card = make_card(10);
@@ -244,14 +260,14 @@ pub(crate) fn build_power_page(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_privacy_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Privacy & Security", "Firewall, SSH hardening, and Encrypted Vault");
+    let page = page_shell("minios-settings-privacy-symbolic", "tone-green", "Privacy & Security", "Firewall, SSH hardening, and Encrypted Vault");
     page.append(&settings_ui::build_security_card(status_lbl));
     page.append(&settings_ui::build_vault_card(status_lbl));
     page
 }
 
 pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("Devices & Input", "Bluetooth, microphone, trackpad, keyboard backlight, and shortcuts");
+    let page = page_shell("minios-settings-devices-symbolic", "tone-teal", "Devices & Input", "Bluetooth, microphone, trackpad, keyboard backlight, and shortcuts");
     let row = GtkBox::new(Orientation::Horizontal, 12);
     row.set_homogeneous(true);
 
