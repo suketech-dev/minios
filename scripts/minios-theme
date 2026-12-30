@@ -82,7 +82,7 @@ button.dock-btn.active .dock-indicator,
 progressbar.files-storage-bar progress,
 progressbar.monitor-bar.is-blue progress,
 .home progressbar.mem progress { background-image: none; background-color: $L_HEX; }
-searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within { outline-color: $L_HEX; border-color: $L_HEX; }
+searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within, searchentry.home-zen-search:focus-within { outline-color: $L_HEX; border-color: $L_HEX; }
 window.files-window button:focus-visible, flowbox.files-grid flowboxchild:focus-visible, listbox.files-list row:focus-visible, row.monitor-proc-row:focus-visible { outline-color: $L_HEX; }
 button.wall-thumb-btn.active { border-color: $L_HEX; }
 ACCENT_CSS
@@ -112,7 +112,7 @@ button.dock-btn.active .dock-indicator,
 progressbar.files-storage-bar progress,
 progressbar.monitor-bar.is-blue progress,
 .home progressbar.mem progress { background-image: none; background-color: $D_HEX; }
-searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within { outline-color: $D_HEX; border-color: $D_HEX; }
+searchentry.sys-search:focus-within, .sys-search:focus-within, searchentry.files-search:focus-within, searchentry.monitor-search:focus-within, searchentry.home-zen-search:focus-within { outline-color: $D_HEX; border-color: $D_HEX; }
 window.files-window button:focus-visible, flowbox.files-grid flowboxchild:focus-visible, listbox.files-list row:focus-visible, row.monitor-proc-row:focus-visible { outline-color: $D_HEX; }
 button.wall-thumb-btn.active { border-color: $D_HEX; }
 ACCENT_CSS

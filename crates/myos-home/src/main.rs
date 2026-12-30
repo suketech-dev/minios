@@ -1,3 +1,4 @@
+mod calc;
 mod home_view;
 
 use std::cell::{Cell, RefCell};
@@ -18,11 +19,13 @@ use gtk4::{
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
-const MAX_RESULTS: usize = 5;
+const MAX_RESULTS: usize = 6;
 
 #[derive(Clone)]
 enum SearchAction {
     App(&'static str, &'static str, &'static [&'static str]),
+    Command(&'static [&'static str]),
+    CopyText(String),
     WebSearch(String),
 }
 
@@ -70,6 +73,76 @@ const APPS: &[AppDef] = &[
         icon_file: "monitor.svg",
         fallback_icon: "utilities-system-monitor-symbolic",
         action: || SearchAction::App("4", "minios-monitor", &["env", "GSK_RENDERER=cairo", "myos-monitor"]),
+    },
+    AppDef {
+        name: "System Settings",
+        keywords: &["settings", "preferences", "control", "config", "system"],
+        icon_file: "",
+        fallback_icon: "minios-settings-system-symbolic",
+        action: || SearchAction::Command(&["myos-control"]),
+    },
+    AppDef {
+        name: "Appearance & Wallpaper",
+        keywords: &["appearance", "theme", "wallpaper", "accent", "font", "taskbar"],
+        icon_file: "",
+        fallback_icon: "minios-settings-appearance-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "appearance"]),
+    },
+    AppDef {
+        name: "Display & Brightness",
+        keywords: &["display", "brightness", "screen", "scale", "resolution"],
+        icon_file: "",
+        fallback_icon: "minios-settings-display-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "display"]),
+    },
+    AppDef {
+        name: "Wi-Fi & Bluetooth",
+        keywords: &["wifi", "wi-fi", "network", "bluetooth", "bt", "internet"],
+        icon_file: "",
+        fallback_icon: "minios-settings-network-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "network"]),
+    },
+    AppDef {
+        name: "Sound & Volume",
+        keywords: &["sound", "audio", "volume", "speaker", "mic", "microphone"],
+        icon_file: "",
+        fallback_icon: "minios-settings-sound-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "sound"]),
+    },
+    AppDef {
+        name: "Power & Lock",
+        keywords: &["power", "battery", "sleep", "idle", "autolock"],
+        icon_file: "",
+        fallback_icon: "minios-settings-power-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "power"]),
+    },
+    AppDef {
+        name: "Privacy & Vault",
+        keywords: &["privacy", "security", "vault", "firewall", "clipboard"],
+        icon_file: "",
+        fallback_icon: "minios-settings-privacy-symbolic",
+        action: || SearchAction::Command(&["myos-control", "--page", "privacy"]),
+    },
+    AppDef {
+        name: "Lock Screen",
+        keywords: &["lock", "gtklock", "sleep"],
+        icon_file: "",
+        fallback_icon: "system-lock-screen-symbolic",
+        action: || SearchAction::Command(&["minios-lock"]),
+    },
+    AppDef {
+        name: "Dark Glass",
+        keywords: &["dark", "night", "theme"],
+        icon_file: "",
+        fallback_icon: "weather-clear-night-symbolic",
+        action: || SearchAction::Command(&["minios-theme", "dark"]),
+    },
+    AppDef {
+        name: "Light Glass",
+        keywords: &["light", "day", "theme"],
+        icon_file: "",
+        fallback_icon: "weather-clear-symbolic",
+        action: || SearchAction::Command(&["minios-theme", "light"]),
     },
 ];
 
@@ -178,16 +251,25 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         .collect();
     scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(b.1.name)));
 
-    let mut items: Vec<SearchItem> = scored
+    let mut items: Vec<SearchItem> = Vec::new();
+    if let Some(ans) = calc::eval_expr(q) {
+        items.push(SearchItem {
+            label: format!("= {ans}  (Enter to copy)"),
+            icon_file: "",
+            fallback_icon: "accessories-calculator-symbolic",
+            action: SearchAction::CopyText(ans),
+        });
+    }
+    let rem = MAX_RESULTS.saturating_sub(1 + items.len());
+    items.extend(scored
         .into_iter()
-        .take(MAX_RESULTS - 1)
+        .take(rem)
         .map(|(_, app)| SearchItem {
             label: app.name.to_string(),
             icon_file: app.icon_file,
             fallback_icon: app.fallback_icon,
             action: (app.action)(),
-        })
-        .collect();
+        }));
 
     items.push(SearchItem {
         label: format!("Search the web for \"{q}\""),
@@ -213,6 +295,14 @@ fn run_action(action: &SearchAction) {
             }
             if std::env::var_os("SWAYSOCK").is_some() { let _ = Command::new("swaymsg").args(["workspace", "number", ws]).status(); }
             spawn_detached(cmd[0], &cmd[1..]);
+        }
+        SearchAction::Command(cmd) => {
+            if let Some((prog, rest)) = cmd.split_first() {
+                spawn_detached(prog, rest);
+            }
+        }
+        SearchAction::CopyText(val) => {
+            spawn_detached("wl-copy", &["--", val]);
         }
         SearchAction::WebSearch(q) => {
             let url = if q.starts_with("http://") || q.starts_with("https://") {
@@ -532,5 +622,13 @@ mod tests {
         assert!(parse_home_greeting_flag(""));
         assert!(parse_home_greeting_flag("show_home_greeting=1\n"));
         assert!(!parse_home_greeting_flag("taskbar_size=compact\nshow_home_greeting=0\n"));
+    }
+
+    #[test]
+    fn spotlight_calc_and_settings_deeplinks() {
+        let c = build_results("1440 / 2");
+        assert!(c[0].label.starts_with("= 720"));
+        let w = build_results("wifi");
+        assert_eq!(w[0].label, "Wi-Fi & Bluetooth");
     }
 }
