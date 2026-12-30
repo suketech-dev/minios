@@ -97,24 +97,7 @@ impl AppState {
     }
 }
 
-fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
-}
-
-fn spawn_detached(program: &str, args: &[&str], cwd: Option<&Path>) {
-    let mut cmd = Command::new(program);
-    cmd.args(args);
-    if let Some(dir) = cwd {
-        cmd.current_dir(dir);
-    }
-    if let Ok(mut child) = cmd.spawn() {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-    }
-}
+use myos_core::proc::{home_dir, spawn_detached};
 
 fn open_path(path: &Path) {
     if let Some(s) = path.to_str() {

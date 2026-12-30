@@ -2,8 +2,6 @@ mod blur;
 mod system;
 mod widgets;
 mod settings_ui;
-#[allow(dead_code)]
-mod wifi_ui;
 mod personalize_ui;
 
 use std::cell::Cell;

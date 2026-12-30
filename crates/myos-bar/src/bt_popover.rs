@@ -14,15 +14,7 @@ pub(crate) struct BtDevice {
     pub connected: bool,
 }
 
-fn cmd_out(bin: &str, args: &[&str]) -> String {
-    Command::new(bin)
-        .args(args)
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_default()
-}
+use myos_core::proc::cmd_out;
 
 pub(crate) fn parse_bt_devices(all: &str, connected_out: &str) -> Vec<BtDevice> {
     let conn_macs: Vec<&str> = connected_out

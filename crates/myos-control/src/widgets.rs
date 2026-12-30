@@ -79,3 +79,8 @@ pub(crate) fn slider_block(icon_name: &str, title: &str, initial: u8, min: f64) 
 
 
 
+
+pub(crate) fn set_status(label: &Label, msg: &str) {
+    label.set_text(msg);
+    label.set_visible(!msg.is_empty());
+}

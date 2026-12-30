@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use crate::wifi_ui::set_status;
+use crate::widgets::set_status;
 use std::path::PathBuf;
 use std::process::Command;
 use gtk4::prelude::*;

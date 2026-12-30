@@ -1,4 +1,3 @@
-use std::cell::Cell;
 use std::path::PathBuf;
 use std::process::Command;
 use std::rc::Rc;
@@ -9,14 +8,8 @@ use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, Label, Orientation};
 
 use crate::widgets::make_card;
-use crate::wifi_ui::set_status;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct BtDevice {
-    pub mac: String,
-    pub name: String,
-    pub connected: bool,
-}
+use crate::widgets::set_status;
+use myos_core::proc::{cmd_out, cmd_out_any, home_dir};
 
 pub(crate) fn parse_autolock_secs(autostart: &str) -> Option<u32> {
     let mut in_idle = false;
@@ -64,30 +57,8 @@ pub(crate) fn rewrite_autostart_idle(autostart: &str, lock_secs: Option<u32>) ->
     res
 }
 
-pub(crate) fn parse_bt_devices(all_out: &str, conn_out: &str) -> Vec<BtDevice> {
-    let conn: std::collections::HashSet<&str> = conn_out
-        .lines()
-        .filter_map(|l| {
-            let mut it = l.split_whitespace();
-            if it.next() == Some("Device") { it.next() } else { None }
-        })
-        .collect();
-    let mut devs = Vec::new();
-    for line in all_out.lines() {
-        if let Some((mac, name)) = line.strip_prefix("Device ").and_then(|r| r.split_once(' ')) {
-            devs.push(BtDevice {
-                mac: mac.to_string(),
-                name: name.trim().to_string(),
-                connected: conn.contains(mac),
-            });
-        }
-    }
-    devs.sort_by(|a, b| b.connected.cmp(&a.connected).then(a.name.cmp(&b.name)));
-    devs
-}
-
 fn autostart_paths() -> (PathBuf, PathBuf) {
-    let h = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let h = home_dir();
     (h.join(".config/labwc/autostart"), h.join("myos/config/labwc/autostart"))
 }
 
@@ -106,17 +77,6 @@ fn apply_autolock(lock_secs: Option<u32>) -> Result<(), String> {
         Command::new("sh").args(["-c", &cmd]).status().map_err(|e| e.to_string())?;
     }
     Ok(())
-}
-
-fn cmd_out(prog: &str, args: &[&str]) -> String {
-    Command::new(prog).args(args).output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .unwrap_or_default()
-}
-
-#[allow(dead_code)]
-fn fetch_bt() -> Vec<BtDevice> {
-    parse_bt_devices(&cmd_out("bluetoothctl", &["devices"]), &cmd_out("bluetoothctl", &["devices", "Connected"]))
 }
 
 #[derive(Debug, Clone)]
@@ -157,53 +117,6 @@ fn set_badge(b: &Label, ok: bool, ok_t: &str, off_t: &str) {
     b.remove_css_class("settings-badge-ok");
     b.remove_css_class("settings-badge-off");
     b.add_css_class(if ok { "settings-badge-ok" } else { "settings-badge-off" });
-}
-
-#[allow(dead_code)]
-fn populate_bt(list: &GtkBox, st: &Label, busy: &Rc<Cell<bool>>) {
-    if busy.get() { return; }
-    busy.set(true);
-    let (lb, sl, fl) = (list.clone(), st.clone(), busy.clone());
-    glib::spawn_future_local(async move {
-        let devs = gio::spawn_blocking(fetch_bt).await.unwrap_or_default();
-        fl.set(false);
-        while let Some(c) = lb.first_child() { lb.remove(&c); }
-        if devs.is_empty() {
-            let e = Label::new(Some("No paired Bluetooth devices"));
-            e.add_css_class("bento-sub");
-            e.set_xalign(0.0);
-            lb.append(&e);
-            return;
-        }
-        for d in devs {
-            let row = GtkBox::new(Orientation::Horizontal, 8);
-            row.add_css_class("settings-row");
-            let nm = Label::new(Some(&d.name));
-            nm.add_css_class("ctrl-label");
-            nm.set_xalign(0.0);
-            nm.set_hexpand(true);
-            nm.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-            let btn = Button::with_label(if d.connected { "Disconnect" } else { "Connect" });
-            btn.add_css_class("ctrl-pill-btn");
-            let (mac, dn, conn, lb2, st2, fl2) = (d.mac, d.name, d.connected, lb.clone(), sl.clone(), fl.clone());
-            btn.connect_clicked(move |b| {
-                b.set_sensitive(false);
-                let act = if conn { "disconnect" } else { "connect" };
-                set_status(&st2, &format!("{act}ing {dn}…"));
-                let (m, n, lb3, st3, fl3) = (mac.clone(), dn.clone(), lb2.clone(), st2.clone(), fl2.clone());
-                glib::spawn_future_local(async move {
-                    let ok = gio::spawn_blocking(move || {
-                        Command::new("bluetoothctl").args([act, &m]).status().map(|s| s.success()).unwrap_or(false)
-                    }).await.unwrap_or(false);
-                    set_status(&st3, &if ok { format!("Bluetooth updated: {n}") } else { format!("Failed to {act} {n}") });
-                    populate_bt(&lb3, &st3, &fl3);
-                });
-            });
-            row.append(&nm);
-            row.append(&btn);
-            lb.append(&row);
-        }
-    });
 }
 
 pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
@@ -260,7 +173,7 @@ pub(crate) fn build_settings_page(status_lbl: &Label) -> GtkBox {
                 let res = gio::spawn_blocking(move || {
                     let snap = probe_security();
                     let summary = if announce {
-                        cmd_out("minios-sec-check", &[]).lines().last().unwrap_or("Done").to_string()
+                        cmd_out_any("minios-sec-check", &[]).lines().last().unwrap_or("Done").to_string()
                     } else { String::new() };
                     (snap, summary)
                 }).await;
@@ -358,15 +271,4 @@ mod tests {
         assert!(off.contains("myos-bar"));
     }
 
-    #[test]
-    fn parses_bt_devices_and_sorts_connected_first() {
-        let all = "Device AA:BB:CC:11:22:33 AirPods Pro\nDevice DD:EE:FF:44:55:66 MX Master 3\n";
-        let conn = "Device DD:EE:FF:44:55:66 MX Master 3\n";
-        let list = parse_bt_devices(all, conn);
-        assert_eq!(list.len(), 2);
-        assert_eq!(list[0].name, "MX Master 3");
-        assert!(list[0].connected);
-        assert_eq!(list[1].name, "AirPods Pro");
-        assert!(!list[1].connected);
-    }
 }

@@ -3,7 +3,7 @@ mod home_view;
 use std::cell::{Cell, RefCell};
 use std::fmt::Write as _;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Command};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -132,18 +132,7 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
 }
 
 fn spawn_detached(cmd: &str, args: &[&str]) {
-    if let Ok(mut child) = Command::new(cmd)
-        .args(args)
-        .env("GSK_RENDERER", "cairo")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-    {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-    }
+    myos_core::proc::spawn_detached_env(cmd, args, None, &[("GSK_RENDERER", "cairo")]);
 }
 
 fn percent_encode(s: &str) -> String {
