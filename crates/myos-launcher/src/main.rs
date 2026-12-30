@@ -440,16 +440,25 @@ fn build_ui(app: &Application) {
         let action = item.action;
         btn.connect_clicked(move |_| launch_action(action));
 
-        items_ui.push((item.proc_name, item.match_key, indicator, text, btn.clone()));
+        items_ui.push((item.proc_name, item.match_key, indicator, text, btn.clone(), img));
         dock.append(&btn);
     }
 
+    let init_compact = taskbar_is_compact();
+    if init_compact {
+        taskbar.add_css_class("compact");
+        for (_, _, _, _, _, img) in &items_ui { img.set_pixel_size(20); }
+    }
+    let last_compact = Rc::new(Cell::new(init_compact));
+    let tb_rc = taskbar.clone();
     let items_rc = Rc::new(items_ui);
     let busy = Rc::new(Cell::new(false));
     let update = Rc::new(move || {
         if busy.replace(true) { return glib::ControlFlow::Continue; }
         let items_c = Rc::clone(&items_rc);
         let busy_c = Rc::clone(&busy);
+        let lc = Rc::clone(&last_compact);
+        let tb = tb_rc.clone();
         let sway_mode = is_sway();
         glib::spawn_future_local(async move {
             let snap = gio::spawn_blocking(move || {
@@ -461,10 +470,16 @@ fn build_ui(app: &Application) {
                     let f = wlr_focused_app_id(&ids);
                     (f, String::new(), ids)
                 };
-                (focus, tl, ids, running_comms())
+                (focus, tl, ids, running_comms(), taskbar_is_compact())
             }).await;
-            if let Ok((focus, tl, open_ids, up)) = snap {
-                for (proc_name, key, indicator, text, btn) in items_c.iter() {
+            if let Ok((focus, tl, open_ids, up, compact)) = snap {
+                if compact != lc.get() {
+                    lc.set(compact);
+                    if compact { tb.add_css_class("compact"); } else { tb.remove_css_class("compact"); }
+                    let px = if compact { 20 } else { 24 };
+                    for (_, _, _, _, _, img) in items_c.iter() { img.set_pixel_size(px); }
+                }
+                for (proc_name, key, indicator, text, btn, _) in items_c.iter() {
                     let active = if key.is_empty() { focus.is_empty() } else { !focus.is_empty() && focus.contains(key) };
                     let running = proc_name.is_some_and(|p| up.iter().any(|c| c.as_str() == p))
                         || (!key.is_empty() && (tl.contains(&format!("\"app_id\":\"{key}\"")) || open_ids.iter().any(|id| id.contains(key))));
@@ -512,6 +527,23 @@ fn build_ui(app: &Application) {
     window.present();
 }
 
+fn parse_taskbar_compact(text: &str) -> bool {
+    for line in text.lines() {
+        if let Some(v) = line.trim().strip_prefix("taskbar_size=") {
+            return v.trim() == "compact";
+        }
+    }
+    false
+}
+
+fn taskbar_is_compact() -> bool {
+    let path = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default()
+        .join(".config/myos/desktop.conf");
+    std::fs::read_to_string(path).map(|t| parse_taskbar_compact(&t)).unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use crate::sway_cmd_succeeded;
@@ -538,5 +570,12 @@ mod tests {
         assert!(sway_cmd_succeeded(r#"[{"success":true}]"#));
         assert!(!sway_cmd_succeeded(r#"[{"success": false}]"#));
         assert!(!sway_cmd_succeeded(""));
+    }
+
+    #[test]
+    fn parses_taskbar_compact_flag() {
+        assert!(!super::parse_taskbar_compact(""));
+        assert!(super::parse_taskbar_compact("taskbar_size=compact\n"));
+        assert!(!super::parse_taskbar_compact("taskbar_size=normal\n"));
     }
 }

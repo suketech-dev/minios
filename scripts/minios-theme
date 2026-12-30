@@ -119,6 +119,8 @@ case "$FONT_MODE" in
 esac
 cat >> "$TMP_CSS" << FONT_CSS
 window.sys-settings-window, .sys-detail, .sys-sidebar, button.sys-nav-btn { font-size: ${FS_PX}px; }
+.dock-pill.compact { padding: 1px 6px; }
+.dock-pill.compact button.dock-btn { padding: 2px 5px; }
 FONT_CSS
 
 # Atomic swap triggers live CSS reload in myos-bar, myos-launcher, myos-home, myos-control (0 flicker)

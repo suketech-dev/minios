@@ -397,6 +397,7 @@ fn build_ui(app: &Application) {
     window.set_child(Some(&view.root));
 
     refresh_greeting(&view.greeting);
+    view.greeting.set_visible(home_greeting_enabled());
 
     let greeting = view.greeting.clone();
     glib::timeout_add_local(Duration::from_secs(60), move || {
@@ -414,13 +415,15 @@ fn build_ui(app: &Application) {
 
     let win_f = window.clone();
     let search_f = view.search.clone();
+    let greet_f = view.greeting.clone();
     let excl_f = Rc::clone(&is_exclusive);
     let focus_busy = Rc::new(Cell::new(false));
     glib::timeout_add_local(std::time::Duration::from_millis(750), move || {
         if focus_busy.replace(true) { return glib::ControlFlow::Continue; }
-        let (wc, sc, ec, fb) = (win_f.clone(), search_f.clone(), Rc::clone(&excl_f), Rc::clone(&focus_busy));
+        let (wc, sc, gc, ec, fb) = (win_f.clone(), search_f.clone(), greet_f.clone(), Rc::clone(&excl_f), Rc::clone(&focus_busy));
         glib::spawn_future_local(async move {
-            if let Ok(want) = gio::spawn_blocking(home_workspace_is_empty).await {
+            if let Ok((want, show_greet)) = gio::spawn_blocking(|| (home_workspace_is_empty(), home_greeting_enabled())).await {
+                if gc.is_visible() != show_greet { gc.set_visible(show_greet); }
                 if want && !ec.get() {
                     wc.set_keyboard_mode(KeyboardMode::Exclusive);
                     sc.grab_focus();
@@ -462,9 +465,26 @@ fn refresh_greeting(label: &gtk4::Label) {
 }
 
 
+fn parse_home_greeting_flag(text: &str) -> bool {
+    for line in text.lines() {
+        if let Some(v) = line.trim().strip_prefix("show_home_greeting=") {
+            return v.trim() != "0";
+        }
+    }
+    true
+}
+
+fn home_greeting_enabled() -> bool {
+    let path = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_default()
+        .join(".config/myos/desktop.conf");
+    std::fs::read_to_string(path).map(|t| parse_home_greeting_flag(&t)).unwrap_or(true)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{build_results, greeting_for_hour, match_rank, percent_encode, APPS};
+    use super::{build_results, greeting_for_hour, match_rank, parse_home_greeting_flag, percent_encode, APPS};
 
     #[test]
     fn percent_encodes_spaces_and_specials() {
@@ -505,5 +525,12 @@ mod tests {
         assert_eq!(greeting_for_hour(19, "popsuke"), "Good evening, popsuke");
         assert_eq!(greeting_for_hour(23, "popsuke"), "Good night, popsuke");
         assert_eq!(greeting_for_hour(2, ""), "Good night");
+    }
+
+    #[test]
+    fn parses_home_greeting_flag() {
+        assert!(parse_home_greeting_flag(""));
+        assert!(parse_home_greeting_flag("show_home_greeting=1\n"));
+        assert!(!parse_home_greeting_flag("taskbar_size=compact\nshow_home_greeting=0\n"));
     }
 }

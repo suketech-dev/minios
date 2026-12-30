@@ -272,6 +272,7 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
     page.append(&acc_card);
     page.append(&crate::pages_extra::build_wallpaper_gallery_card(window, &hero_bg, status_lbl));
     page.append(&crate::pages_extra::build_font_size_card(&cur_light, status_lbl));
+    page.append(&build_desktop_taskbar_card(status_lbl));
     page
 }
 
@@ -443,4 +444,139 @@ pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
     page.append(&crate::pages_extra::build_trackpad_card(status_lbl));
     page.append(&settings_ui::build_keyboard_shortcuts_card(status_lbl));
     page
+}
+
+fn desktop_conf_path() -> std::path::PathBuf {
+    std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
+        .join(".config/myos/desktop.conf")
+}
+
+fn parse_desktop_conf(text: &str) -> (bool, bool) {
+    let (mut greet, mut compact) = (true, false);
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(v) = l.strip_prefix("show_home_greeting=") { greet = v.trim() != "0"; }
+        if let Some(v) = l.strip_prefix("taskbar_size=") { compact = v.trim() == "compact"; }
+    }
+    (greet, compact)
+}
+
+fn write_desktop_conf(path: &std::path::Path, greet: bool, compact: bool) {
+    if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
+    let body = format!(
+        "show_home_greeting={}\ntaskbar_size={}\n",
+        if greet { "1" } else { "0" },
+        if compact { "compact" } else { "normal" }
+    );
+    let _ = std::fs::write(path, body);
+}
+
+fn build_desktop_taskbar_card(status_lbl: &Label) -> GtkBox {
+    let card = make_card(10);
+    let title = Label::new(Some("Desktop & Taskbar"));
+    title.add_css_class("section-title");
+    title.set_xalign(0.0);
+    let sub = Label::new(Some("Customize Home greeting and Slim Taskbar density"));
+    sub.add_css_class("bento-sub");
+    sub.set_xalign(0.0);
+    card.append(&title);
+    card.append(&sub);
+
+    let conf_path = desktop_conf_path();
+    let (init_greet, init_compact) = std::fs::read_to_string(&conf_path)
+        .map(|t| parse_desktop_conf(&t))
+        .unwrap_or((true, false));
+    let state_greet = Rc::new(Cell::new(init_greet));
+    let state_compact = Rc::new(Cell::new(init_compact));
+
+    // Row 1: Home Greeting toggle
+    let r1 = GtkBox::new(Orientation::Horizontal, 10);
+    r1.add_css_class("settings-row");
+    let r1_txt = GtkBox::new(Orientation::Vertical, 2);
+    r1_txt.set_hexpand(true);
+    let r1_lbl = Label::new(Some("Home Greeting"));
+    r1_lbl.add_css_class("ctrl-label");
+    r1_lbl.set_xalign(0.0);
+    let r1_sub = Label::new(Some("Show time-of-day greeting above Spotlight search"));
+    r1_sub.add_css_class("bento-sub");
+    r1_sub.set_xalign(0.0);
+    r1_txt.append(&r1_lbl);
+    r1_txt.append(&r1_sub);
+    let sw = gtk4::Switch::new();
+    sw.set_active(init_greet);
+    sw.set_valign(Align::Center);
+    {
+        let (sg, sc, cp, st) = (Rc::clone(&state_greet), Rc::clone(&state_compact), conf_path.clone(), status_lbl.clone());
+        sw.connect_state_set(move |_, active| {
+            sg.set(active);
+            write_desktop_conf(&cp, active, sc.get());
+            st.set_text(if active { "Home greeting enabled" } else { "Home greeting hidden" });
+            st.set_visible(true);
+            glib::Propagation::Proceed
+        });
+    }
+    r1.append(&r1_txt);
+    r1.append(&sw);
+    card.append(&r1);
+
+    // Row 2: Slim Taskbar size
+    let r2 = GtkBox::new(Orientation::Horizontal, 10);
+    r2.add_css_class("settings-row");
+    let r2_txt = GtkBox::new(Orientation::Vertical, 2);
+    r2_txt.set_hexpand(true);
+    let r2_lbl = Label::new(Some("Slim Taskbar Size"));
+    r2_lbl.add_css_class("ctrl-label");
+    r2_lbl.set_xalign(0.0);
+    let r2_sub = Label::new(Some("Adjust bottom dock icon size (20px Compact / 24px Normal)"));
+    r2_sub.add_css_class("bento-sub");
+    r2_sub.set_xalign(0.0);
+    r2_txt.append(&r2_lbl);
+    r2_txt.append(&r2_sub);
+
+    let seg = GtkBox::new(Orientation::Horizontal, 6);
+    seg.add_css_class("ctrl-seg");
+    seg.set_valign(Align::Center);
+    let b_cmp = Button::with_label("Compact");
+    b_cmp.add_css_class("ctrl-seg-btn");
+    let b_nrm = Button::with_label("Normal");
+    b_nrm.add_css_class("ctrl-seg-btn");
+    if init_compact { b_cmp.add_css_class("active"); } else { b_nrm.add_css_class("active"); }
+    let apply_tb: Rc<dyn Fn(bool)> = {
+        let (sg, sc, cp, st, bc, bn) = (
+            Rc::clone(&state_greet), Rc::clone(&state_compact), conf_path.clone(),
+            status_lbl.clone(), b_cmp.clone(), b_nrm.clone(),
+        );
+        Rc::new(move |compact: bool| {
+            if compact == sc.get() { return; }
+            sc.set(compact);
+            if compact { bc.add_css_class("active"); bn.remove_css_class("active"); }
+            else { bn.add_css_class("active"); bc.remove_css_class("active"); }
+            write_desktop_conf(&cp, sg.get(), compact);
+            st.set_text(if compact { "Taskbar set to Compact (20px)" } else { "Taskbar set to Normal (24px)" });
+            st.set_visible(true);
+        })
+    };
+    { let f = Rc::clone(&apply_tb); b_cmp.connect_clicked(move |_| f(true)); }
+    { let f = Rc::clone(&apply_tb); b_nrm.connect_clicked(move |_| f(false)); }
+    seg.append(&b_cmp);
+    seg.append(&b_nrm);
+    r2.append(&r2_txt);
+    r2.append(&seg);
+    card.append(&r2);
+    card
+}
+
+#[cfg(test)]
+mod desktop_conf_tests {
+    use super::{parse_desktop_conf, write_desktop_conf};
+    #[test]
+    fn roundtrips_desktop_conf() {
+        let tmp = std::env::temp_dir().join("minios_test_desktop.conf");
+        write_desktop_conf(&tmp, false, true);
+        let raw = std::fs::read_to_string(&tmp).unwrap_or_default();
+        assert_eq!(parse_desktop_conf(&raw), (false, true));
+        let _ = std::fs::remove_file(&tmp);
+    }
 }
