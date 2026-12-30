@@ -18,7 +18,7 @@ font=Google Sans Flex, Sans 10
 background-color=#faf9f7e0
 text-color=#1d1d1fff
 border-color=#00000016
-progress-color=over #007aff33
+progress-color=over #5b8db833
 
 [urgency=high]
 border-color=#b8422dff

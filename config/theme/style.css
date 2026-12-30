@@ -1,11 +1,11 @@
 @define-color c-dark    #1c1c1e;
 @define-color c-surface #f2f2f7;
 @define-color c-light   #ffffff;
-@define-color c-purple  #bf5af2;
-@define-color c-orange  #ff9f0a;
-@define-color c-red     #ff453a;
-@define-color c-green   #30d158;
-@define-color c-blue    #0a84ff;
+@define-color c-purple  #8c7aa9;
+@define-color c-orange  #c48752;
+@define-color c-red     #c46e4c;
+@define-color c-green   #5d9b7e;
+@define-color c-blue    #5b8db8;
 
 * { font-family: "Google Sans Flex", sans-serif; }
 window.bar-window { font-size: 12px; }
@@ -1820,7 +1820,7 @@ button.monitor-btn-danger {
   box-shadow: none;
 }
 button.monitor-btn-danger:hover {
-  background-color: #ff453a;
+  background-color: #c46e4c;
   color: #ffffff;
 }
 button.monitor-btn-danger:disabled {

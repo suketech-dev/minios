@@ -1,11 +1,11 @@
 @define-color c-dark    #1d1d1f;
 @define-color c-surface #f2f2f7;
 @define-color c-light   #ffffff;
-@define-color c-purple  #af52de;
-@define-color c-orange  #ff9500;
-@define-color c-red     #ff3b30;
+@define-color c-purple  #8c7aa9;
+@define-color c-orange  #c48752;
+@define-color c-red     #b8422d;
 @define-color c-green   #248a3d;
-@define-color c-blue    #007aff;
+@define-color c-blue    #5b8db8;
 
 window.bar-window { color: @c-dark; }
 window.bar-window.background { color: @c-dark; }
@@ -790,7 +790,7 @@ window.monitor-window, window.monitor-dialog {
   border: 1px solid rgba(0, 0, 0, 0.07);
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
 }
-.monitor-badge.is-blue { color: #5b8db8; background-color: rgba(91, 141, 184, 0.12); }
+.monitor-badge.is-blue { color: #3d6c94; background-color: rgba(91, 141, 184, 0.12); }
 .monitor-badge.is-green { color: #346e53; background-color: rgba(93, 155, 126, 0.14); }
 .monitor-badge.is-purple { color: #5d4c7a; background-color: rgba(140, 122, 169, 0.13); }
 .monitor-badge.is-orange { color: #8c5725; background-color: rgba(196, 135, 82, 0.14); }
@@ -802,7 +802,7 @@ progressbar.monitor-bar.is-blue progress { background-color: #5b8db8; }
 progressbar.monitor-bar.is-green progress { background-color: #5d9b7e; }
 progressbar.monitor-bar.is-purple progress { background-color: #8c7aa9; }
 progressbar.monitor-bar.is-orange progress { background-color: #c48752; }
-.monitor-legend-pill.is-blue { color: #5b8db8; background-color: rgba(91, 141, 184, 0.11); }
+.monitor-legend-pill.is-blue { color: #3d6c94; background-color: rgba(91, 141, 184, 0.11); }
 .monitor-legend-pill.is-green { color: #346e53; background-color: rgba(93, 155, 126, 0.13); }
 .monitor-segment {
   background-color: rgba(0, 0, 0, 0.06);
@@ -843,7 +843,7 @@ button.monitor-btn-danger {
   border: 1px solid rgba(255, 59, 48, 0.28);
 }
 button.monitor-btn-danger:hover {
-  background-color: #ff3b30;
+  background-color: #b8422d;
   color: #ffffff;
 }
 .monitor-table-header {
