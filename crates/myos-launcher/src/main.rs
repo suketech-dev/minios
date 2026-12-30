@@ -110,7 +110,7 @@ const DOCK_ITEMS: &[DockItem] = &[
 ];
 
 fn load_icon(icon_file: &str, fallback: &str) -> Image {
-    myos_ui::load_icon(icon_file, fallback, 28)
+    myos_ui::load_icon(icon_file, fallback, 24)
 }
 
 fn main() -> glib::ExitCode {
@@ -409,7 +409,7 @@ fn build_ui(app: &Application) {
             dock.append(&sep);
         }
 
-        let cell = GtkBox::new(Orientation::Vertical, 3);
+        let cell = GtkBox::new(Orientation::Vertical, 2);
         cell.set_halign(Align::Center);
         cell.set_valign(Align::Center);
 
