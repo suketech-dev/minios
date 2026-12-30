@@ -1050,7 +1050,6 @@ button.bar-power-tile.danger {
 }
 button.bar-power-tile.danger image {
   color: #b8422d;
-  -gtk-icon-palette: default #b8422d;
 }
 button.bar-power-tile.danger:hover {
   background-color: #c04632;
@@ -1059,5 +1058,4 @@ button.bar-power-tile.danger:hover {
 }
 button.bar-power-tile.danger:hover image {
   color: #ffffff;
-  -gtk-icon-palette: default #ffffff;
 }

@@ -2125,7 +2125,6 @@ button.bar-power-tile.danger {
 }
 button.bar-power-tile.danger image {
   color: #f08a77;
-  -gtk-icon-palette: default #f08a77;
 }
 button.bar-power-tile.danger:hover {
   background-color: rgba(212, 90, 68, 0.88);
@@ -2134,5 +2133,4 @@ button.bar-power-tile.danger:hover {
 }
 button.bar-power-tile.danger:hover image {
   color: #ffffff;
-  -gtk-icon-palette: default #ffffff;
 }
