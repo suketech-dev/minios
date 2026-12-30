@@ -293,6 +293,7 @@ pub(crate) fn build_wifi_menu_button() -> (MenuButton, Image) {
     root.append(&status_lbl);
     root.append(&pw_box);
     root.append(&scroll);
+    root.append(&build_settings_footer("Network Settings…", "network", &popover));
     popover.set_child(Some(&root));
 
     let pw_ssid: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
@@ -488,6 +489,7 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
     root.append(&scale);
     root.append(&sinks_lbl);
     root.append(&sinks_box);
+    root.append(&build_settings_footer("Sound Settings…", "sound", &popover));
     popover.set_child(Some(&root));
 
     let syncing = Rc::new(Cell::new(false));
@@ -626,6 +628,37 @@ pub(crate) fn build_audio_menu_button() -> (MenuButton, Image) {
     }
 
     (btn, img)
+}
+
+pub(crate) fn build_settings_footer(label: &str, page: &str, popover: &Popover) -> GtkBox {
+    let wrap = GtkBox::new(Orientation::Vertical, 6);
+    let sep = gtk4::Separator::new(Orientation::Horizontal);
+    sep.set_margin_top(4);
+    wrap.append(&sep);
+
+    let btn = Button::new();
+    btn.add_css_class("bar-pop-row");
+    let row = GtkBox::new(Orientation::Horizontal, 8);
+    let ic = Image::from_icon_name("emblem-system-symbolic");
+    ic.set_pixel_size(13);
+    let lbl = Label::new(Some(label));
+    lbl.set_xalign(0.0);
+    lbl.set_hexpand(true);
+    let chev = Image::from_icon_name("go-next-symbolic");
+    chev.set_pixel_size(12);
+    chev.add_css_class("bar-pop-muted");
+    row.append(&ic);
+    row.append(&lbl);
+    row.append(&chev);
+    btn.set_child(Some(&row));
+
+    let (pop_c, page_s) = (popover.clone(), page.to_string());
+    btn.connect_clicked(move |_| {
+        pop_c.popdown();
+        myos_core::proc::spawn_detached_env("myos-control", &["--page", &page_s], None, &[("GSK_RENDERER", "cairo")]);
+    });
+    wrap.append(&btn);
+    wrap
 }
 
 #[cfg(test)]

@@ -140,6 +140,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
     root.append(&hdr);
     root.append(&status_lbl);
     root.append(&scroll);
+    root.append(&crate::quick_popovers::build_settings_footer("Bluetooth Settings…", "network", &popover));
     popover.set_child(Some(&root));
 
     let btn = MenuButton::new();

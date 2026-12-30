@@ -9,6 +9,7 @@ mod system;
 mod widgets;
 
 use std::path::PathBuf;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk4::glib;
@@ -20,6 +21,12 @@ use gtk4::{
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 
+type PageSwitcher = Rc<RefCell<Option<Rc<dyn Fn(&str)>>>>;
+
+fn parse_page_arg(args: &[String]) -> Option<String> {
+    args.iter().skip_while(|a| *a != "--page").nth(1).cloned()
+}
+
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() == 4 && args[1] == "--blur-wallpaper" {
@@ -30,8 +37,20 @@ fn main() -> glib::ExitCode {
     }
     let app = Application::builder()
         .application_id("dev.minios.control")
+        .flags(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
-    app.connect_activate(build_ui);
+    let switcher: PageSwitcher = Rc::new(RefCell::new(None));
+    let sw_cmd = Rc::clone(&switcher);
+    app.connect_command_line(move |app, cmd| {
+        let cli: Vec<String> = cmd.arguments().into_iter().filter_map(|a| a.into_string().ok()).collect();
+        let req = parse_page_arg(&cli);
+        if let Some(sw) = sw_cmd.borrow().as_ref() {
+            if let Some(ref p) = req { sw(p); } else { sw(""); }
+        } else {
+            build_ui(app, req, Rc::clone(&sw_cmd));
+        }
+        glib::ExitCode::SUCCESS.into()
+    });
     app.run()
 }
 
@@ -51,7 +70,7 @@ fn nav_row(icon: &str, label: &str) -> Button {
     btn
 }
 
-fn build_ui(app: &Application) {
+fn build_ui(app: &Application, req_page: Option<String>, switcher_slot: PageSwitcher) {
     if let Some(win) = app.windows().into_iter().next() {
         win.present();
         return;
@@ -146,9 +165,7 @@ fn build_ui(app: &Application) {
         nav_entries.push((id.to_string(), kw.to_string(), btn));
     }
 
-    let initial = std::env::args()
-        .skip_while(|a| a != "--page")
-        .nth(1)
+    let initial = req_page
         .or_else(|| std::env::var("MINIOS_CONTROL_TAB").ok())
         .unwrap_or_else(|| "appearance".to_string());
     let init_id = if nav_entries.iter().any(|(id, _, _)| id == &initial) { initial } else { "appearance".to_string() };
@@ -158,6 +175,20 @@ fn build_ui(app: &Application) {
     }
 
     let nav_rc = Rc::new(nav_entries);
+    {
+        let (st_c, all_c, win_c, se_c) = (stack.clone(), Rc::clone(&nav_rc), window.clone(), search.clone());
+        *switcher_slot.borrow_mut() = Some(Rc::new(move |target: &str| {
+            if !target.is_empty() && all_c.iter().any(|(id, _, _)| id == target) {
+                se_c.set_text("");
+                st_c.set_visible_child_name(target);
+                for (oid, _, ob) in all_c.iter() {
+                    ob.set_visible(true);
+                    if oid == target { ob.add_css_class("active"); } else { ob.remove_css_class("active"); }
+                }
+            }
+            win_c.present();
+        }));
+    }
     for (id, _, btn) in nav_rc.iter() {
         let (st_c, all_c, id_c) = (stack.clone(), Rc::clone(&nav_rc), id.clone());
         btn.connect_clicked(move |_| {
@@ -206,6 +237,10 @@ fn build_ui(app: &Application) {
     let key = gtk4::EventControllerKey::new();
     let (wk, sk) = (window.clone(), search);
     key.connect_key_pressed(move |_, k, _, mods| {
+        if k == gtk4::gdk::Key::Escape && !sk.text().is_empty() {
+            sk.set_text("");
+            return glib::Propagation::Stop;
+        }
         if k == gtk4::gdk::Key::Escape
             || (mods.contains(gtk4::gdk::ModifierType::CONTROL_MASK) && k == gtk4::gdk::Key::w)
         {
@@ -220,4 +255,15 @@ fn build_ui(app: &Application) {
     });
     window.add_controller(key);
     window.present();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_page_arg;
+    #[test]
+    fn parses_page_cli_flag() {
+        let a = vec!["myos-control".into(), "--page".into(), "sound".into()];
+        assert_eq!(parse_page_arg(&a).as_deref(), Some("sound"));
+        assert_eq!(parse_page_arg(&["myos-control".into()]), None);
+    }
 }
