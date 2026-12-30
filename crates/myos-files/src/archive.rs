@@ -44,10 +44,10 @@ pub fn extract_archive(archive: &Path, dest_parent: &Path) -> Result<PathBuf, St
             .status()
             .map_err(|e| e.to_string())?
     } else {
-        Command::new("tar")
-            .args(["--no-same-owner", "-xf"])
+        let py = "import os,sys,tarfile\ndst=os.path.realpath(sys.argv[2])\nwith tarfile.open(sys.argv[1],'r:*') as tf:\n  for m in tf.getmembers():\n    p=os.path.realpath(os.path.join(dst,m.name))\n    if m.name.startswith('/') or '..' in m.name.split('/') or not (p==dst or p.startswith(dst+os.sep)): raise ValueError('unsafe path')\n    if m.issym() or m.islnk(): raise ValueError('unsafe link')\n  tf.extractall(dst)";
+        Command::new("python3")
+            .args(["-c", py])
             .arg(archive)
-            .arg("-C")
             .arg(&dest_dir)
             .status()
             .map_err(|e| e.to_string())?
@@ -108,6 +108,18 @@ mod tests {
         let out_dir = extract_archive(&zip, &tmp).expect("extract");
         let extracted = fs::read_to_string(out_dir.join("hello.txt")).expect("read");
         assert_eq!(extracted, "zen archive test");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn rejects_tar_path_traversal() {
+        let tmp = std::env::temp_dir().join("minios_files_test_badtar");
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).ok();
+        let bad = tmp.join("evil.tar");
+        let py = "import io,sys,tarfile\nwith tarfile.open(sys.argv[1],'w') as t:\n  ti=tarfile.TarInfo('../escape.txt'); ti.size=1; t.addfile(ti,io.BytesIO(b'x'))";
+        let _ = Command::new("python3").args(["-c", py]).arg(&bad).status();
+        assert!(extract_archive(&bad, &tmp).is_err());
         let _ = fs::remove_dir_all(&tmp);
     }
 }

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+pass=0; warn=0
+ok()  { echo "PASS  $1"; pass=$((pass+1)); }
+wrn() { echo "WARN  $1"; warn=$((warn+1)); }
+sudo ufw status 2>/dev/null | grep -q "Status: active" && ok "ufw active" || wrn "ufw inactive"
+PORTS=$(ss -tlnH 2>/dev/null | awk '{print $4}' | sed 's/.*://' | sort -u | tr '\n' ' ')
+[ "${PORTS// /}" = "22" ] && ok "only port 22 listening" || wrn "open tcp ports: $PORTS"
+sudo grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config.d/99-minios-hardening.conf 2>/dev/null && ok "ssh key-only" || wrn "ssh password auth check"
+sudo grep -q "^PermitRootLogin no" /etc/ssh/sshd_config.d/99-minios-hardening.conf 2>/dev/null && ok "ssh root disabled" || wrn "ssh root login check"
+[ "$(stat -c %a "$HOME/.ssh" 2>/dev/null || echo 0)" = "700" ] && ok "~/.ssh perms 700" || wrn "~/.ssh perms != 700"
+sudo test -f /etc/sudoers.d/90-popsuke-nopasswd && wrn "sudo NOPASSWD: ALL present" || ok "no broad NOPASSWD"
+pgrep -x swayidle >/dev/null 2>&1 && ok "swayidle auto-lock running" || wrn "swayidle auto-lock not running"
+systemctl is-enabled --quiet unattended-upgrades 2>/dev/null && ok "unattended-upgrades enabled" || wrn "unattended-upgrades disabled"
+echo "Summary: ${pass} PASS, ${warn} WARN"
