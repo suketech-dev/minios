@@ -26,10 +26,9 @@ pub(crate) fn page_shell(icon: &str, tone: &str, title: &str, subtitle: &str) ->
     badge.set_valign(gtk4::Align::Center);
     let ic = gtk4::Image::from_icon_name(icon);
     ic.set_pixel_size(18);
+    ic.set_size_request(36, 36);
     ic.set_halign(gtk4::Align::Center);
     ic.set_valign(gtk4::Align::Center);
-    ic.set_hexpand(true);
-    ic.set_vexpand(true);
     badge.append(&ic);
     let txt = GtkBox::new(Orientation::Vertical, 2);
     let t = Label::new(Some(title));
@@ -267,7 +266,7 @@ pub(crate) fn build_privacy_page(status_lbl: &Label) -> GtkBox {
 }
 
 pub(crate) fn build_devices_page(status_lbl: &Label) -> GtkBox {
-    let page = page_shell("minios-settings-devices-symbolic", "tone-teal", "Devices & Input", "Bluetooth, microphone, trackpad, keyboard backlight, and shortcuts");
+    let page = page_shell("minios-settings-devices-symbolic", "tone-teal", "Devices & Input", "Bluetooth, trackpad, keyboard backlight, and shortcuts");
     let row = GtkBox::new(Orientation::Horizontal, 12);
     row.set_homogeneous(true);
 

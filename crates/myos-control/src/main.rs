@@ -67,10 +67,9 @@ fn nav_row(icon: &str, tone: &str, label: &str) -> Button {
     badge.set_valign(Align::Center);
     let img = Image::from_icon_name(icon);
     img.set_pixel_size(14);
+    img.set_size_request(24, 24);
     img.set_halign(Align::Center);
     img.set_valign(Align::Center);
-    img.set_hexpand(true);
-    img.set_vexpand(true);
     badge.append(&img);
     let lbl = Label::new(Some(label));
     lbl.set_xalign(0.0);

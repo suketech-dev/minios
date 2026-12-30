@@ -96,7 +96,6 @@ pub(crate) fn build_network_page(status_lbl: &Label) -> GtkBox {
     let ip_lbl = Label::new(Some("Loading…"));
     ip_lbl.add_css_class("bento-sub");
     ip_lbl.set_xalign(0.0);
-    ip_lbl.set_selectable(true);
     ip_card.append(&ip_t);
     ip_card.append(&ip_lbl);
     {
