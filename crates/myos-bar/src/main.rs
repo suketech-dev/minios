@@ -255,7 +255,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
                 "Terminal".to_string()
             }
         }
-        "myos-control" => "System Settings".to_string(),
+        "myos-control" | "dev.minios.control" => "System Settings".to_string(),
         "xdg-desktop-portal-gtk" => "File Picker".to_string(),
         "myos-home" | "" => "Desktop".to_string(),
         _ => {

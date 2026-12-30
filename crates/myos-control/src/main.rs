@@ -187,12 +187,14 @@ fn build_ui(app: &Application) {
 
     let detail = GtkBox::new(Orientation::Vertical, 8);
     detail.add_css_class("sys-detail");
+    detail.add_css_class("control-sheet");
     detail.set_hexpand(true);
     detail.set_vexpand(true);
     detail.append(&stack);
     detail.append(&status_lbl);
 
     let root = GtkBox::new(Orientation::Horizontal, 0);
+    root.add_css_class("sys-root");
     root.append(&sidebar);
     root.append(&detail);
     window.set_child(Some(&root));

@@ -1276,16 +1276,18 @@ button.monitor-seg-btn:checked {
 
 
 /* === MiniOS System Settings 2-Pane Shell (Light) === */
-window.sys-settings-window { background-color: #f6f5f2; color: #1d1d1f; }
-.sys-sidebar { background-color: rgba(30, 30, 34, 0.03); border-right: 1px solid rgba(30, 30, 34, 0.09); padding: 14px 12px; }
+window.sys-settings-window,
+window.sys-settings-window.background,
+.sys-root { background-color: #f6f5f2; background-image: none; color: #1d1d1f; }
+.sys-sidebar { background-color: #ecebe7; background-image: none; border-right: 1px solid rgba(30, 30, 34, 0.09); padding: 14px 12px; }
 .sys-user-chip { padding: 6px 8px 10px 8px; }
 .sys-user-name { font-size: 14px; font-weight: 600; color: #1d1d1f; }
 .sys-user-sub { font-size: 11px; color: rgba(29, 29, 31, 0.55); }
-.sys-search { border-radius: 10px; background-color: rgba(255, 255, 255, 0.85); border: 1px solid rgba(30, 30, 34, 0.10); min-height: 32px; }
-button.sys-nav-btn { background: transparent; border: none; border-radius: 10px; padding: 8px 10px; color: rgba(29, 29, 31, 0.82); font-size: 13px; box-shadow: none; }
-button.sys-nav-btn:hover { background-color: rgba(30, 30, 34, 0.06); }
-button.sys-nav-btn.active { background-color: rgba(0, 113, 227, 0.14); color: #0058b0; font-weight: 600; }
-.sys-detail { padding: 18px 24px; }
+.sys-search { border-radius: 10px; background-color: rgba(255, 255, 255, 0.90); background-image: none; border: 1px solid rgba(30, 30, 34, 0.12); color: #1d1d1f; min-height: 32px; box-shadow: none; }
+button.sys-nav-btn { background-color: transparent; background-image: none; border: 1px solid transparent; border-radius: 10px; padding: 8px 10px; color: rgba(29, 29, 31, 0.84); font-size: 13px; box-shadow: none; min-height: 34px; }
+button.sys-nav-btn:hover { background-color: rgba(30, 30, 34, 0.06); background-image: none; border-color: transparent; }
+button.sys-nav-btn.active { background-color: rgba(0, 113, 227, 0.14); background-image: none; border-color: rgba(0, 113, 227, 0.22); color: #0058b0; font-weight: 600; }
+.sys-detail.control-sheet { background-color: #f6f5f2; background-image: none; border: none; border-radius: 0; box-shadow: none; padding: 18px 24px; }
 .sys-page { padding-bottom: 12px; }
 .sys-page-title { font-size: 20px; font-weight: 700; color: #1d1d1f; }
 .sys-page-sub { font-size: 12px; color: rgba(29, 29, 31, 0.58); margin-bottom: 4px; }
