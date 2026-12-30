@@ -531,8 +531,8 @@ fn build_ui(app: &Application) {
         };
 
         // Memory (green) behind CPU (blue)
-        draw_smooth_series(&st.mem_hist, 0.188, 0.820, 0.345, if light { 0.22 } else { 0.26 });
-        draw_smooth_series(&st.cpu_hist, 0.039, 0.518, 1.0, if light { 0.26 } else { 0.34 });
+        draw_smooth_series(&st.mem_hist, 0.365, 0.608, 0.494, if light { 0.22 } else { 0.26 });
+        draw_smooth_series(&st.cpu_hist, 0.357, 0.553, 0.722, if light { 0.26 } else { 0.34 });
     });
 
     // Helper to repopulate visible process list

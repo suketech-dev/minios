@@ -873,11 +873,11 @@ row.monitor-proc-row:selected {
   color: #3a3a3c;
 }
 .monitor-warm {
-  color: #5b8db8;
+  color: #3d6c94;
   font-weight: 700;
 }
 .monitor-hot {
-  color: #8c5725;
+  color: #b8422d;
   font-weight: 700;
 }
 
