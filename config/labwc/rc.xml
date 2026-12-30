@@ -59,9 +59,6 @@
     <keybind key="W-Return">
       <action name="Execute" command="foot"/>
     </keybind>
-    <keybind key="W-c">
-      <action name="Execute" command="sh -c 'pkill -x myos-control || GSK_RENDERER=cairo myos-control'"/>
-    </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/>
     </keybind>
