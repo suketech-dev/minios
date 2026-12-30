@@ -1,4 +1,3 @@
-/* MiniOS — Apple HIG System Palette (Dark) */
 @define-color c-dark    #1c1c1e;
 @define-color c-surface #f2f2f7;
 @define-color c-light   #ffffff;
@@ -7,41 +6,16 @@
 @define-color c-red     #ff453a;
 @define-color c-green   #30d158;
 @define-color c-blue    #0a84ff;
-/* === Global Base === */
-* {
-    font-family: "Google Sans Flex", sans-serif;
-}
 
-button:focus-visible,
-entry:focus-within {
-    outline: 2px solid @c-blue;
-    outline-offset: -2px;
-}
-
-/* === 1. Menu Bar / Topbar (HIG: Calm, Borderless Status Items) === */
-window.bar-window,
-window.bar-window.background {
-    background-color: alpha(@c-dark, 0.94);
-    background-image: none;
-    color: @c-light;
-    font-size: 12px;
-    border-bottom: 1px solid alpha(@c-light, 0.10);
-}
-.bar-root {
-    padding: 0 12px;
-    min-height: 32px;
-}
+* { font-family: "Google Sans Flex", sans-serif; }
+window.bar-window { font-size: 12px; }
+window.bar-window.background { font-size: 12px; }
 .bar-sep {
     min-width: 1px;
     min-height: 12px;
     margin: 10px 6px;
-    background-color: alpha(@c-light, 0.12);
 }
-button.bar-brand-btn,
-button.ws-btn,
-button.bar-pill,
-button.bar-icon-btn,
-button.bar-lang-btn {
+button.bar-brand-btn {
     background-image: none;
     background-color: transparent;
     border: none;
@@ -56,59 +30,82 @@ button.bar-lang-btn {
     font-weight: 500;
     transition: background-color 120ms ease, color 120ms ease;
 }
-button.bar-icon-btn,
-button.bar-lang-btn {
-    padding: 0 6px;
+button.ws-btn {
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    min-height: 24px;
+    min-width: 0;
+    margin: 4px 0;
+    padding: 0 8px;
+    color: @c-surface;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease;
 }
-button.bar-brand-btn:hover,
-button.ws-btn:hover,
-button.bar-pill:hover,
-button.bar-icon-btn:hover,
+button.bar-icon-btn {
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    min-height: 24px;
+    min-width: 0;
+    margin: 4px 0;
+    color: @c-surface;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+button.bar-lang-btn {
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 6px;
+    min-height: 24px;
+    min-width: 0;
+    margin: 4px 0;
+    color: @c-surface;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+button.bar-icon-btn { padding: 0 6px; }
+button.bar-lang-btn { padding: 0 6px; }
+button.bar-brand-btn:hover {
+    background-color: alpha(@c-light, 0.14);
+    color: @c-light;
+}
+button.ws-btn:hover {
+    background-color: alpha(@c-light, 0.14);
+    color: @c-light;
+}
+button.bar-icon-btn:hover {
+    background-color: alpha(@c-light, 0.14);
+    color: @c-light;
+}
 button.bar-lang-btn:hover {
     background-color: alpha(@c-light, 0.14);
     color: @c-light;
 }
-button.bar-brand-btn:active,
-button.ws-btn:active,
-button.bar-icon-btn:active,
-button.bar-lang-btn:active {
-    background-color: alpha(@c-light, 0.22);
-}
-.brand-mini {
-    font-weight: 700;
-    font-size: 13px;
-    color: @c-light;
-    letter-spacing: -0.3px;
-}
-.brand-os {
-    font-weight: 800;
-    font-size: 13px;
-    color: @c-green;
-    letter-spacing: 0.2px;
-}
-.bar-ver-text {
-    font-size: 11px;
-    font-weight: 500;
-    color: alpha(@c-surface, 0.62);
-    padding: 0 2px;
-    font-feature-settings: "tnum";
-}
+button.bar-brand-btn:active { background-color: alpha(@c-light, 0.22); }
+button.ws-btn:active { background-color: alpha(@c-light, 0.22); }
+button.bar-icon-btn:active { background-color: alpha(@c-light, 0.22); }
+button.bar-lang-btn:active { background-color: alpha(@c-light, 0.22); }
 .bar-clock {
     font-weight: 600;
     font-size: 13px;
-    color: @c-light;
-    font-feature-settings: "tnum";
 }
 .bar-bat-text {
     font-size: 12px;
     font-weight: 500;
-    color: @c-surface;
-    font-feature-settings: "tnum";
 }
 .bar-lang-text {
     font-size: 11px;
     font-weight: 600;
-    color: @c-surface;
     min-width: 20px;
 }
 progressbar.ram-bar trough {
@@ -124,99 +121,33 @@ progressbar.ram-bar progress {
     background-image: none;
     background-color: alpha(@c-light, 0.62);
 }
-progressbar.ram-bar.ram-warn progress {
-    background-color: @c-orange;
-}
-progressbar.ram-bar.ram-crit progress {
-    background-color: @c-red;
-}
-
-/* === 2. Floating Dock (HIG: Concentric 22/16px, 44pt Targets, Soft Active) === */
-window.dock-window,
-window.dock-window.background {
-    background-color: transparent;
+progressbar.ram-bar.ram-warn progress { background-color: @c-orange; }
+progressbar.ram-bar.ram-crit progress { background-color: @c-red; }
+window.dock-window { box-shadow: none; }
+window.dock-window.background { box-shadow: none; }
+button.dock-btn { color: @c-surface; }
+button.dock-btn:hover { color: @c-light; }
+button.dock-btn.active {
     background-image: none;
-    box-shadow: none;
-    border: none;
-}
-.dock-pill {
-    background-color: alpha(@c-dark, 0.92);
-    border: 1px solid alpha(@c-light, 0.16);
-    border-radius: 22px;
-    padding: 6px 8px;
-    margin: 0;
-    box-shadow: none;
-}
-.dock-sep {
-    min-width: 1px;
-    margin: 10px 6px;
-    background-color: alpha(@c-light, 0.16);
-}
-button.dock-btn {
-    background-image: none;
-    background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: 16px;
-    padding: 6px 10px;
-    min-width: 44px;
-    min-height: 44px;
-    color: @c-surface;
-    transition: background-color 140ms ease, padding 140ms ease, color 140ms ease;
-}
-button.dock-btn:hover {
-    background-color: alpha(@c-light, 0.12);
     color: @c-light;
 }
-button.dock-btn:active {
-    background-color: alpha(@c-light, 0.20);
-}
-button.dock-btn.active,
 button.dock-btn.active:hover {
     background-image: none;
-    background-color: alpha(@c-light, 0.16);
-    border-color: alpha(@c-light, 0.22);
     color: @c-light;
-    padding: 6px 14px;
 }
 .dock-label {
     font-size: 12px;
     font-weight: 600;
     color: @c-light;
 }
-.dock-btn image {
-    transition: transform 140ms ease;
-}
-.dock-btn:hover image {
-    transform: scale(1.08);
-}
-.dock-btn.active:hover image {
-    transform: none;
-}
-.dock-indicator {
-    min-width: 4px;
-    min-height: 4px;
-    border-radius: 999px;
-    background-color: transparent;
-}
-.dock-indicator.running {
-    background-color: @c-green;
-}
-button.dock-btn.active .dock-indicator {
-    min-width: 14px;
-    min-height: 3px;
-    background-color: @c-blue;
-}
-
-/* === 3. Home Desktop (Editorial Split Header + 4 Tiles + Unified Status — Strict 8-Color) === */
-window.home-window,
-window.home-window.background,
+.dock-btn image { transition: transform 140ms ease; }
+.dock-btn.active:hover image { transform: none; }
+window.home-window { color: @c-dark; }
+window.home-window.background { color: @c-dark; }
 .home {
     background-color: @c-surface;
     background-image: none;
     color: @c-dark;
-}
-.home-content {
-    margin-bottom: 56px;
 }
 .home .clock {
     font-size: 108px;
@@ -230,7 +161,16 @@ window.home-window.background,
     font-weight: 500;
     color: alpha(@c-dark, 0.62);
 }
-.home entry,
+.home entry {
+    background-color: @c-light;
+    background-image: none;
+    color: @c-dark;
+    border: 1px solid alpha(@c-dark, 0.14);
+    border-radius: 14px;
+    padding: 0 16px;
+    font-size: 15px;
+    box-shadow: none;
+}
 .home searchentry {
     background-color: @c-light;
     background-image: none;
@@ -241,10 +181,8 @@ window.home-window.background,
     font-size: 15px;
     box-shadow: none;
 }
-.home entry:focus-within,
-.home searchentry:focus-within {
-    border-color: @c-purple;
-}
+.home entry:focus-within { border-color: @c-purple; }
+.home searchentry:focus-within { border-color: @c-purple; }
 .home button.tile {
     background-color: @c-light;
     background-image: none;
@@ -263,31 +201,12 @@ window.home-window.background,
     outline: 2px solid @c-purple;
     outline-offset: 2px;
 }
-.home .tile-name {
-    font-size: 16px;
-    font-weight: 600;
-    color: @c-dark;
-}
-.home .tile-key {
-    font-size: 12px;
-    font-weight: 600;
-    color: alpha(@c-dark, 0.55);
-}
 .home .status {
     background-color: @c-light;
     border: 1px solid alpha(@c-dark, 0.10);
     border-radius: 18px;
     padding: 20px 26px;
     font-size: 13px;
-}
-.home .meter-name {
-    color: alpha(@c-dark, 0.60);
-    font-weight: 600;
-}
-.home .meter-value {
-    color: @c-dark;
-    font-weight: 700;
-    font-feature-settings: "tnum";
 }
 .home progressbar trough {
     min-height: 6px;
@@ -304,29 +223,8 @@ window.home-window.background,
     background-image: none;
     background-color: @c-purple;
 }
-.home progressbar.mem progress {
-    background-color: @c-blue;
-}
-.home progressbar.ok progress {
-    background-color: @c-green;
-}
-
-/* === 4. Control Center (HIG: Concentric 18/12px Sheet, Thick Sliders) === */
-window.dim {
-    background-color: alpha(@c-dark, 0.45);
-}
-window.panel-window,
-window.panel-window.background {
-    background-color: alpha(@c-surface, 0.96);
-    background-image: none;
-    color: @c-dark;
-    border: 1px solid alpha(@c-dark, 0.12);
-    border-radius: 18px;
-    font-size: 13px;
-}
-.panel-root {
-    padding: 16px;
-}
+.home progressbar.mem progress { background-color: @c-blue; }
+.home progressbar.ok progress { background-color: @c-green; }
 .card {
     background-color: @c-light;
     border: 1px solid alpha(@c-dark, 0.08);
@@ -336,11 +234,9 @@ window.panel-window.background {
 .section-title {
     font-weight: 600;
     font-size: 13px;
-    color: alpha(@c-dark, 0.72);
     letter-spacing: 0.2px;
 }
 .status-msg {
-    color: @c-blue;
     font-size: 12px;
     font-weight: 500;
 }
@@ -373,15 +269,7 @@ button.launcher-item.ws-active {
     color: @c-dark;
     font-weight: 600;
 }
-.launcher-item-title {
-    font-weight: 600;
-    font-size: 13px;
-    color: @c-dark;
-}
-.launcher-item-sub {
-    color: alpha(@c-dark, 0.62);
-    font-size: 12px;
-}
+.launcher-item-sub { font-size: 12px; }
 button.power-btn {
     background-image: none;
     background-color: alpha(@c-dark, 0.06);
@@ -438,52 +326,21 @@ switch:checked {
     background-image: none;
     background-color: @c-green;
 }
-progressbar trough,
-progressbar progress {
+progressbar trough {
     min-height: 6px;
     border-radius: 999px;
 }
 progressbar progress {
+    min-height: 6px;
+    border-radius: 999px;
     background-image: none;
     background-color: @c-blue;
 }
-
-/* === Control Sheet HIG Add-ons === */
-.control-sheet {
-    background-color: @c-surface;
-    color: @c-dark;
-    border: 1px solid alpha(@c-dark, 0.14);
-    border-radius: 22px;
-    padding: 20px;
-}
-.control-sheet .card {
-    background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.08);
-    border-radius: 16px;
-    padding: 14px 16px;
-}
-.ctrl-sheet-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: @c-dark;
-    letter-spacing: -0.2px;
-}
-.ctrl-bat-pill {
-    font-size: 11px;
-    font-weight: 700;
-    color: @c-dark;
-    background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.10);
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-feature-settings: "tnum";
-}
+.control-sheet .card { padding: 14px 16px; }
 button.bento-tile {
     background-image: none;
     background-color: @c-light;
     border: 1px solid alpha(@c-dark, 0.08);
-    border-radius: 16px;
-    padding: 12px 14px;
     min-height: 58px;
     color: @c-dark;
     box-shadow: none;
@@ -508,83 +365,42 @@ button.bento-tile:hover {
     background-color: @c-purple;
     color: @c-light;
 }
-.bento-badge.is-orange {
-    background-color: @c-orange;
-    color: @c-light;
-}
 .bento-title {
     font-size: 13px;
     font-weight: 700;
-    color: @c-dark;
 }
 .bento-sub {
     font-size: 11px;
     font-weight: 500;
-    color: alpha(@c-dark, 0.62);
     font-feature-settings: "tnum";
 }
 .ctrl-label {
     font-size: 13px;
     font-weight: 600;
-    color: @c-dark;
 }
 .ctrl-val {
     font-size: 12px;
     font-weight: 600;
-    color: alpha(@c-dark, 0.62);
     min-width: 34px;
-    font-feature-settings: "tnum";
 }
 .wifi-sig {
     font-size: 11px;
     font-weight: 600;
-    color: alpha(@c-dark, 0.55);
     font-feature-settings: "tnum";
 }
-.control-sheet scale trough {
-    min-height: 22px;
-    border-radius: 999px;
-    border: 1px solid alpha(@c-dark, 0.10);
-    background-color: alpha(@c-dark, 0.08);
-    padding: 0;
-}
-.control-sheet scale trough highlight {
-    min-height: 22px;
-    border-radius: 999px;
-    border: none;
-    background-color: @c-blue;
-}
-.control-sheet scale slider {
-    min-width: 20px;
-    min-height: 20px;
-    margin: -1px;
-    border-radius: 999px;
-    background-image: none;
-    background-color: @c-light;
-    border: 1px solid alpha(@c-dark, 0.22);
-    box-shadow: none;
-}
+.control-sheet scale trough highlight { background-color: @c-blue; }
 .control-sheet switch {
     min-width: 40px;
     min-height: 22px;
     border-radius: 999px;
-    background-image: none;
-    background-color: alpha(@c-dark, 0.20);
-    border: none;
 }
-.control-sheet switch:checked {
-    background-image: none;
-    background-color: @c-green;
-}
+.control-sheet switch:checked { background-image: none; }
 .control-sheet switch slider {
     min-width: 18px;
     min-height: 18px;
     margin: 2px;
     border-radius: 999px;
-    background-image: none;
-    background-color: @c-light;
     border: 1px solid alpha(@c-dark, 0.14);
-    box-shadow: none;
 }
 button.ctrl-close-btn {
     background-image: none;
@@ -599,9 +415,7 @@ button.ctrl-close-btn {
     font-weight: 700;
     box-shadow: none;
 }
-button.ctrl-close-btn:hover {
-    background-color: alpha(@c-dark, 0.16);
-}
+button.ctrl-close-btn:hover { background-color: alpha(@c-dark, 0.16); }
 button.ctrl-pill-btn {
     background-image: none;
     background-color: alpha(@c-dark, 0.07);
@@ -620,97 +434,33 @@ button.ctrl-pill-btn:hover {
     border-color: alpha(@c-blue, 0.40);
     color: @c-dark;
 }
-/* === End Control Sheet HIG Add-ons === */
-
-/* === MINIOS HOME TWILIGHT === */
-window.home-window,
+window.home-window {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
 window.home-window.background {
     background-color: transparent;
     background-image: none;
     box-shadow: none;
 }
-
-.home-root {
-    background-color: transparent;
-}
-
-.home-hero {
-    margin-bottom: 0;
-}
-
-.home-clock {
-    font-family: "Google Sans Flex", sans-serif;
-    font-size: 136px;
-    font-weight: 400;
-    letter-spacing: -4px;
-    color: @c-light;
-    font-feature-settings: "tnum";
-}
-
+.home-root { background-color: transparent; }
+.home-clock { font-family: "Google Sans Flex", sans-serif; }
 .home-date {
     font-family: "Google Sans Flex", sans-serif;
-    font-size: 20px;
-    font-weight: 500;
-    color: alpha(@c-light, 0.92);
     margin-top: 4px;
-    margin-bottom: 34px;
 }
-
 entry.home-search {
-    background-color: alpha(@c-dark, 0.72);
     background-image: none;
-    color: @c-light;
-    border: 1.5px solid alpha(@c-blue, 0.90);
-    border-radius: 26px;
-    padding: 0 20px;
-    font-size: 15px;
     min-height: 52px;
-    box-shadow: none;
 }
-
-entry.home-search > text > placeholder {
-    color: alpha(@c-light, 0.78);
-}
-
-entry.home-search:focus-within {
-    border-color: @c-blue;
-    background-color: alpha(@c-dark, 0.86);
-}
-
-.home-status-pill {
-    background-color: alpha(@c-dark, 0.78);
-    border: 1px solid alpha(@c-light, 0.14);
-    border-radius: 22px;
-    padding: 12px 26px;
-
-    font-size: 13px;
-    font-feature-settings: "tnum";
-}
-
-.home-stat-key {
-    color: alpha(@c-light, 0.72);
-    font-weight: 400;
-}
-
-.home-stat-val {
-    color: @c-light;
-    font-weight: 600;
-}
-
-.home-stat-ok {
-    color: @c-green;
-    font-weight: 600;
-}
-
-/* === MINIOS 8-COLOR SUNSET === */
+entry.home-search:focus-within { background-color: alpha(@c-dark, 0.86); }
+.home-stat-key { font-weight: 400; }
 .home-clock {
-    font-size: 140px;
-    font-weight: 300;
     letter-spacing: -4px;
     color: @c-light;
 }
 .home-date {
-    font-size: 21px;
     font-weight: 500;
     color: @c-light;
 }
@@ -723,139 +473,76 @@ entry.home-search {
     font-size: 16px;
     box-shadow: none;
 }
-entry.home-search > text > placeholder {
-    color: alpha(@c-light, 0.72);
-}
+entry.home-search > text > placeholder { color: alpha(@c-light, 0.72); }
 entry.home-search:focus-within {
     border: 2px solid @c-blue;
     outline: none;
 }
-.home-status-pill {
-    background-color: @c-dark;
-    border: 1px solid alpha(@c-light, 0.14);
-    border-radius: 24px;
-    padding: 12px 28px;
-    margin-bottom: 0;
-    font-size: 14px;
-}
 .home-stat-key { color: alpha(@c-light, 0.80); }
-.home-stat-val { color: @c-light; font-weight: 700; }
-.home-stat-ok  { color: @c-green; font-weight: 700; }
-
-.dock-pill {
-    background-color: #444444;
-    border: 1px solid @c-purple;
-}
-
-.home-search-hint {
-    background-color: alpha(@c-dark, 0.88);
+.home-stat-val {
     color: @c-light;
-    border: 1px solid @c-purple;
-    border-radius: 14px;
-    padding: 6px 14px;
-    margin-top: 10px;
-    font-size: 13px;
+    font-weight: 700;
 }
-
-/* === MINIOS UNIFIED DARK CONTROL & BAR === */
-
-/* --- Topbar (matches Dock & Home Sunset) --- */
-window.bar-window,
-window.bar-window.background {
-    background-color: alpha(@c-dark, 0.94);
-    background-image: none;
-    color: @c-light;
-    border-bottom: 1px solid alpha(@c-purple, 0.55);
+.home-stat-ok {
+    color: @c-green;
+    font-weight: 700;
 }
-
-.bar-root {
+window.bar-window { color: @c-light; }
+window.bar-window.background { color: @c-light; }
+.bar-root { color: @c-light; }
+.bar-brand-btn {
     background-color: transparent;
-    color: @c-light;
-}
-
-.bar-brand-btn,
-.bar-icon-btn,
-.bar-lang-btn {
-    background-color: transparent;
-    background-image: none;
     color: @c-light;
     border: 1px solid transparent;
-    border-radius: 8px;
     box-shadow: none;
 }
-
-.bar-brand-btn:hover,
-.bar-icon-btn:hover,
-.bar-lang-btn:hover {
-    background-color: alpha(@c-light, 0.10);
-    border-color: alpha(@c-purple, 0.65);
+.bar-icon-btn {
+    background-color: transparent;
+    color: @c-light;
+    border: 1px solid transparent;
+    box-shadow: none;
 }
-
+.bar-lang-btn {
+    color: @c-light;
+    border: 1px solid transparent;
+    box-shadow: none;
+}
+.bar-brand-btn:hover { border-color: alpha(@c-purple, 0.65); }
+.bar-icon-btn:hover { border-color: alpha(@c-purple, 0.65); }
+.bar-lang-btn:hover { border-color: alpha(@c-purple, 0.65); }
 .bar-lang-btn {
     background-color: alpha(@c-light, 0.08);
     border-color: alpha(@c-light, 0.14);
 }
-
-.brand-mini,
-.bar-clock,
-.bar-lang-text,
-.bar-bat-text {
-    color: @c-light;
-}
-
-.brand-os {
-    color: @c-green;
-}
-
-.bar-ver-text {
-    color: alpha(@c-light, 0.62);
-}
-
-.bar-sep {
-    background-color: alpha(@c-light, 0.18);
-}
-
-.ram-bar trough {
-    background-color: alpha(@c-light, 0.16);
-}
-.ram-bar progress {
-    background-color: @c-blue;
-}
-.ram-bar.ram-warn progress {
-    background-color: @c-orange;
-}
-.ram-bar.ram-crit progress {
-    background-color: @c-red;
-}
-
-/* --- Control Center Sheet (Dark 8-Color Bento matching Home & Dock) --- */
+.bar-clock { color: @c-light; }
+.bar-lang-text { color: @c-light; }
+.bar-bat-text { color: @c-light; }
+.bar-sep { background-color: alpha(@c-light, 0.18); }
+.ram-bar trough { background-color: alpha(@c-light, 0.16); }
+.ram-bar progress { background-color: @c-blue; }
+.ram-bar.ram-warn progress { background-color: @c-orange; }
+.ram-bar.ram-crit progress { background-color: @c-red; }
 .control-sheet {
-    background-color: @c-dark;
     background-image: none;
     color: @c-light;
-    border: 1px solid @c-purple;
-    border-radius: 22px;
+}
+.ctrl-sheet-title { color: @c-light; }
+.section-title { color: @c-light; }
+.bento-title { color: @c-light; }
+.ctrl-label { color: @c-light; }
+.bento-sub { color: alpha(@c-light, 0.72); }
+.ctrl-val { color: alpha(@c-light, 0.72); }
+.dim { color: alpha(@c-light, 0.72); }
+.status-msg { color: alpha(@c-light, 0.72); }
+.launcher-item-sub { color: alpha(@c-light, 0.72); }
+.wifi-sig { color: alpha(@c-light, 0.72); }
+.ctrl-pill-btn {
+    background-color: alpha(@c-light, 0.08);
+    background-image: none;
+    color: @c-light;
+    border: 1px solid alpha(@c-light, 0.16);
     box-shadow: none;
 }
-
-.ctrl-sheet-title,
-.section-title,
-.bento-title,
-.ctrl-label {
-    color: @c-light;
-}
-
-.bento-sub,
-.ctrl-val,
-.dim,
-.status-msg,
-.launcher-item-sub,
-.wifi-sig {
-    color: alpha(@c-light, 0.72);
-}
-
-.ctrl-bat-pill,
-.ctrl-pill-btn,
 .ctrl-close-btn {
     background-color: alpha(@c-light, 0.08);
     background-image: none;
@@ -863,14 +550,15 @@ window.bar-window.background {
     border: 1px solid alpha(@c-light, 0.16);
     box-shadow: none;
 }
-
-.ctrl-pill-btn:hover,
+.ctrl-pill-btn:hover {
+    background-color: alpha(@c-light, 0.15);
+    border-color: @c-purple;
+}
 .ctrl-close-btn:hover {
     background-color: alpha(@c-light, 0.15);
     border-color: @c-purple;
 }
-
-.control-sheet .card,
+.control-sheet .card { color: @c-light; }
 .control-sheet .bento-tile {
     background-color: alpha(@c-light, 0.06);
     background-image: none;
@@ -879,36 +567,22 @@ window.bar-window.background {
     border-radius: 16px;
     box-shadow: none;
 }
-
 .control-sheet .bento-tile:hover {
     background-color: alpha(@c-light, 0.11);
     border-color: @c-purple;
 }
-
-.control-sheet .bento-badge {
-    color: @c-light;
-}
-.control-sheet .bento-badge.is-blue   { background-color: @c-blue; }
+.control-sheet .bento-badge { color: @c-light; }
+.control-sheet .bento-badge.is-blue { background-color: @c-blue; }
 .control-sheet .bento-badge.is-purple { background-color: @c-purple; }
 .control-sheet .bento-badge.is-orange { background-color: @c-orange; }
-
-/* Sliders & Switch inside Control Center */
 .control-sheet scale trough {
     background-color: alpha(@c-light, 0.15);
     background-image: none;
-    border: none;
 }
 .control-sheet scale highlight {
     background-color: @c-blue;
     background-image: none;
 }
-.control-sheet scale slider {
-    background-color: @c-light;
-    background-image: none;
-    border: 1px solid alpha(@c-dark, 0.35);
-    box-shadow: none;
-}
-
 .control-sheet switch {
     background-color: alpha(@c-light, 0.18);
     background-image: none;
@@ -923,8 +597,6 @@ window.bar-window.background {
     background-image: none;
     box-shadow: none;
 }
-
-/* Wi-Fi Entry & Network Rows */
 .control-sheet entry.launcher-entry {
     background-color: alpha(@c-dark, 0.85);
     background-image: none;
@@ -933,13 +605,8 @@ window.bar-window.background {
     border-radius: 14px;
     box-shadow: none;
 }
-.control-sheet entry.launcher-entry > text > placeholder {
-    color: alpha(@c-light, 0.76);
-}
-.control-sheet entry.launcher-entry:focus-within {
-    border-color: @c-blue;
-}
-
+.control-sheet entry.launcher-entry > text > placeholder { color: alpha(@c-light, 0.76); }
+.control-sheet entry.launcher-entry:focus-within { border-color: @c-blue; }
 .control-sheet .launcher-item {
     background-color: alpha(@c-light, 0.05);
     background-image: none;
@@ -952,37 +619,8 @@ window.bar-window.background {
     background-color: alpha(@c-light, 0.10);
     border-color: @c-purple;
 }
-.control-sheet .launcher-item.ws-active {
-    background-color: alpha(@c-green, 0.18);
-    border: 1px solid @c-green;
-    color: @c-light;
-}
-
-/* --- Power Buttons (Unified Dark Style) --- */
-.control-sheet .power-btn {
-    background-color: alpha(@c-light, 0.08);
-    background-image: none;
-    color: @c-light;
-    border: 1px solid alpha(@c-light, 0.16);
-    border-radius: 12px;
-    box-shadow: none;
-}
-.control-sheet .power-btn:hover {
-    background-color: alpha(@c-light, 0.15);
-    border-color: @c-purple;
-}
-
-.control-sheet .power-btn.danger-btn {
-    background-color: alpha(@c-red, 0.24);
-    color: @c-light;
-    border: 1px solid @c-red;
-}
-.control-sheet .power-btn.danger-btn:hover {
-    background-color: @c-red;
-    color: @c-light;
-}
-
-/* === CONTROL POLISH V2 === */
+.control-sheet .launcher-item.ws-active { color: @c-light; }
+.control-sheet .power-btn { color: @c-light; }
 .control-sheet button.ctrl-pill-btn {
     background-color: #444444;
     background-image: none;
@@ -998,7 +636,6 @@ window.bar-window.background {
     border-color: @c-purple;
     color: @c-light;
 }
-
 .control-sheet button.ctrl-close-btn {
     background-color: #444444;
     background-image: none;
@@ -1017,11 +654,7 @@ window.bar-window.background {
     border-color: @c-red;
     color: @c-light;
 }
-
-.wifi-pw-row {
-    padding: 2px 2px 4px 2px;
-}
-
+.wifi-pw-row { padding: 2px 2px 4px 2px; }
 .control-sheet .bento-badge.is-off {
     background-color: alpha(@c-light, 0.16);
     color: alpha(@c-light, 0.50);
@@ -1031,32 +664,18 @@ window.bar-window.background {
     font-size: 12px;
     padding: 14px 8px;
 }
-
-/* === CONFIRM DIALOG MODAL === */
-.confirm-backdrop {
-    background-color: rgba(0, 0, 0, 0.50);
-}
-
-.confirm-dialog {
-    background-color: #4a4a4a;
-    border: 1px solid #6e6e6e;
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: none;
-}
-
+.confirm-backdrop { background-color: rgba(0, 0, 0, 0.50); }
+.confirm-dialog { padding: 22px; }
 .confirm-title {
     color: @c-light;
     font-size: 17px;
     font-weight: 700;
 }
-
 .confirm-body {
     color: alpha(@c-light, 0.78);
     font-size: 13px;
     margin-bottom: 10px;
 }
-
 button.confirm-cancel-btn {
     background-color: alpha(@c-light, 0.10);
     background-image: none;
@@ -1067,12 +686,14 @@ button.confirm-cancel-btn {
     font-weight: 600;
     box-shadow: none;
 }
-button.confirm-cancel-btn:hover,
+button.confirm-cancel-btn:hover {
+    background-color: alpha(@c-light, 0.18);
+    border-color: @c-light;
+}
 button.confirm-cancel-btn:focus {
     background-color: alpha(@c-light, 0.18);
     border-color: @c-light;
 }
-
 button.confirm-action-btn {
     background-image: none;
     color: @c-light;
@@ -1085,26 +706,16 @@ button.confirm-action-btn.confirm-danger {
     background-color: @c-red;
     border: 1px solid @c-red;
 }
-button.confirm-action-btn.confirm-danger:hover {
-    background-color: alpha(@c-red, 0.85);
-}
+button.confirm-action-btn.confirm-danger:hover { background-color: alpha(@c-red, 0.85); }
 button.confirm-action-btn.confirm-warn {
     background-color: @c-orange;
     border: 1px solid @c-orange;
 }
-button.confirm-action-btn.confirm-warn:hover {
-    background-color: alpha(@c-orange, 0.85);
-}
-
-/* === HOME SEARCH DROPDOWN === */
+button.confirm-action-btn.confirm-warn:hover { background-color: alpha(@c-orange, 0.85); }
 .home-results {
-    background-color: #4a4a4a;
-    border: 1px solid #6e6e6e;
-    border-radius: 14px;
     padding: 4px;
     box-shadow: none;
 }
-
 button.home-result-row {
     background-color: transparent;
     background-image: none;
@@ -1115,39 +726,23 @@ button.home-result-row {
     padding: 0 12px;
     box-shadow: none;
 }
-
-button.home-result-row:hover {
-    background-color: alpha(@c-light, 0.08);
-}
-
+button.home-result-row:hover { background-color: alpha(@c-light, 0.08); }
 button.home-result-row.selected {
     background-color: alpha(@c-blue, 0.30);
     border-color: @c-blue;
 }
-
 .home-result-label {
     color: @c-light;
     font-size: 15px;
     font-weight: 500;
 }
-
-/* === TOPBAR POWER MENU === */
-menubutton.bar-power-btn > button {
+popover.bar-power-popover {
     background-color: transparent;
     background-image: none;
-    color: @c-light;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 2px 6px;
-    box-shadow: none;
+    margin-left: 8px;
+    margin-right: 8px;
+    margin-top: 4px;
 }
-menubutton.bar-power-btn > button:hover,
-menubutton.bar-power-btn > button:checked {
-    background-color: alpha(@c-light, 0.12);
-    border-color: alpha(@c-purple, 0.70);
-}
-
-popover.bar-power-popover,
 popover.bar-power-popover.background {
     background-color: transparent;
     background-image: none;
@@ -1155,22 +750,7 @@ popover.bar-power-popover.background {
     margin-right: 8px;
     margin-top: 4px;
 }
-
-popover.bar-power-popover > contents,
-popover.bar-power-popover.background > contents {
-    background-color: rgba(36, 36, 40, 0.94);
-    background-image: none;
-    border: 1px solid rgba(250, 250, 250, 0.16);
-    border-radius: 14px;
-    padding: 6px;
-    box-shadow: none;
-}
-
-.bar-power-menu {
-    background-color: transparent;
-    border-radius: 10px;
-}
-
+.bar-power-menu { border-radius: 10px; }
 button.bar-power-item {
     background-color: transparent;
     background-image: none;
@@ -1182,12 +762,8 @@ button.bar-power-item {
     font-weight: 500;
     box-shadow: none;
 }
-button.bar-power-item:hover {
-    background-color: alpha(@c-light, 0.12);
-}
-button.bar-power-item.danger {
-    color: #ff6b57;
-}
+button.bar-power-item:hover { background-color: alpha(@c-light, 0.12); }
+button.bar-power-item.danger { color: #ff6b57; }
 button.bar-power-item.danger image {
     color: #ff6b57;
     -gtk-icon-palette: default #ff6b57;
@@ -1196,25 +772,11 @@ button.bar-power-item.danger:hover {
     background-color: @c-red;
     color: @c-light;
 }
-
 separator.bar-power-sep {
     background-color: alpha(@c-light, 0.14);
     margin: 4px 6px;
 }
-
-/* === Win11 Taskbar Override === */
-.dock-pill {
-    background-color: alpha(@c-dark, 0.96);
-    border-top: 1px solid alpha(@c-light, 0.14);
-    border-left: none;
-    border-right: none;
-    border-bottom: none;
-    border-radius: 0;
-    min-height: 48px;
-    padding: 0 12px;
-    margin: 0;
-    box-shadow: none;
-}
+.dock-pill { margin: 0; }
 .dock-sep {
     min-width: 1px;
     margin: 12px 6px;
@@ -1235,18 +797,18 @@ button.dock-btn:hover {
     background-color: alpha(@c-light, 0.08);
     border-color: alpha(@c-light, 0.08);
 }
-button.dock-btn:active {
-    background-color: alpha(@c-light, 0.14);
+button.dock-btn:active { background-color: alpha(@c-light, 0.14); }
+button.dock-btn.active {
+    background-color: alpha(@c-light, 0.11);
+    border-color: alpha(@c-light, 0.14);
+    padding: 4px 6px 2px 6px;
 }
-button.dock-btn.active,
 button.dock-btn.active:hover {
     background-color: alpha(@c-light, 0.11);
     border-color: alpha(@c-light, 0.14);
     padding: 4px 6px 2px 6px;
 }
-.dock-btn:hover image {
-    transform: none;
-}
+.dock-btn:hover image { transform: none; }
 .dock-indicator {
     min-width: 6px;
     min-height: 3px;
@@ -1264,44 +826,9 @@ button.dock-btn.active .dock-indicator {
     min-height: 3px;
     background-color: @c-blue;
 }
-
-/* === Topbar Window Controls === */
-.bar-win-title {
-    color: @c-light;
-    font-size: 12px;
-    font-weight: 600;
-    margin: 0 4px 0 2px;
-}
-button.bar-win-btn {
-    background-image: none;
-    background-color: alpha(@c-light, 0.10);
-    color: @c-light;
-    border: 1px solid alpha(@c-light, 0.14);
-    border-radius: 6px;
-    min-width: 22px;
-    min-height: 20px;
-    padding: 0 6px;
-    font-size: 13px;
-    font-weight: 700;
-}
-button.bar-win-btn:hover {
-    background-color: alpha(@c-light, 0.22);
-}
-button.bar-win-btn.bar-win-close:hover {
-    background-color: @c-red;
-    border-color: @c-red;
-    color: @c-light;
-}
-
-/* Unified 16px symbolic icon sizing (Topbar + Home Search) */
-button.bar-icon-btn image,
-menubutton.bar-power-btn image,
-entry.home-search image,
-searchentry.home-search image {
-    -gtk-icon-size: 16px;
-}
-
-/* === Bento Dashboard Desktop + Compact Control Snapshot (Dark) === */
+button.bar-icon-btn image { -gtk-icon-size: 16px; }
+entry.home-search image { -gtk-icon-size: 16px; }
+searchentry.home-search image { -gtk-icon-size: 16px; }
 .home-clock {
     font-size: 96px;
     font-weight: 300;
@@ -1311,34 +838,14 @@ searchentry.home-search image {
     font-size: 18px;
     margin-bottom: 22px;
 }
-.home-bento-card {
-    background-color: alpha(@c-dark, 0.80);
-    border: 1px solid alpha(@c-light, 0.14);
-    border-radius: 16px;
-    padding: 14px 16px;
-}
+.home-bento-card { padding: 14px 16px; }
 .home-card-title {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: alpha(@c-light, 0.76);
 }
-.home-stat-row {
-    padding: 2px 0;
-}
-button.home-quick-btn {
-    background-image: none;
-    background-color: alpha(@c-light, 0.06);
-    border: 1px solid alpha(@c-light, 0.10);
-    border-radius: 10px;
-    padding: 8px 10px;
-    box-shadow: none;
-    transition: background-color 120ms ease, border-color 120ms ease;
-}
-button.home-quick-btn:hover {
-    background-color: alpha(@c-light, 0.14);
-    border-color: alpha(@c-light, 0.24);
-}
+.home-stat-row { padding: 2px 0; }
 .home-quick-title {
     font-size: 13px;
     font-weight: 600;
@@ -1347,16 +854,6 @@ button.home-quick-btn:hover {
 .home-quick-hint {
     font-size: 11px;
     color: alpha(@c-light, 0.75);
-    font-feature-settings: "tnum" 1;
-}
-.ctrl-sys-key {
-    font-size: 12px;
-    color: alpha(@c-light, 0.76);
-}
-.ctrl-sys-val {
-    font-size: 12px;
-    font-weight: 600;
-    color: @c-light;
     font-feature-settings: "tnum" 1;
 }
 progressbar.ctrl-sys-bar trough {
@@ -1368,12 +865,6 @@ progressbar.ctrl-sys-bar progress {
     min-height: 5px;
     border-radius: 3px;
     background-color: @c-blue;
-}
-
-/* === Control Center V4 Luxury Bento (Dark) === */
-.control-sheet {
-    border-radius: 20px;
-    padding: 18px 20px;
 }
 .ctrl-sheet-title {
     font-size: 18px;
@@ -1408,34 +899,9 @@ button.bento-tile.is-active-green {
     background-color: @c-green;
     color: @c-dark;
 }
-.control-sheet scale trough {
-    min-height: 26px;
-    border-radius: 999px;
-}
-.control-sheet scale trough highlight {
-    min-height: 26px;
-    border-radius: 999px;
-}
-.control-sheet scale.slider-blue trough highlight {
-    background-color: @c-blue;
-}
-.control-sheet scale.slider-orange trough highlight {
-    background-color: @c-orange;
-}
-.control-sheet scale.slider-purple trough highlight {
-    background-color: @c-purple;
-}
-.control-sheet scale slider {
-    min-width: 22px;
-    min-height: 22px;
-    border-radius: 999px;
-}
-.ctrl-kpi-box {
-    background-color: alpha(@c-light, 0.05);
-    border: 1px solid alpha(@c-light, 0.09);
-    border-radius: 10px;
-    padding: 8px 10px;
-}
+.control-sheet scale.slider-blue trough highlight { background-color: @c-blue; }
+.control-sheet scale.slider-orange trough highlight { background-color: @c-orange; }
+.control-sheet scale.slider-purple trough highlight { background-color: @c-purple; }
 .ctrl-kpi-title {
     font-size: 11px;
     font-weight: 700;
@@ -1444,24 +910,18 @@ button.bento-tile.is-active-green {
 }
 .ctrl-kpi-big {
     font-size: 16px;
-    font-weight: 700;
     color: @c-light;
-    font-feature-settings: "tnum" 1;
 }
 .ctrl-kpi-sub {
     font-size: 11px;
     color: alpha(@c-light, 0.72);
     font-feature-settings: "tnum" 1;
 }
-.ctrl-power-footer {
-    margin-top: 2px;
-}
+.ctrl-power-footer { margin-top: 2px; }
 .ctrl-power-footer button.power-btn {
     border-radius: 12px;
     min-height: 38px;
 }
-
-/* === macOS Top Bar + Win11 Taskbar v2 === */
 .bar-root {
     min-height: 30px;
     padding: 0 10px;
@@ -1474,10 +934,8 @@ button.bento-tile.is-active-green {
     border-radius: 6px;
     min-height: 22px;
 }
-.bar-sys-menu-btn > button:hover,
-.bar-sys-menu-btn > button:checked {
-    background: alpha(@c-light, 0.12);
-}
+.bar-sys-menu-btn > button:hover { background: alpha(@c-light, 0.12); }
+.bar-sys-menu-btn > button:checked { background: alpha(@c-light, 0.12); }
 .bar-menu-header {
     font-size: 11px;
     font-weight: 700;
@@ -1495,22 +953,15 @@ button.bento-tile.is-active-green {
     border: none;
     box-shadow: none;
     padding: 2px 6px;
-    border-radius: 6px;
     min-height: 22px;
 }
-.bar-clock-btn:hover {
-    background: alpha(@c-light, 0.10);
-}
-.dock-btn.running {
-    background: alpha(@c-light, 0.05);
-}
+.bar-clock-btn:hover { background: alpha(@c-light, 0.10); }
+.dock-btn.running { background: alpha(@c-light, 0.05); }
 .dock-btn.active {
     background: alpha(@c-light, 0.12);
     box-shadow: inset 0 1px 0 alpha(@c-light, 0.12);
 }
 .win-show-desktop {
-    min-width: 10px;
-    min-height: 36px;
     padding: 0;
     margin: 0;
     background: transparent;
@@ -1523,13 +974,9 @@ button.bento-tile.is-active-green {
     background: alpha(@c-blue, 0.28);
     border-left-color: @c-blue;
 }
-
-/* === Desktop Left Widget Rail v2 === */
 .home-rail-card {
     padding: 12px 16px;
-    border-radius: 16px;
     background: alpha(@c-dark, 0.78);
-    border: 1px solid alpha(@c-light, 0.10);
 }
 .home-rail-hero {
     padding-top: 10px;
@@ -1549,116 +996,47 @@ button.bento-tile.is-active-green {
 }
 .home-rail-search {
     min-height: 40px;
-    border-radius: 10px;
     font-size: 13px;
     padding: 0 12px;
 }
 .home-ws-btn {
     background: alpha(@c-light, 0.04);
-    border: 1px solid alpha(@c-light, 0.06);
-    border-radius: 10px;
     padding: 8px 10px;
-    box-shadow: none;
 }
-.home-ws-btn:hover {
-    background: alpha(@c-light, 0.10);
-    border-color: alpha(@c-light, 0.14);
-}
+.home-ws-btn:hover { background: alpha(@c-light, 0.10); }
 .home-ws-badge {
     min-width: 28px;
     min-height: 28px;
-    border-radius: 8px;
     color: @c-light;
 }
 .badge-orange { background: @c-orange; }
 .badge-purple { background: @c-purple; }
-.badge-blue   { background: @c-blue; }
-.home-ws-arrow {
-    color: alpha(@c-light, 0.45);
-}
-
-/* === Win11 Taskbar 42px Slim === */
+.badge-blue { background: @c-blue; }
+.home-ws-arrow { color: alpha(@c-light, 0.45); }
 .dock-pill {
     min-height: 42px;
     padding: 0;
-}
-.dock-btn {
-    min-height: 34px;
-    min-width: 38px;
-    padding: 3px 8px;
-    margin: 3px 1px;
-    border-radius: 7px;
 }
 .win-show-desktop {
     min-width: 10px;
     min-height: 42px;
 }
-
-/* === Translucent Glass Bars v1 === */
-window, .bar-window, .dock-window {
+window {
     background-color: transparent;
     background-image: none;
 }
-.bar-root {
-    background-color: rgba(28, 28, 34, 0.56);
-    border-bottom: 1px solid rgba(250, 250, 250, 0.10);
+.bar-window { background-image: none; }
+.dock-window {
+    background-color: transparent;
+    background-image: none;
 }
-.dock-pill {
-    background-color: rgba(28, 28, 34, 0.56);
-    border-top: 1px solid rgba(250, 250, 250, 0.10);
-}
-.home-rail-card {
-    background-color: rgba(28, 28, 34, 0.56);
-    border: 1px solid rgba(250, 250, 250, 0.12);
-}
-.home-rail-search {
-    background-color: rgba(250, 250, 250, 0.08);
-}
-.home-ws-btn {
-    background-color: rgba(250, 250, 250, 0.05);
-}
-
 window.picker-window {
     background-color: #222226;
     color: #fafafa;
     border-radius: 14px;
     border: 1px solid rgba(250, 250, 250, 0.16);
 }
-
-
-/* === Control Center V5: Glassmorphic Luxury Bento Sheet (Dark) === */
-window.dim {
-    background-color: rgba(10, 12, 18, 0.36);
-}
-.control-sheet {
-    background-color: rgba(24, 24, 30, 0.78);
-    border: 1px solid rgba(250, 250, 250, 0.14);
-    border-radius: 22px;
-    padding: 18px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
-}
-.control-sheet .ctrl-card {
-    background-color: rgba(250, 250, 250, 0.055);
-    border: 1px solid rgba(250, 250, 250, 0.09);
-    border-radius: 16px;
-}
-.control-sheet button.bento-tile {
-    background-color: rgba(250, 250, 250, 0.06);
-    border: 1px solid rgba(250, 250, 250, 0.10);
-    border-radius: 16px;
-}
-.control-sheet button.bento-tile:hover {
-    background-color: rgba(64, 120, 192, 0.18);
-    border-color: rgba(64, 120, 192, 0.50);
-}
-.ctrl-hero {
-    border-radius: 16px;
-    border: 1px solid rgba(250, 250, 250, 0.14);
-}
-.ctrl-hero-scrim {
-    background-image: linear-gradient(90deg, rgba(16, 18, 26, 0.84) 0%, rgba(16, 18, 26, 0.54) 52%, rgba(16, 18, 26, 0.76) 100%);
-    padding: 14px 16px;
-}
+window.dim { background-color: rgba(10, 12, 18, 0.36); }
 .ctrl-hero-name {
     font-size: 15px;
     font-weight: 700;
@@ -1702,50 +1080,63 @@ button.ctrl-hero-btn-ghost:hover {
     border-color: rgba(250, 250, 250, 0.30);
     color: #fafafa;
 }
-
 .ctrl-blur-scrim { background: rgba(10, 12, 18, 0.34); }
-
-/* === FROSTED GLASS BLUR === */
-window.bar-window, window.bar-window.background, window.dock-window, window.dock-window.background {
-    background-color: transparent; background-image: none; border: none;
+window.bar-window {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+window.bar-window.background {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+window.dock-window {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+window.dock-window.background {
+    background-color: transparent;
+    background-image: none;
+    border: none;
 }
 .bar-root {
-    background-color: transparent;
     background-image: linear-gradient(rgba(22,24,32,0.44), rgba(22,24,32,0.44)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
-    background-size: 100% 100%, 1440px 900px; background-position: 0 0, 0px 0px; background-repeat: no-repeat;
-    border-bottom: 1px solid rgba(250,250,250,0.14);
+    background-size: 100% 100%, 1440px 900px;
+    background-position: 0 0, 0px 0px;
+    background-repeat: no-repeat;
 }
 .dock-pill {
-    background-color: transparent;
     background-image: linear-gradient(rgba(22,24,32,0.48), rgba(22,24,32,0.48)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
-    background-size: 100% 100%, 1440px 900px; background-position: 0 0, 0px -858px; background-repeat: no-repeat;
-    border-top: 1px solid rgba(250,250,250,0.14); 
+    background-size: 100% 100%, 1440px 900px;
+    background-repeat: no-repeat;
 }
 .home-rail-card {
-    background-color: transparent;
     background-image: linear-gradient(rgba(22,24,32,0.48), rgba(22,24,32,0.48)), url("file:///home/popsuke/.config/myos/wallpaper-blur-dark.png");
-    background-size: 100% 100%, 1440px 900px; background-position: 0 0, -36px -66px; background-repeat: no-repeat;
-    border: 1px solid rgba(250,250,250,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    background-size: 100% 100%, 1440px 900px;
+    background-position: 0 0, -36px -66px;
+    background-repeat: no-repeat;
 }
 .home-rail-card:nth-child(2) { background-position: 0 0, -36px -260px; }
 .home-rail-card:nth-child(3) { background-position: 0 0, -36px -396px; }
-.dock-btn { min-height: 36px; min-width: 42px; /* dock-28 */ padding: 2px 7px; margin: 3px 2px; }
-
-/* === About MiniOS Overlay === */
-window.about-window,
+.dock-btn {
+    min-height: 36px;
+    min-width: 42px;
+    padding: 2px 7px;
+    margin: 3px 2px;
+}
+window.about-window {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
 window.about-window.background {
     background-color: transparent;
     background-image: none;
     border: none;
 }
-.about-card {
-    background-color: rgba(34, 34, 38, 0.96);
-    border: 1px solid rgba(250, 250, 250, 0.16);
-    border-radius: 16px;
-    margin: 32px;
-    padding: 22px 24px 18px 24px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-}
+.about-card { padding: 22px 24px 18px 24px; }
 .about-logo {
     color: @c-light;
     -gtk-icon-palette: default @c-light;
@@ -1793,221 +1184,398 @@ button.about-close-btn:hover {
     border-color: @c-purple;
     color: @c-light;
 }
-
-/* minios-settings-tab */
-.ctrl-seg { background-color: rgba(250,250,250,0.07); border: 1px solid rgba(250,250,250,0.12); border-radius: 999px; padding: 3px; }
-.control-sheet button.ctrl-seg-btn { background-image: none; background-color: transparent; box-shadow: none; color: rgba(250,250,250,0.72); border: 1px solid transparent; border-radius: 999px; padding: 4px 12px; min-height: 24px; font-size: 12px; font-weight: 500; }
-.control-sheet button.ctrl-seg-btn:hover { background-image: none; color: @c-light; background-color: rgba(250,250,250,0.08); }
-.control-sheet button.ctrl-seg-btn.active { background-image: none; background-color: @c-blue; color: @c-light; border-color: transparent; font-weight: 600; }
-.settings-row { min-height: 26px; }
-.settings-badge-ok { background-color: alpha(@c-green, 0.18); color: @c-green; border: 1px solid alpha(@c-green, 0.35); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
-.settings-badge-off { background-color: rgba(250,250,250,0.08); color: rgba(250,250,250,0.65); border: 1px solid rgba(250,250,250,0.12); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
-.settings-keycap { font-family: "Google Sans Code", monospace; font-size: 11px; font-weight: 600; color: @c-light; background-color: rgba(250,250,250,0.09); border: 1px solid rgba(250,250,250,0.14); border-radius: 6px; padding: 2px 6px; }
-
-/* minios-hig-v1 */
-.bar-clock, .bar-bat-text, .ctrl-val, .ctrl-bat-pill, .home-clock, .kpi-val, .about-val {
-    font-feature-settings: "tnum" 1;
+.ctrl-seg {
+    background-color: rgba(250,250,250,0.07);
+    border: 1px solid rgba(250,250,250,0.12);
+    border-radius: 999px;
+    padding: 3px;
 }
-button:focus-visible, switch:focus-visible, scale:focus-visible, entry:focus-within {
+.control-sheet button.ctrl-seg-btn {
+    background-image: none;
+    background-color: transparent;
+    box-shadow: none;
+    color: rgba(250,250,250,0.72);
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.control-sheet button.ctrl-seg-btn:hover {
+    background-image: none;
+    color: @c-light;
+    background-color: rgba(250,250,250,0.08);
+}
+.control-sheet button.ctrl-seg-btn.active {
+    background-image: none;
+    background-color: @c-blue;
+    color: @c-light;
+    border-color: transparent;
+    font-weight: 600;
+}
+.settings-row { min-height: 26px; }
+.settings-badge-ok {
+    background-color: alpha(@c-green, 0.18);
+    color: @c-green;
+    border: 1px solid alpha(@c-green, 0.35);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.settings-badge-off {
+    background-color: rgba(250,250,250,0.08);
+    color: rgba(250,250,250,0.65);
+    border: 1px solid rgba(250,250,250,0.12);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.settings-keycap {
+    font-family: "Google Sans Code", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: @c-light;
+    background-color: rgba(250,250,250,0.09);
+    border: 1px solid rgba(250,250,250,0.14);
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+.ctrl-val { font-feature-settings: "tnum" 1; }
+.home-clock { font-feature-settings: "tnum" 1; }
+button:focus-visible {
     outline: 2px solid alpha(@c-blue, 0.78);
     outline-offset: 1px;
 }
-
-/* minios-hig-detail-fix */
-.control-sheet scale trough {
-    min-height: 24px;
-    border-radius: 999px;
-    border: none;
-    padding: 0;
+switch:focus-visible {
+    outline: 2px solid alpha(@c-blue, 0.78);
+    outline-offset: 1px;
 }
-.control-sheet scale trough highlight {
-    min-height: 24px;
-    border-radius: 999px 0 0 999px;
-    border: none;
-    margin: 0;
+scale:focus-visible {
+    outline: 2px solid alpha(@c-blue, 0.78);
+    outline-offset: 1px;
 }
-.control-sheet scale slider {
-    min-width: 24px;
-    min-height: 24px;
-    margin: 0;
-    border-radius: 999px;
-    background-image: none;
-    background-color: @c-light;
-    border: none;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+entry:focus-within {
+    outline: 2px solid alpha(@c-blue, 0.78);
+    outline-offset: 1px;
 }
 .control-sheet button.ctrl-seg-btn {
     min-height: 22px;
     padding: 3px 12px;
 }
-
-
-/* minios-ctrl-v6-glass */
 .control-sheet {
-  background-color: rgba(22, 22, 26, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 24px; padding: 20px;
-  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56);
+    background-color: rgba(22, 22, 26, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.56);
 }
-.control-sheet .card, .control-sheet .ctrl-card, .control-sheet button.bento-tile {
-  background-image: none; background-color: rgba(255, 255, 255, 0.065);
-  border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+.control-sheet .card {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.control-sheet button.bento-tile {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }
 .control-sheet button.bento-tile:hover {
-  background-image: none; background-color: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.20);
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.20);
 }
-.control-sheet .bento-badge { min-width: 34px; min-height: 34px; border-radius: 999px; }
-.control-sheet .bento-badge.is-blue   { box-shadow: 0 4px 12px alpha(@c-blue, 0.36); }
+.control-sheet .bento-badge {
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 999px;
+}
+.control-sheet .bento-badge.is-blue { box-shadow: 0 4px 12px alpha(@c-blue, 0.36); }
 .control-sheet .bento-badge.is-purple { box-shadow: 0 4px 12px alpha(@c-purple, 0.36); }
 .control-sheet .bento-badge.is-orange { box-shadow: 0 4px 12px alpha(@c-orange, 0.36); }
-.control-sheet .bento-badge.is-green  { box-shadow: 0 4px 12px alpha(@c-green, 0.36); }
-.control-sheet .bento-badge.is-off    { box-shadow: none; }
+.control-sheet .bento-badge.is-green { box-shadow: 0 4px 12px alpha(@c-green, 0.36); }
+.control-sheet .bento-badge.is-off { box-shadow: none; }
 .ctrl-hero {
-  border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
 }
 .ctrl-hero-scrim {
-  background-image: linear-gradient(110deg, rgba(18, 18, 22, 0.74), rgba(18, 18, 22, 0.34));
-  padding: 0 16px;
+    background-image: linear-gradient(110deg, rgba(18, 18, 22, 0.74), rgba(18, 18, 22, 0.34));
+    padding: 0 16px;
 }
 .control-sheet button.ctrl-hero-btn {
-  background-image: none; background-color: rgba(255, 255, 255, 0.16);
-  color: @c-light; border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 500; box-shadow: none;
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.16);
+    color: @c-light;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: none;
 }
 .control-sheet button.ctrl-hero-btn:hover {
-  background-color: rgba(255, 255, 255, 0.26); border-color: rgba(255, 255, 255, 0.38);
+    background-color: rgba(255, 255, 255, 0.26);
+    border-color: rgba(255, 255, 255, 0.38);
 }
 .control-sheet button.ctrl-hero-btn-ghost {
-  background-image: none; background-color: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 500; box-shadow: none;
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: none;
 }
-.control-sheet button.ctrl-hero-btn-ghost:hover { background-color: rgba(255, 255, 255, 0.18); color: @c-light; }
+.control-sheet button.ctrl-hero-btn-ghost:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+    color: @c-light;
+}
 .control-sheet .launcher-item.ws-active {
-  background-image: none; background-color: alpha(@c-green, 0.14);
-  border: 1px solid alpha(@c-green, 0.34); border-radius: 12px;
+    background-image: none;
+    background-color: alpha(@c-green, 0.14);
+    border: 1px solid alpha(@c-green, 0.34);
+    border-radius: 12px;
 }
 .ctrl-kpi-box {
-  background-color: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px; padding: 9px 10px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 9px 10px;
 }
-.ctrl-kpi-big { font-feature-settings: "tnum" 1; font-weight: 700; }
+.ctrl-kpi-big {
+    font-feature-settings: "tnum" 1;
+    font-weight: 700;
+}
 .control-sheet .power-btn {
-  background-image: none; background-color: rgba(255, 255, 255, 0.065);
-  border: 1px solid rgba(255, 255, 255, 0.11); border-radius: 14px;
-  min-height: 40px; font-weight: 500; box-shadow: none;
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 14px;
+    min-height: 40px;
+    font-weight: 500;
+    box-shadow: none;
 }
-.control-sheet .power-btn:hover { background-color: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); }
+.control-sheet .power-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+}
 .control-sheet .power-btn.danger-btn {
-  background-image: none; background-color: alpha(@c-red, 0.13);
-  border: 1px solid alpha(@c-red, 0.30); color: @c-red;
+    background-image: none;
+    background-color: alpha(@c-red, 0.13);
+    border: 1px solid alpha(@c-red, 0.30);
+    color: @c-red;
 }
-.control-sheet .power-btn.danger-btn:hover { background-color: @c-red; border-color: @c-red; color: @c-light; }
-/* minios-ctrl-slider-align */
-.control-sheet scale { padding: 8px 0; margin: 0; }
-.control-sheet scale contents { padding: 0; margin: 0; }
-.control-sheet scale trough { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
-.control-sheet scale trough highlight { min-height: 6px; padding: 0; margin: 0; border: none; border-radius: 999px; }
-.control-sheet scale slider { min-width: 20px; min-height: 20px; padding: 0; margin: -7px 0; border: none; border-radius: 999px; background-image: none; background-color: @c-light; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.12); }
-
-/* minios-system-v6-glass */
-.bar-window, .bar-root {
-  background-color: rgba(20, 20, 24, 0.78);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+.control-sheet .power-btn.danger-btn:hover {
+    background-color: @c-red;
+    border-color: @c-red;
+    color: @c-light;
 }
-.bar-brand-btn, .bar-icon-btn, .bar-lang-btn, .bar-clock-btn, .bar-sys-menu-btn {
-  background-image: none; border-radius: 8px;
+.control-sheet scale {
+    padding: 8px 0;
+    margin: 0;
 }
-.bar-brand-btn:hover, .bar-icon-btn:hover, .bar-lang-btn:hover, .bar-clock-btn:hover, .bar-sys-menu-btn:hover {
-  background-color: rgba(255, 255, 255, 0.11);
+.control-sheet scale contents {
+    padding: 0;
+    margin: 0;
 }
-.bar-clock, .bar-bat-text, .home-rail-clock, .home-stat-row {
-  font-feature-settings: "tnum" 1;
+.control-sheet scale trough {
+    min-height: 6px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 999px;
 }
-.about-card, .confirm-dialog {
-  background-color: rgba(24, 24, 28, 0.90);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 18px;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+.control-sheet scale trough highlight {
+    min-height: 6px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 999px;
 }
-.bar-power-item { background-image: none; border-radius: 10px; }
+.control-sheet scale slider {
+    min-width: 20px;
+    min-height: 20px;
+    padding: 0;
+    margin: -7px 0;
+    border: none;
+    border-radius: 999px;
+    background-image: none;
+    background-color: @c-light;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.bar-window {
+    background-color: rgba(20, 20, 24, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+.bar-root {
+    background-color: rgba(20, 20, 24, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+.bar-brand-btn {
+    background-image: none;
+    border-radius: 8px;
+}
+.bar-icon-btn {
+    background-image: none;
+    border-radius: 8px;
+}
+.bar-lang-btn {
+    background-image: none;
+    border-radius: 8px;
+}
+.bar-clock-btn {
+    background-image: none;
+    border-radius: 8px;
+}
+.bar-sys-menu-btn {
+    background-image: none;
+    border-radius: 8px;
+}
+.bar-brand-btn:hover { background-color: rgba(255, 255, 255, 0.11); }
+.bar-icon-btn:hover { background-color: rgba(255, 255, 255, 0.11); }
+.bar-lang-btn:hover { background-color: rgba(255, 255, 255, 0.11); }
+.bar-clock-btn:hover { background-color: rgba(255, 255, 255, 0.11); }
+.bar-sys-menu-btn:hover { background-color: rgba(255, 255, 255, 0.11); }
+.bar-clock { font-feature-settings: "tnum" 1; }
+.bar-bat-text { font-feature-settings: "tnum" 1; }
+.home-rail-clock { font-feature-settings: "tnum" 1; }
+.home-stat-row { font-feature-settings: "tnum" 1; }
+.about-card {
+    background-color: rgba(24, 24, 28, 0.90);
+    border-radius: 18px;
+}
+.confirm-dialog {
+    background-color: rgba(24, 24, 28, 0.90);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55);
+}
+.bar-power-item {
+    background-image: none;
+    border-radius: 10px;
+}
 .bar-power-item:hover { background-color: rgba(255, 255, 255, 0.10); }
 .confirm-cancel-btn {
-  background-image: none; background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
 }
-.confirm-action-btn { background-image: none; border-radius: 12px; }
-
-.home-rail-hero, .home-rail-card, .home-bento-card {
-  background-color: rgba(22, 22, 26, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 20px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+.confirm-action-btn {
+    background-image: none;
+    border-radius: 12px;
 }
-.home-rail-search, .home-search {
-  background-image: none;
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  box-shadow: none;
+.home-rail-hero {
+    background-color: rgba(22, 22, 26, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
 }
-.home-rail-search:focus-within, .home-search:focus-within {
-  border-color: @c-blue;
-  background-color: rgba(255, 255, 255, 0.12);
+.home-rail-card {
+    background-color: rgba(22, 22, 26, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+}
+.home-bento-card {
+    background-color: rgba(22, 22, 26, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+}
+.home-rail-search {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    box-shadow: none;
+}
+.home-search {
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    box-shadow: none;
+}
+.home-rail-search:focus-within {
+    border-color: @c-blue;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+.home-search:focus-within {
+    border-color: @c-blue;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 .home-ws-btn {
-  background-image: none;
-  background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 12px;
-  box-shadow: none;
+    background-image: none;
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    box-shadow: none;
 }
 .home-ws-btn:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.20);
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.20);
 }
-.home-ws-badge { border-radius: 9px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28); }
+.home-ws-badge {
+    border-radius: 9px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
 .home-results {
-  background-color: rgba(24, 24, 28, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
+    background-color: rgba(24, 24, 28, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
 }
 .home-result-row { border-radius: 10px; }
-
-.dock-pill {
-  background-color: rgba(22, 22, 26, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 20px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.48);
+.dock-btn {
+    background-image: none;
+    border-radius: 14px;
 }
-.dock-btn { background-image: none; border-radius: 14px; }
 .dock-btn:hover { background-color: rgba(255, 255, 255, 0.13); }
 .dock-btn.active {
-  background-color: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.22);
 }
-/* minios-dock-v6-fix */
-.dock-pill { background-color: transparent; background-position: 0 0, 0% 100%; border: none; border-top: 1px solid rgba(255, 255, 255, 0.14); border-radius: 0; box-shadow: none; }
-
-/* minios-popover-single-border */
-popover.bar-power-popover > contents,
+.dock-pill {
+    background-color: transparent;
+    background-position: 0 0, 0% 100%;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    box-shadow: none;
+}
+popover.bar-power-popover > contents {
+    background-color: rgba(24, 24, 28, 0.92);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
 popover.bar-power-popover.background > contents {
-  background-color: rgba(24, 24, 28, 0.92);
-  background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  padding: 6px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+    background-color: rgba(24, 24, 28, 0.92);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
 }
 .bar-power-menu {
-  background-color: transparent;
-  background-image: none;
-  border: none;
-  box-shadow: none;
-  padding: 0;
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
 }
-/* minios-about-shadow-fix */
-.about-card { margin: 32px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.40); border: 1px solid rgba(255, 255, 255, 0.16); }
+.about-card {
+    margin: 32px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.40);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
