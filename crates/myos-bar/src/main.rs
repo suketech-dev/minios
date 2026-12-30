@@ -419,6 +419,27 @@ fn build_ui(app: &Application) {
             refresh_layout(&lang_sub, &lang_cache_sub);
         }
     });
+    } else if let Some(home) = std::env::var_os("HOME") {
+        let dir = std::path::PathBuf::from(home).join(".config/labwc");
+        if let Ok(mon) = gio::File::for_path(&dir).monitor_directory(
+            gio::FileMonitorFlags::NONE,
+            gio::Cancellable::NONE,
+        ) {
+            let lang_mon = lang_lbl.clone();
+            let lang_cache_mon = Rc::clone(&lang_cache);
+            mon.connect_changed(move |_, file, other, _| {
+                let is_env = |f: &gio::File| {
+                    f.basename().is_some_and(|b| b.as_os_str() == "environment")
+                };
+                if is_env(file) || other.is_some_and(is_env) {
+                    refresh_layout(&lang_mon, &lang_cache_mon);
+                }
+            });
+            thread_local! {
+                static LAYOUT_MONITOR: RefCell<Option<gio::FileMonitor>> = const { RefCell::new(None) };
+            }
+            LAYOUT_MONITOR.with(|slot| *slot.borrow_mut() = Some(mon));
+        }
     }
 
     window.present();

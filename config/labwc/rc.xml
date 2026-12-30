@@ -83,6 +83,9 @@
     <keybind key="W-l">
       <action name="Execute" command="minios-lock"/>
     </keybind>
+    <keybind key="W-space">
+      <action name="Execute" command="minios-layout toggle"/>
+    </keybind>
   </keyboard>
 
   <windowRules>
