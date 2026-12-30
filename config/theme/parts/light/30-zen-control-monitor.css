@@ -207,3 +207,7 @@ button.sys-nav-btn.active {
 .tone-teal   { background-image: linear-gradient(180deg, #349491, #1f7673); }
 .tone-green  { background-image: linear-gradient(180deg, #379466, #22754c); }
 .tone-slate  { background-image: linear-gradient(180deg, #6a7488, #4e5768); }
+
+.accent-swatch { min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px; border: 2px solid rgba(30, 30, 34, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.accent-swatch:hover { border-color: rgba(30, 30, 34, 0.42); }
+.accent-swatch.active { border: 2px solid #1d1d1f; box-shadow: 0 0 0 2px rgba(30, 30, 34, 0.18); }

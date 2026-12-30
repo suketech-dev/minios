@@ -139,7 +139,7 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
         });
     }
     {
-        let (sc, ic, sa, pc, bc) = (status_lbl.clone(), av_img, sidebar_av.clone(), av_path, hero_bg);
+        let (sc, ic, sa, pc, bc) = (status_lbl.clone(), av_img, sidebar_av.clone(), av_path, hero_bg.clone());
         rst_btn.connect_clicked(move |_| {
             let sa2 = sa.clone();
             let (s2, i2, p2, b2) = (sc.clone(), ic.clone(), pc.clone(), bc.clone());
@@ -153,7 +153,7 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
         });
     }
 
-    // Theme Mode Card
+    // Theme Mode Card (0-flicker Live Sync)
     let theme_card = make_card(10);
     let tt = Label::new(Some("Theme Mode"));
     tt.add_css_class("section-title");
@@ -169,20 +169,107 @@ pub(crate) fn build_appearance_page(window: &ApplicationWindow, status_lbl: &Lab
     let light_btn = Button::with_label("Light Glass");
     light_btn.add_css_class("ctrl-seg-btn");
     if is_light { light_btn.add_css_class("active"); } else { dark_btn.add_css_class("active"); }
-    let switch_theme = move |target_light: bool| {
-        if target_light == is_light { return; }
-        if let Ok(mut ch) = Command::new("minios-theme").args(["toggle", "--reopen-control"]).spawn() {
-            std::thread::spawn(move || { let _ = ch.wait(); });
-        }
+
+    let cur_light = Rc::new(Cell::new(is_light));
+    let switch_theme: Rc<dyn Fn(bool)> = {
+        let (cl, db, lb, hs, hb, st) = (
+            Rc::clone(&cur_light), dark_btn.clone(), light_btn.clone(),
+            sub.clone(), hero_bg.clone(), status_lbl.clone(),
+        );
+        Rc::new(move |target_light: bool| {
+            if target_light == cl.get() { return; }
+            cl.set(target_light);
+            if target_light {
+                lb.add_css_class("active");
+                db.remove_css_class("active");
+                hs.set_text("MiniOS · Light Glass");
+            } else {
+                db.add_css_class("active");
+                lb.remove_css_class("active");
+                hs.set_text("MiniOS · Dark Glass");
+            }
+            let mode = if target_light { "light" } else { "dark" };
+            let (hb2, st2) = (hb.clone(), st.clone());
+            glib::spawn_future_local(async move {
+                let _ = gtk4::gio::spawn_blocking(move || {
+                    let _ = Command::new("minios-theme").arg(mode).status();
+                }).await;
+                if let Some(t) = load_hero_texture(&current_wallpaper_path()) {
+                    hb2.set_paintable(Some(&t));
+                }
+                st2.set_text(if target_light { "Switched to Light Glass" } else { "Switched to Dark Glass" });
+                st2.set_visible(true);
+            });
+        })
     };
-    dark_btn.connect_clicked(move |_| switch_theme(false));
-    light_btn.connect_clicked(move |_| switch_theme(true));
+    { let f = Rc::clone(&switch_theme); dark_btn.connect_clicked(move |_| f(false)); }
+    { let f = Rc::clone(&switch_theme); light_btn.connect_clicked(move |_| f(true)); }
     seg.append(&dark_btn);
     seg.append(&light_btn);
     theme_card.append(&tt);
     theme_card.append(&ts);
     theme_card.append(&seg);
     page.append(&theme_card);
+
+    // Accent Color Card (6 Shibui Swatches)
+    let acc_card = make_card(10);
+    let at = Label::new(Some("Accent Color"));
+    at.add_css_class("section-title");
+    at.set_xalign(0.0);
+    let asub = Label::new(Some("Highlight color for active tabs, sliders, and switches"));
+    asub.add_css_class("bento-sub");
+    asub.set_xalign(0.0);
+    let sw_row = GtkBox::new(Orientation::Horizontal, 12);
+    let acc_path = std::env::var_os("HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"))
+        .join(".config/myos/accent");
+    let cur_acc = std::fs::read_to_string(&acc_path).unwrap_or_else(|_| "blue".into()).trim().to_string();
+    let specs: [(&str, &str, &str); 6] = [
+        ("blue", "tone-blue", "Slate Blue"),
+        ("indigo", "tone-indigo", "Indigo"),
+        ("green", "tone-green", "Sage Green"),
+        ("amber", "tone-amber", "Amber"),
+        ("rose", "tone-rose", "Rose"),
+        ("slate", "tone-slate", "Graphite"),
+    ];
+    let mut sw_btns: Vec<(String, Button)> = Vec::new();
+    for (id, tone, tip) in specs {
+        let b = Button::new();
+        b.add_css_class("accent-swatch");
+        b.add_css_class(tone);
+        b.set_tooltip_text(Some(tip));
+        if cur_acc == id || (cur_acc.is_empty() && id == "blue") { b.add_css_class("active"); }
+        sw_row.append(&b);
+        sw_btns.push((id.to_string(), b));
+    }
+    let sw_rc = Rc::new(sw_btns);
+    for (id, b) in sw_rc.iter() {
+        let (id_c, all_c, ap_c, cl_c, st_c) = (
+            id.clone(), Rc::clone(&sw_rc), acc_path.clone(),
+            Rc::clone(&cur_light), status_lbl.clone(),
+        );
+        b.connect_clicked(move |_| {
+            for (oid, ob) in all_c.iter() {
+                if oid == &id_c { ob.add_css_class("active"); } else { ob.remove_css_class("active"); }
+            }
+            if let Some(dir) = ap_c.parent() { let _ = std::fs::create_dir_all(dir); }
+            let _ = std::fs::write(&ap_c, format!("{id_c}\n"));
+            let mode = if cl_c.get() { "light" } else { "dark" };
+            let st2 = st_c.clone();
+            glib::spawn_future_local(async move {
+                let _ = gtk4::gio::spawn_blocking(move || {
+                    let _ = Command::new("minios-theme").arg(mode).status();
+                }).await;
+                st2.set_text("Accent color updated");
+                st2.set_visible(true);
+            });
+        });
+    }
+    acc_card.append(&at);
+    acc_card.append(&asub);
+    acc_card.append(&sw_row);
+    page.append(&acc_card);
     page
 }
 

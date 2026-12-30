@@ -46,6 +46,32 @@ else
   COLOR_SCHEME="prefer-dark"
 fi
 
+ACCENT="blue"
+[[ -f "$CONF_DIR/accent" ]] && ACCENT="$(tr -d '[:space:]' < "$CONF_DIR/accent")"
+case "$ACCENT" in
+  indigo) D_HEX="#7c6cc4"; D_BG="rgba(124,108,196,0.28)"; D_BD="rgba(154,138,224,0.36)"; L_HEX="#6350b8"; L_BG="rgba(99,80,184,0.14)"; L_BD="rgba(99,80,184,0.26)" ;;
+  green)  D_HEX="#529674"; D_BG="rgba(82,150,116,0.28)";  D_BD="rgba(112,184,148,0.36)"; L_HEX="#267d52"; L_BG="rgba(38,125,82,0.14)";  L_BD="rgba(38,125,82,0.26)" ;;
+  amber)  D_HEX="#c7783c"; D_BG="rgba(199,120,60,0.28)";  D_BD="rgba(224,152,92,0.36)";  L_HEX="#b85c18"; L_BG="rgba(184,92,24,0.14)";  L_BD="rgba(184,92,24,0.26)" ;;
+  rose)   D_HEX="#c75a72"; D_BG="rgba(199,90,114,0.28)";  D_BD="rgba(226,120,144,0.36)"; L_HEX="#bd3a58"; L_BG="rgba(189,58,88,0.14)";  L_BD="rgba(189,58,88,0.26)" ;;
+  slate)  D_HEX="#768094"; D_BG="rgba(118,128,148,0.30)"; D_BD="rgba(156,166,186,0.38)"; L_HEX="#4f5868"; L_BG="rgba(79,88,104,0.14)";  L_BD="rgba(79,88,104,0.26)" ;;
+  *)      D_HEX="#5b8db8"; D_BG="rgba(91,141,184,0.28)";  D_BD="rgba(132,186,234,0.34)"; L_HEX="#006bd6"; L_BG="rgba(0,107,214,0.14)";  L_BD="rgba(0,107,214,0.24)" ;;
+esac
+if [[ "$MODE" == "light" ]]; then
+  cat >> "$TMP_CSS" << ACCENT_CSS
+button.sys-nav-btn.active { background-image: none; background-color: $L_BG; border-color: $L_BD; color: $L_HEX; }
+button.sys-nav-btn:focus-visible { outline-color: $L_HEX; }
+.sys-detail switch:checked { background-color: $L_HEX; }
+.sys-detail scale trough highlight { background-color: $L_HEX; }
+ACCENT_CSS
+else
+  cat >> "$TMP_CSS" << ACCENT_CSS
+button.sys-nav-btn.active { background-image: none; background-color: $D_BG; border-color: $D_BD; color: #ffffff; }
+button.sys-nav-btn:focus-visible { outline-color: $D_HEX; }
+.sys-detail switch:checked { background-color: $D_HEX; }
+.sys-detail scale trough highlight { background-color: $D_HEX; }
+ACCENT_CSS
+fi
+
 # Atomic swap triggers live CSS reload in myos-bar, myos-launcher, myos-home, myos-control (0 flicker)
 mv -f "$TMP_CSS" "$CONF_DIR/style.css"
 
