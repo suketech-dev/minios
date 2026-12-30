@@ -53,6 +53,18 @@ fn toggle_control_center() {
     }
 }
 
+fn open_settings() {
+    let _ = Command::new("pkill").args(["-x", "myos-control"]).status();
+    if let Ok(mut child) = Command::new("myos-control")
+        .env("MINIOS_CONTROL_TAB", "settings")
+        .spawn()
+    {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
+}
+
 fn open_control_modal(mode: &str) {
     let mode = mode.to_string();
     std::thread::spawn(move || {
@@ -113,6 +125,7 @@ fn build_system_menu_button() -> MenuButton {
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
     let ctrl_btn = power_menu_item("control-symbolic", "Control Center", None);
+    let sett_btn = power_menu_item("preferences-system-symbolic", "Settings…", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
     let sep2 = Separator::new(Orientation::Horizontal);
@@ -132,6 +145,11 @@ fn build_system_menu_button() -> MenuButton {
     ctrl_btn.connect_clicked(move |_| {
         p0.popdown();
         toggle_control_center();
+    });
+    let ps = popover.clone();
+    sett_btn.connect_clicked(move |_| {
+        ps.popdown();
+        open_settings();
     });
     let ph = popover.clone();
     home_btn.connect_clicked(move |_| {
@@ -168,6 +186,7 @@ fn build_system_menu_button() -> MenuButton {
     menu.append(&sep1);
     menu.append(&about_btn);
     menu.append(&ctrl_btn);
+    menu.append(&sett_btn);
     menu.append(&home_btn);
     menu.append(&sep2);
     menu.append(&lock_btn);
@@ -262,7 +281,6 @@ fn icon_button(icon_name: &str, tooltip: &str) -> (Button, Image) {
     btn.set_child(Some(&img));
     btn.set_tooltip_text(Some(tooltip));
     btn.add_css_class("bar-icon-btn");
-    btn.connect_clicked(|_| toggle_control_center());
     (btn, img)
 }
 
@@ -304,9 +322,7 @@ fn build_ui(app: &Application) {
     clock_label.set_valign(Align::Center);
     let clock_btn = Button::new();
     clock_btn.set_child(Some(&clock_label));
-    clock_btn.set_tooltip_text(Some("Control Center (⌘C)"));
     clock_btn.add_css_class("bar-clock-btn");
-    clock_btn.connect_clicked(|_| toggle_control_center());
 
     // === Right: RAM | Input · Wi-Fi · Volume · Battery · Control Center | Date & Clock ===
     let right = GtkBox::new(Orientation::Horizontal, 4);
@@ -349,15 +365,11 @@ fn build_ui(app: &Application) {
     bat_btn.set_child(Some(&bat_box));
     bat_btn.set_tooltip_text(Some("Battery"));
     bat_btn.add_css_class("bar-icon-btn");
-    bat_btn.connect_clicked(|_| toggle_control_center());
-
-    let (ctrl_btn, _ctrl_img) = icon_button("control-symbolic", "Control Center (⌘C)");
 
     right.append(&lang_btn);
     right.append(&wifi_btn);
     right.append(&vol_btn);
     right.append(&bat_btn);
-    right.append(&ctrl_btn);
     right.append(&bar_sep());
     right.append(&clock_btn);
 

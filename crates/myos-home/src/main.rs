@@ -24,7 +24,6 @@ const MAX_RESULTS: usize = 5;
 #[derive(Clone)]
 enum SearchAction {
     App(&'static str, &'static str, &'static [&'static str]),
-    Control,
     WebSearch(String),
 }
 
@@ -72,13 +71,6 @@ const APPS: &[AppDef] = &[
         icon_file: "monitor.svg",
         fallback_icon: "utilities-system-monitor-symbolic",
         action: || SearchAction::App("4", "minios-monitor", &["foot", "-a", "minios-monitor", "-T", "System Monitor", "-e", "top"]),
-    },
-    AppDef {
-        name: "Control Center",
-        keywords: &["control", "settings", "wifi", "bluetooth", "sound", "audio", "power"],
-        icon_file: "minios.svg",
-        fallback_icon: "preferences-system-symbolic",
-        action: || SearchAction::Control,
     },
 ];
 
@@ -234,7 +226,6 @@ fn run_action(action: &SearchAction) {
             if std::env::var_os("SWAYSOCK").is_some() { let _ = Command::new("swaymsg").args(["workspace", "number", ws]).status(); }
             spawn_detached(cmd[0], &cmd[1..]);
         }
-        SearchAction::Control => spawn_detached("myos-control", &[]),
         SearchAction::WebSearch(q) => {
             let url = if q.starts_with("http://") || q.starts_with("https://") {
                 q.clone()
@@ -554,11 +545,17 @@ mod tests {
     #[test]
     fn ranks_prefix_before_word_contains_and_keyword() {
         let term = &APPS[0]; // Terminal, keyword: shell
-        let ctrl = &APPS[4]; // Control Center, keyword: wifi
+        let sample = super::AppDef {
+            name: "File Manager",
+            keywords: &["finder"],
+            icon_file: "",
+            fallback_icon: "",
+            action: || super::SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
+        };
         assert_eq!(match_rank(term, "term"), Some(0));
-        assert_eq!(match_rank(ctrl, "cent"), Some(1));
+        assert_eq!(match_rank(&sample, "man"), Some(1));
         assert_eq!(match_rank(term, "min"), Some(2));
-        assert_eq!(match_rank(ctrl, "wifi"), Some(3));
+        assert_eq!(match_rank(&sample, "find"), Some(3));
         assert_eq!(match_rank(term, "x"), None);
     }
 
