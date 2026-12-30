@@ -4,6 +4,7 @@ mod fs_model;
 mod quicklook;
 mod state;
 mod thumb_cache;
+mod sidebar;
 mod views;
 
 use std::cell::{Cell, RefCell};
@@ -16,7 +17,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, Entry, EventControllerKey,
-    FlowBox, GestureClick, Image, Label, ListBox, Orientation, Popover, ProgressBar,
+    FlowBox, GestureClick, Label, ListBox, Orientation, Popover, ProgressBar,
     ScrolledWindow, SearchEntry, SelectionMode, Separator, Stack, StackTransitionType,
 };
 
@@ -184,91 +185,12 @@ fn build_ui(app: &Application) {
     let body = GtkBox::new(Orientation::Horizontal, 0);
     body.set_vexpand(true);
 
-    let sidebar = GtkBox::new(Orientation::Vertical, 2);
-    sidebar.add_css_class("files-sidebar");
-    sidebar.set_size_request(204, -1);
-    sidebar.set_hexpand(false);
-
-    let fav_hdr = Label::new(Some("FAVORITES"));
-    fav_hdr.add_css_class("files-side-hdr");
-    fav_hdr.set_xalign(0.0);
-    sidebar.append(&fav_hdr);
-
     let home = home_dir();
-    let mut places: Vec<(&str, &str, PathBuf)> = vec![
-        ("Home", "user-home-symbolic", home.clone()),
-        ("Desktop", "user-desktop-symbolic", home.join("Desktop")),
-        ("Downloads", "folder-download-symbolic", home.join("Downloads")),
-        ("Documents", "folder-documents-symbolic", home.join("Documents")),
-        ("Pictures", "folder-pictures-symbolic", home.join("Pictures")),
-    ];
-    let myos_dir = home.join("myos");
-    if myos_dir.is_dir() {
-        places.push(("MiniOS", "folder-templates-symbolic", myos_dir));
-    }
-
-    let side_buttons: Rc<RefCell<Vec<(Button, PathBuf)>>> = Rc::new(RefCell::new(Vec::new()));
-    let add_side_btn = |container: &GtkBox, label: &str, icon: &str, path: PathBuf| -> Button {
-        let btn = Button::new();
-        btn.add_css_class("files-side-item");
-        let row = GtkBox::new(Orientation::Horizontal, 9);
-        let img = Image::from_icon_name(icon);
-        img.set_pixel_size(15);
-        let lbl = Label::new(Some(label));
-        lbl.set_xalign(0.0);
-        lbl.set_hexpand(true);
-        row.append(&img);
-        row.append(&lbl);
-        btn.set_child(Some(&row));
-        container.append(&btn);
-        side_buttons.borrow_mut().push((btn.clone(), path));
-        btn
-    };
-
-    for (label, icon, path) in places {
-        if path.is_dir() {
-            add_side_btn(&sidebar, label, icon, path);
-        }
-    }
-
-    let sys_hdr = Label::new(Some("SYSTEM"));
-    sys_hdr.add_css_class("files-side-hdr");
-    sys_hdr.set_xalign(0.0);
-    sys_hdr.set_margin_top(10);
-    sidebar.append(&sys_hdr);
-
-    let trash_dir = home.join(".local/share/Trash/files");
-    let _ = std::fs::create_dir_all(&trash_dir);
-    add_side_btn(&sidebar, "Trash", "user-trash-symbolic", trash_dir);
-    add_side_btn(&sidebar, "Disk (/)", "drive-harddisk-symbolic", PathBuf::from("/"));
-    let vault_btn = Button::new();
-    vault_btn.add_css_class("files-side-btn");
-    let v_row = GtkBox::new(Orientation::Horizontal, 8);
-    let v_ic = Image::from_icon_name("changes-prevent-symbolic"); v_ic.set_pixel_size(15);
-    let v_lb = Label::new(Some("Vault")); v_lb.set_xalign(0.0); v_lb.set_hexpand(true);
-    v_row.append(&v_ic); v_row.append(&v_lb); vault_btn.set_child(Some(&v_row));
-    sidebar.append(&vault_btn);
-
-    let side_spacer = GtkBox::new(Orientation::Vertical, 0);
-    side_spacer.set_vexpand(true);
-    sidebar.append(&side_spacer);
-
-    // Compact Storage Card in Sidebar
-    let storage_card = GtkBox::new(Orientation::Vertical, 5);
-    storage_card.add_css_class("files-storage-card");
-    let st_title = Label::new(Some("STORAGE"));
-    st_title.add_css_class("files-side-hdr");
-    st_title.set_xalign(0.0);
-    let st_val = Label::new(Some("-- / --"));
-    st_val.add_css_class("files-storage-val");
-    st_val.set_xalign(0.0);
-    let st_bar = ProgressBar::new();
-    st_bar.add_css_class("files-storage-bar");
-    storage_card.append(&st_title);
-    storage_card.append(&st_val);
-    storage_card.append(&st_bar);
-    sidebar.append(&storage_card);
-
+    let sb = sidebar::build_sidebar(&home);
+    let (sidebar, side_buttons, vault_btn, vault_icon, vault_pill, st_val, st_bar) = (
+        sb.root, sb.side_buttons, sb.vault_btn, sb.vault_icon, sb.vault_pill, sb.st_val, sb.st_bar,
+    );
+    let vault_banner = sidebar::build_vault_banner();
     let side_sep = Separator::new(Orientation::Vertical);
     side_sep.add_css_class("files-divider");
 
@@ -363,6 +285,7 @@ fn build_ui(app: &Application) {
     op_bar.append(&op_lbl);
     op_bar.append(&op_prog);
 
+    content_col.append(&vault_banner.root);
     content_col.append(&inline_bar);
     content_col.append(&view_stack);
     content_col.append(&op_bar);
@@ -597,13 +520,53 @@ fn build_ui(app: &Application) {
         btn.connect_clicked(move |_| nav_c(p.clone(), true));
     }
 
-    { let st = Rc::clone(&state); let rf = Rc::clone(&reload_fn); vault_btn.connect_clicked(move |_| {
-        let mnt = home_dir().join("Vault");
-        if myos_core::proc::cmd_out("minios-vault", &["status"]) == "UNLOCKED" {
-            { let mut s = st.borrow_mut(); s.current_dir = mnt.clone(); s.history.push(mnt); s.history_idx = s.history.len() - 1; }
-            if let Some(f) = rf.borrow().as_ref() { f(); }
-        } else { myos_core::proc::spawn_detached("foot", &["-e", "minios-vault", "open"], None); }
-    }); }
+    {
+        let (st, nav) = (Rc::clone(&state), Rc::clone(&navigate_to));
+        let (vi, vp, vb) = (vault_icon.clone(), vault_pill.clone(), vault_banner.root.clone());
+        vault_btn.connect_clicked(move |_| {
+            let mnt = home_dir().join("Vault");
+            if sidebar::is_vault_unlocked() {
+                sidebar::update_vault_badge(&vi, &vp, true);
+                vb.set_visible(true);
+                nav(mnt, true);
+            } else {
+                sidebar::update_vault_badge(&vi, &vp, false);
+                vb.set_visible(false);
+                myos_core::proc::spawn_detached("foot", &["-e", "minios-vault", "open"], None);
+            }
+            let _ = &st;
+        });
+    }
+    {
+        let (nav, vi, vp, vb) = (Rc::clone(&navigate_to), vault_icon.clone(), vault_pill.clone(), vault_banner.root.clone());
+        vault_banner.lock_btn.connect_clicked(move |_| {
+            nav(home_dir(), true);
+            vb.set_visible(false);
+            let (vi2, vp2) = (vi.clone(), vp.clone());
+            glib::spawn_future_local(async move {
+                let _ = gtk4::gio::spawn_blocking(|| {
+                    let _ = std::process::Command::new("minios-vault").arg("lock").status();
+                }).await;
+                sidebar::update_vault_badge(&vi2, &vp2, false);
+            });
+        });
+    }
+    {
+        let (st, vi, vp, vb) = (Rc::clone(&state), vault_icon.clone(), vault_pill.clone(), vault_banner.root.clone());
+        let poll_vault = move || {
+            let (st2, vi2, vp2, vb2) = (Rc::clone(&st), vi.clone(), vp.clone(), vb.clone());
+            glib::spawn_future_local(async move {
+                if let Ok(unlocked) = gtk4::gio::spawn_blocking(sidebar::is_vault_unlocked).await {
+                    sidebar::update_vault_badge(&vi2, &vp2, unlocked);
+                    let in_vault = sidebar::path_is_inside_vault(&st2.borrow().current_dir, &home_dir());
+                    vb2.set_visible(unlocked && in_vault);
+                }
+            });
+            glib::ControlFlow::Continue
+        };
+        let _ = poll_vault();
+        glib::timeout_add_local(std::time::Duration::from_secs(2), poll_vault);
+    }
     // Wire Back / Forward / Up
     {
         let st = Rc::clone(&state);

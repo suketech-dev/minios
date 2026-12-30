@@ -231,3 +231,24 @@ listbox.files-list row:focus-visible {
   outline: 2px solid #9cc2df;
   outline-offset: -2px;
 }
+
+/* === myos-files Phase 4: Vault Pill, Banner & Tabular Numerals === */
+.files-storage-val, .files-statusbar { font-feature-settings: "tnum" 1; }
+.files-vault-pill {
+  font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08); color: rgba(244, 246, 250, 0.62);
+}
+.files-vault-pill.unlocked {
+  background-color: rgba(82, 150, 116, 0.24); color: #87c7a4;
+}
+.files-vault-banner {
+  padding: 7px 14px; background-color: rgba(82, 150, 116, 0.14);
+  border-bottom: 1px solid rgba(82, 150, 116, 0.28); color: #d8f2e3;
+}
+.files-vault-banner-lbl { font-size: 12px; font-weight: 600; }
+button.files-vault-lock-btn {
+  padding: 3px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.10); background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.14); color: #ffffff; box-shadow: none;
+}
+button.files-vault-lock-btn:hover { background-color: rgba(255, 255, 255, 0.18); }
