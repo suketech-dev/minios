@@ -11,29 +11,41 @@ use gtk4::{Align, Box as GtkBox, Button, Image, Label, MenuButton, Orientation, 
 pub(crate) struct BtDevice {
     pub mac: String,
     pub name: String,
+    pub paired: bool,
     pub connected: bool,
 }
 
 use myos_core::proc::cmd_out;
 
-pub(crate) fn parse_bt_devices(all: &str, connected_out: &str) -> Vec<BtDevice> {
-    let conn_macs: Vec<&str> = connected_out
-        .lines()
-        .filter_map(|l| l.strip_prefix("Device ").and_then(|r| r.split_whitespace().next()))
-        .collect();
+pub(crate) fn parse_bt_devices(all: &str, paired_out: &str, connected_out: &str) -> Vec<BtDevice> {
+    fn macs_from(out: &str) -> Vec<&str> {
+        out.lines()
+            .filter_map(|l| l.strip_prefix("Device ").and_then(|r| r.split_whitespace().next()))
+            .collect()
+    }
+    let paired_macs = macs_from(paired_out);
+    let conn_macs = macs_from(connected_out);
     let mut devs: Vec<BtDevice> = all
         .lines()
         .filter_map(|l| {
             let rest = l.strip_prefix("Device ")?;
             let (mac, name) = rest.split_once(' ')?;
+            let connected = conn_macs.contains(&mac);
+            let paired = connected || paired_macs.contains(&mac);
             Some(BtDevice {
                 mac: mac.to_string(),
                 name: name.trim().to_string(),
-                connected: conn_macs.contains(&mac),
+                paired,
+                connected,
             })
         })
         .collect();
-    devs.sort_by(|a, b| b.connected.cmp(&a.connected).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    devs.sort_by(|a, b| {
+        b.connected
+            .cmp(&a.connected)
+            .then_with(|| b.paired.cmp(&a.paired))
+            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
     devs
 }
 
@@ -52,6 +64,7 @@ fn probe_bt() -> (bool, Vec<BtDevice>) {
     let devs = if powered {
         parse_bt_devices(
             &cmd_out("bluetoothctl", &["devices"]),
+            &cmd_out("bluetoothctl", &["devices", "Paired"]),
             &cmd_out("bluetoothctl", &["devices", "Connected"]),
         )
     } else {
@@ -103,7 +116,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
     title.set_xalign(0.0);
     title.set_hexpand(true);
 
-    let ref_btn = Button::with_label("Refresh");
+    let ref_btn = Button::with_label("Scan");
     ref_btn.add_css_class("bar-pop-pill");
     let sw = Switch::new();
     sw.set_valign(Align::Center);
@@ -168,7 +181,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
                 }
                 sl.set_text(&if cnt > 0 { format!("{cnt} connected") } else { "Paired devices".to_string() });
                 if devs.is_empty() {
-                    let e = Label::new(Some("No paired devices"));
+                    let e = Label::new(Some("No devices found — click Scan"));
                     e.add_css_class("bar-pop-status");
                     e.set_xalign(0.0);
                     lb.append(&e);
@@ -182,27 +195,39 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
                     nm.set_xalign(0.0);
                     nm.set_hexpand(true);
                     nm.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-                    let st = Label::new(Some(if d.connected { "Connected" } else { "Connect" }));
+                    let st = Label::new(Some(if d.connected { "Connected" } else if d.paired { "Connect" } else { "Pair" }));
                     st.add_css_class("bar-pop-status");
                     r.append(&nm);
                     r.append(&st);
                     row_b.set_child(Some(&r));
-                    let (mac, conn, sl2, im2, st_lbl) = (d.mac.clone(), d.connected, sl.clone(), im_c.clone(), st.clone());
+                    let (mac, paired, conn, sl2, im2, st_lbl) = (d.mac.clone(), d.paired, d.connected, sl.clone(), im_c.clone(), st.clone());
                     row_b.connect_clicked(move |_| {
-                        let act = if conn { "disconnect" } else { "connect" };
-                        sl2.set_text(&format!("{}…", if conn { "Disconnecting" } else { "Connecting" }));
+                        let msg = if conn { "Disconnecting…" } else if paired { "Connecting…" } else { "Pairing…" };
+                        sl2.set_text(msg);
                         let (m, sl3, im3, stl) = (mac.clone(), sl2.clone(), im2.clone(), st_lbl.clone());
                         glib::spawn_future_local(async move {
                             let ok = gio::spawn_blocking(move || {
-                                Command::new("bluetoothctl").args([act, &m]).status().map(|s| s.success()).unwrap_or(false)
+                                if conn {
+                                    Command::new("bluetoothctl").args(["disconnect", &m]).status().map(|s| s.success()).unwrap_or(false)
+                                } else if paired {
+                                    Command::new("bluetoothctl").args(["connect", &m]).status().map(|s| s.success()).unwrap_or(false)
+                                } else {
+                                    let p_ok = Command::new("bluetoothctl").args(["pair", &m]).status().map(|s| s.success()).unwrap_or(false);
+                                    if p_ok {
+                                        let _ = Command::new("bluetoothctl").args(["trust", &m]).status();
+                                        Command::new("bluetoothctl").args(["connect", &m]).status().map(|s| s.success()).unwrap_or(false)
+                                    } else {
+                                        false
+                                    }
+                                }
                             }).await.unwrap_or(false);
                             if ok {
-                                let next_conn = act == "connect";
+                                let next_conn = !conn;
                                 stl.set_text(if next_conn { "Connected" } else { "Connect" });
                                 sl3.set_text(if next_conn { "Connected" } else { "Disconnected" });
                                 im3.set_icon_name(Some(bt_icon_name(true, usize::from(next_conn))));
                             } else {
-                                sl3.set_text("Action failed");
+                                sl3.set_text(if !paired { "Pair failed" } else { "Action failed" });
                             }
                         });
                     });
@@ -226,7 +251,19 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
     }
     {
         let pop_fn = Rc::clone(&populate);
-        ref_btn.connect_clicked(move |_| pop_fn());
+        let sl_scan = status_lbl.clone();
+        ref_btn.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            sl_scan.set_text("Scanning (5s)…");
+            let (b2, pop_c) = (b.clone(), Rc::clone(&pop_fn));
+            glib::spawn_future_local(async move {
+                let _ = gio::spawn_blocking(|| {
+                    let _ = Command::new("bluetoothctl").args(["--timeout", "5", "scan", "on"]).status();
+                }).await;
+                b2.set_sensitive(true);
+                pop_c();
+            });
+        });
     }
     {
         let sy = Rc::clone(&syncing_sw);
@@ -258,8 +295,15 @@ mod tests {
     fn parses_bt_devices_and_sorts_connected_first() {
         let all = "Device AA:BB:CC:11:22:33 AirPods Pro\nDevice DD:EE:FF:44:55:66 MX Master 3\n";
         let conn = "Device DD:EE:FF:44:55:66 MX Master 3\n";
-        let list = parse_bt_devices(all, conn);
-        assert_eq!(list.len(), 2);
+        let paired = "Device AA:BB:CC:11:22:33 AirPods Pro
+Device DD:EE:FF:44:55:66 MX Master 3
+";
+        let list = parse_bt_devices(&format!("{all}Device 11:22:33:44:55:66 New Speaker
+"), paired, conn);
+        assert_eq!(list.len(), 3);
+        assert!(list[1].paired && !list[1].connected);
+        assert_eq!(list[2].name, "New Speaker");
+        assert!(!list[2].paired);
         assert_eq!(list[0].name, "MX Master 3");
         assert!(list[0].connected);
         assert_eq!(list[1].name, "AirPods Pro");
