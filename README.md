@@ -1,4 +1,4 @@
-# MiniOS v2 — True Minimal (`v1.0.0`)
+# MiniOS v2 — True Minimal (`v1.0.1`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
 A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~130 MiB combined RAM for all 3 shells).

@@ -59,6 +59,8 @@ install -m 644 config/foot/foot.ini "$HOME/.config/foot/foot.ini"
 install -m 644 config/labwc/themerc-dark "$HOME/.local/share/themes/MiniOS/openbox-3/themerc"
 install -m 644 config/mako/config-dark "$HOME/.config/mako/config"
 install -m 644 config/theme/style.css "$HOME/.config/myos/style.css"
+install -m 644 config/theme/gtklock-dark.css "$HOME/.config/myos/gtklock-dark.css"
+install -m 644 config/theme/gtklock-layout.xml "$HOME/.config/myos/gtklock-layout.xml"
 mkdir -p "$HOME/.config/gtk-3.0" && install -m 644 config/theme/gtk3-dark.css "$HOME/.config/gtk-3.0/gtk.css"
 
 if [[ -d config/icons/MiniOS ]]; then

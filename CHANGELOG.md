@@ -1,5 +1,10 @@
 # Changelog — MiniOS v2 (True Minimal)
 
+## v1.0.1
+- Fix `install.sh` to install `gtklock-dark.css` and `gtklock-layout.xml` into `~/.config/myos/` for fresh installs.
+- Harden `scripts/minios-ai` against empty `candidates` lists and fall back on HTTP `404`.
+- Apply `umask 077` before `mkdir -p` in `scripts/minios-vault backup`.
+
 ## v1.0.0 (2027-01-01)
 - First stable release of MiniOS v2 — True Minimal ("1 Brain, 3 Shells, 0 Bloat Apps").
 - Verified on MacBook Air 2015 (`MacBookAir7,2`, USB HDD): ~593 MiB OS RAM, 0 B swap, `minios-health` 7/7 PASS, `minios-sec-check` 14/14 PASS.

@@ -52,9 +52,9 @@ case "$CMD" in
       echo "ERROR: Vault is not initialized ($CIPHER)" >&2
       exit 1
     fi
+    umask 077
     mkdir -p "$DEST"
     OUT="$DEST/minios-vault-$(date +%Y%m%d-%H%M%S).tar.gz"
-    umask 077
     tar -C "$(dirname "$CIPHER")" -czf "$OUT" "$(basename "$CIPHER")"
     chmod 600 "$OUT"
     echo "BACKUP_OK: $OUT ($(du -h "$OUT" | cut -f1))"
