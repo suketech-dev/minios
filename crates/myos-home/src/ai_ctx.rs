@@ -145,6 +145,32 @@ pub fn danger_reason(cmd: &str) -> Option<&'static str> {
     None
 }
 
+pub fn parse_native_actions(raw: &str) -> Vec<(String, crate::brain::BrainAction)> {
+    use crate::brain::{self, BrainAction};
+    let mut out = Vec::new();
+    for step in raw.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+        if let Some(m) = brain::parse_command(step) {
+            let safe = matches!(
+                m.action,
+                BrainAction::SetVolume(_)
+                    | BrainAction::ToggleMute
+                    | BrainAction::SetBrightness(_)
+                    | BrainAction::NightShift(_)
+                    | BrainAction::FocusMode(_)
+                    | BrainAction::FocusTimer(_)
+                    | BrainAction::SetScale(_)
+                    | BrainAction::Screenshot(_)
+                    | BrainAction::ShowStatus
+                    | BrainAction::VaultBackup
+            );
+            if safe {
+                out.push((m.label, m.action));
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,5 +194,11 @@ mod tests {
         assert!(q.contains("what is minos?"));
         clear_history();
         assert!(!build_query_with_history("fresh").contains("[Recent conversation]"));
+    }
+
+    #[test]
+    fn filters_native_actions_to_safe_allowlist() {
+        let parsed = parse_native_actions("vol 40; night on; reboot; > rm -rf /; focus 25");
+        assert_eq!(parsed.len(), 3);
     }
 }

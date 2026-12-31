@@ -154,6 +154,65 @@ pub(crate) fn show_ai_cmd_preview(box_w: &GtkBox, prompt: String, dismiss: Rc<dy
     });
 }
 
+pub(crate) fn show_ai_action_preview(box_w: &GtkBox, prompt: String, dismiss: Rc<dyn Fn()>) {
+    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("home-ai-card");
+    let hdr = Label::new(Some(&format!("AI Actions  ·  {prompt}")));
+    hdr.add_css_class("home-ai-header");
+    hdr.set_xalign(0.0);
+    hdr.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    hdr.set_width_chars(1);
+    hdr.set_max_width_chars(38);
+    let body = Label::new(Some("Planning native actions…"));
+    body.add_css_class("home-ai-body");
+    body.set_xalign(0.0);
+    body.set_wrap(true);
+    body.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
+    body.set_width_chars(1);
+    body.set_max_width_chars(46);
+    let actions = GtkBox::new(Orientation::Horizontal, 8);
+    actions.set_visible(false);
+    card.append(&hdr);
+    card.append(&body);
+    card.append(&actions);
+    box_w.append(&card);
+    box_w.set_visible(true);
+
+    let box_c = box_w.clone();
+    glib::MainContext::default().spawn_local(async move {
+        let p_clone = prompt.clone();
+        let (code, raw) = gio::spawn_blocking(move || brain::run_ai_action(&p_clone))
+            .await
+            .unwrap_or((1, "AI task interrupted".to_string()));
+        let parsed = if code == 0 { ai_ctx::parse_native_actions(&raw) } else { Vec::new() };
+        if parsed.is_empty() {
+            body.set_text(&format!("No safe native actions found.\nRaw: {raw}"));
+        } else {
+            let summary: Vec<String> = parsed.iter().enumerate().map(|(i, (lbl, _))| format!("{}. {lbl}", i + 1)).collect();
+            body.set_text(&summary.join("\n"));
+            let apply = Button::with_label("Apply Actions");
+            apply.add_css_class("home-ai-btn");
+            let acts: Vec<brain::BrainAction> = parsed.into_iter().map(|(_, a)| a).collect();
+            let b_r = box_c.clone();
+            let dis_r = Rc::clone(&dismiss);
+            apply.connect_clicked(move |_| {
+                b_r.set_visible(false);
+                dis_r();
+                for act in &acts {
+                    brain::execute(act);
+                }
+            });
+            actions.append(&apply);
+        }
+        let cancel = Button::with_label("Cancel");
+        cancel.add_css_class("home-ai-btn");
+        cancel.connect_clicked(move |_| box_c.set_visible(false));
+        actions.append(&cancel);
+        actions.set_visible(true);
+    });
+}
+
 pub(crate) fn show_help_card(box_w: &GtkBox) {
     while let Some(c) = box_w.first_child() { box_w.remove(&c); }
     let card = GtkBox::new(Orientation::Vertical, 8);
@@ -162,7 +221,9 @@ pub(crate) fn show_help_card(box_w: &GtkBox) {
     hdr.add_css_class("home-ai-header");
     hdr.set_xalign(0.0);
     let text = "? <prompt>      Ask Gemini AI (supports @clip @sys @win, RAM memory)
-! <task>        AI Shell Assistant (preview & run)
+! <task>        AI Shell Assistant (preview & Safety Guard)
+do <task>       AI Native OS Actions (allowlisted, no bash)
+g <text>        Grep inside ~/Documents & ~/myos (skips Vault)
 > <cmd>         Run command in foot terminal
 w [filter]      Switch to an open window (wlrctl)
 f <query>       Search local files (30s cache)

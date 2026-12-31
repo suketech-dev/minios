@@ -3,9 +3,9 @@ import json, os, sys, urllib.error, urllib.request
 from pathlib import Path
 
 args = sys.argv[1:]
-cmd_mode = False
-if args and args[0] == "--cmd":
-    cmd_mode = True
+mode = "chat"
+if args and args[0] in ("--cmd", "--action"):
+    mode = args[0][2:]
     args = args[1:]
 
 prompt = " ".join(args).strip()
@@ -21,11 +21,12 @@ if not key:
     print("No Gemini API key yet.\nSet it once:\n  echo YOUR_KEY > ~/.config/myos/ai.key && chmod 600 ~/.config/myos/ai.key")
     sys.exit(2)
 
-sys_inst = (
-    "Return ONLY a single safe Debian Linux bash command on one line. No markdown fences, no backticks, no explanation."
-    if cmd_mode
-    else "Answer concisely in plain text (no markdown tables, max 6 short lines) in the user's language."
-)
+if mode == "cmd":
+    sys_inst = "Return ONLY a single safe Debian Linux bash command on one line. No markdown fences, no backticks, no explanation."
+elif mode == "action":
+    sys_inst = "Translate the user request into semicolon-separated Minos commands on ONE line using ONLY: vol 0..100, mute, bright 5..100, night on, night off, focus 1..240, focus on, focus off, scale 1|1.25|1.5|2|auto, shot, shot full, sys, vault backup. Return ONLY the commands, no markdown or explanation."
+else:
+    sys_inst = "Answer concisely in plain text (no markdown tables, max 6 short lines) in the user's language." 
 primary = os.environ.get("MINIOS_AI_MODEL", "gemini-flash-lite-latest").strip()
 models = list(dict.fromkeys([primary, "gemini-3.5-flash-lite", "gemini-flash-latest"]))
 body = json.dumps({
@@ -42,7 +43,7 @@ for model in models:
             data = json.loads(resp.read().decode("utf-8"))
         parts = (data.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
         text = "".join(p.get("text", "") for p in parts).strip()
-        if cmd_mode:
+        if mode in ("cmd", "action"):
             lines = [ln.strip().strip("`") for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("```")]
             text = lines[0] if lines else ""
         print(text or "(Empty response)")

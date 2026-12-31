@@ -36,6 +36,7 @@ pub enum BrainAction {
     ShowStatus,
     FocusWindow { app_id: String, title: String },
     RunMacro { name: String, steps: Vec<String> },
+    AiNativeAction(String),
 }
 
 #[derive(Clone, Debug)]
@@ -114,6 +115,12 @@ pub fn search_clipboard(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
 
 pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     let q = raw.trim();
+    if let Some(rest) = q.strip_prefix("do ").or_else(|| q.strip_prefix("DO ")) {
+        let task = rest.trim();
+        if !task.is_empty() {
+            return Some(item(format!("AI Actions: {task}"), "object-select-symbolic", BrainAction::AiNativeAction(task.to_string())));
+        }
+    }
     if let Some(rest) = q.strip_prefix('!') {
         let prompt = rest.trim();
         if !prompt.is_empty() {
@@ -384,8 +391,56 @@ pub fn execute(action: &BrainAction) {
             }
             toast("Macro", &format!("Ran {name}"));
         }
-        BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp | BrainAction::ShowStatus => {}
+        BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::AiNativeAction(_) | BrainAction::ShowHelp | BrainAction::ShowStatus => {}
     });
+}
+
+fn parse_grep_output(out: &str, home: &Path, max_hits: usize) -> Vec<BrainMatch> {
+    out.lines()
+        .filter_map(|ln| {
+            let (p, rest) = ln.split_once(':')?;
+            let (lineno, snippet) = rest.split_once(':')?;
+            let path = PathBuf::from(p);
+            let name = path.file_name()?.to_string_lossy();
+            let rel = path.strip_prefix(home).map(|r| format!("~/{}", r.display())).unwrap_or_else(|_| p.to_string());
+            let snip: String = snippet.trim().chars().take(34).collect();
+            Some(item(format!("Grep: {name}:{lineno}  —  {snip} ({rel})"), "edit-find-symbolic", BrainAction::OpenPath(path)))
+        })
+        .take(max_hits)
+        .collect()
+}
+
+pub fn search_content(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
+    let q = raw.trim();
+    if q.len() < 2 || max_hits == 0 {
+        return Vec::new();
+    }
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return Vec::new(); };
+    let roots: Vec<PathBuf> = ["Documents", "myos"].iter().map(|d| home.join(d)).filter(|p| p.is_dir()).collect();
+    if roots.is_empty() {
+        return Vec::new();
+    }
+    let mut cmd = Command::new("grep");
+    cmd.args(["-rnI", "-m", "1", "--exclude-dir=.git", "--exclude-dir=target", "--exclude-dir=node_modules", "--exclude-dir=__pycache__", "--", q]);
+    for r in &roots {
+        cmd.arg(r);
+    }
+    let Ok(out) = cmd.output() else { return Vec::new(); };
+    parse_grep_output(&String::from_utf8_lossy(&out.stdout), &home, max_hits)
+}
+
+pub fn run_ai_action(prompt: &str) -> (i32, String) {
+    let bin = if Path::new("/usr/local/bin/minios-ai").exists() { "/usr/local/bin/minios-ai" } else { "minios-ai" };
+    let full = crate::ai_ctx::expand_prompt(prompt);
+    match Command::new(bin).args(["--action", &full]).output() {
+        Ok(o) => {
+            let code = o.status.code().unwrap_or(1);
+            let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            (code, if !out.is_empty() { out } else { err })
+        }
+        Err(e) => (1, format!("Failed to launch minios-ai: {e}")),
+    }
 }
 
 pub fn run_ai_cmd(prompt: &str) -> (i32, String) {
@@ -460,6 +515,15 @@ mod tests {
         assert_eq!(parse_command("โฟกัส 25 นาที").map(|m| m.action), Some(BrainAction::FocusTimer(25)));
         assert_eq!(parse_command("แคปทั้งจอ").map(|m| m.action), Some(BrainAction::Screenshot(true)));
         assert_eq!(parse_command("สถานะ").map(|m| m.action), Some(BrainAction::ShowStatus));
+    }
+
+    #[test]
+    fn parses_grep_output_safely() {
+        let h = PathBuf::from("/home/u");
+        let hits = parse_grep_output("/home/u/myos/README.md:12:Minos Wayland
+", &h, 5);
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].label.contains("README.md:12"));
     }
 
     #[test]

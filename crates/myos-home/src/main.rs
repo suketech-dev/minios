@@ -251,6 +251,13 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         }
         return items;
     }
+    if q.starts_with("do ") || q.starts_with("DO ") {
+        return items;
+    }
+    if let Some(gq) = q.strip_prefix("g ").or_else(|| q.strip_prefix("grep ")) {
+        items.extend(brain::search_content(gq, MAX_RESULTS).into_iter().map(to_item));
+        return items;
+    }
     if let Some(fq) = q.strip_prefix("f ").or_else(|| q.strip_prefix("file ")) {
         items.extend(brain::search_files(fq, MAX_RESULTS.saturating_sub(1)).into_iter().map(to_item));
         items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
@@ -393,6 +400,8 @@ fn render_results(
                 cards::show_ai_answer(&box_c, p.clone());
             } else if let SearchAction::Brain(brain::BrainAction::AiCommand(ref p)) = act {
                 cards::show_ai_cmd_preview(&box_c, p.clone(), Rc::clone(&dis_c));
+            } else if let SearchAction::Brain(brain::BrainAction::AiNativeAction(ref p)) = act {
+                cards::show_ai_action_preview(&box_c, p.clone(), Rc::clone(&dis_c));
             } else if let SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff))) = act {
                 cards::show_power_confirm(&box_c, k);
             } else {
@@ -488,6 +497,8 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
             cards::show_ai_answer(&rb_act, p);
         } else if let Some(SearchAction::Brain(brain::BrainAction::AiCommand(p))) = picked {
             cards::show_ai_cmd_preview(&rb_act, p, Rc::clone(&dis_act));
+        } else if let Some(SearchAction::Brain(brain::BrainAction::AiNativeAction(p))) = picked {
+            cards::show_ai_action_preview(&rb_act, p, Rc::clone(&dis_act));
         } else if let Some(SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff)))) = picked {
             cards::show_power_confirm(&rb_act, k);
         } else {
