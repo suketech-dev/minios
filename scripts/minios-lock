@@ -3,18 +3,9 @@ set -euo pipefail
 
 pgrep -x gtklock >/dev/null 2>&1 && exit 0
 
-THEME="dark"
-if [[ -f "$HOME/.config/myos/theme" ]]; then
-    THEME="$(tr -d '[:space:]' < "$HOME/.config/myos/theme")"
-fi
-
 CSS="$HOME/.config/myos/gtklock-dark.css"
 WALL="$HOME/myos/config/theme/wallpaper.png"
-if [[ "$THEME" == "light" ]]; then
-    CSS="$HOME/.config/myos/gtklock.css"
-    WALL="$HOME/myos/config/theme/wallpaper-light.png"
-fi
-[[ -f "$HOME/.config/myos/wallpaper-custom-$THEME" ]] && WALL="$HOME/.config/myos/wallpaper-custom-$THEME"
+[[ -f "$HOME/.config/myos/wallpaper-custom-dark" ]] && WALL="$HOME/.config/myos/wallpaper-custom-dark"
 
 EXTRA_ARGS=()
 for arg in "$@"; do

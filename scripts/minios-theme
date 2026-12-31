@@ -25,7 +25,7 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNT
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 
-WALL="$REPO_THEME/wallpaper-dark.png"
+WALL="$REPO_THEME/wallpaper.png"
 if [[ -f "$WALL" ]] && command -v swaybg >/dev/null 2>&1; then
   pkill -x swaybg 2>/dev/null || true
   nohup swaybg -i "$WALL" -m fill >/dev/null 2>&1 </dev/null &
