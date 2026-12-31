@@ -536,9 +536,9 @@ mod tests {
     fn finds_app_id_even_when_far_from_focused() {
         let pad = "x".repeat(400);
         let tree = format!(
-            r#"{{"nodes":[{{"app_id":"pcmanfm","focused":false}},{{"focused":true,"name":"{pad}","app_id":"minios-monitor"}}]}}"#
+            r#"{{"nodes":[{{"app_id":"pcmanfm","focused":false}},{{"focused":true,"name":"{pad}","app_id":"foot"}}]}}"#
         );
-        assert_eq!(focused_app_from_tree(&tree), "minios-monitor");
+        assert_eq!(focused_app_from_tree(&tree), "foot");
     }
 
     #[test]
