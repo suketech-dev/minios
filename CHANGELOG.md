@@ -1,5 +1,11 @@
 # Changelog — Minos (True Minimal)
 
+## v1.3.0 (2027-01-01)
+- **GPU Rendering & iOS Spring Motion**: Switched all 3 GTK4 shells (`myos-bar`, `myos-home`, `myos-launcher`) to `GSK_RENDERER=ngl` on Intel HD 6000 (0 GL errors) and added GPU-friendly spring micro-transitions (`config/theme/parts/dark/50-fluid-motion.css`).
+- **Firefox & Trackpad Fluidity**: Enabled native Wayland (`MOZ_ENABLE_WAYLAND=1`), GPU WebRender, Intel VA-API, Mass-Spring-Damper scroll physics + overscroll bounce, idle-I/O `libxul.so` page-cache pre-warm on boot, and tuned `libinput` touchpad physics.
+- **Zero-Blocking UI & Spotlight UX**: Made `myos-bar` EN/TH layout polling/toggle fully async (`gio::spawn_blocking`), upgraded Spotlight file cache to background pre-warm + stale-while-revalidate (`< 1ms` RAM lookup), and added automatic `Layer::Overlay` dismiss when a new app window opens.
+- **Codebase & Health Guardrails**: Split `myos-bar` into `power_menu.rs` and `status_poll.rs` (`main.rs` `864` → `371` LOC), constrained Vault/Focus pills cleanly inside the `26px` Top Bar island, and added Check #8 (live brand icon `cmp -s` sync) to `scripts/minios-health` (`8/8 PASS`).
+
 ## v1.2.0 (2027-01-01)
 - **Minos Brand & Visual Identity (r8)**: Rebranded user-facing OS name to Minos, deployed isometric 3D M vector logo pack (`#6366f1` indigo), refreshed `README.md` with custom pillar icons, and synced `gtklock` avatar (`686 B`) in `install.sh`.
 - **Spotlight Intelligence Phase 1**: Added subsequence fuzzy matching + RAM frecency (`fuzzy.rs`), instant local converter (`convert.rs`: units, bases, percentages, `#hex` RGB), and bilingual EN/TH natural-language intents.
