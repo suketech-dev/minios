@@ -136,26 +136,36 @@ window.bar-window, window.bar-window.background {
   background-color: rgba(255, 255, 255, 0.12);
   border-color: transparent;
 }
-.bar-vault-btn {
-  min-height: 24px;
+button.bar-vault-btn,
+button.bar-vault-btn.image-button {
+  min-height: 20px;
+  min-width: 24px;
   padding: 0 7px;
+  margin: 0;
   border-radius: 999px;
   border: none;
+  box-shadow: none;
+  background-image: none;
   color: #fbbf24;
-  background-color: rgba(251, 191, 36, 0.14);
+  background-color: rgba(251, 191, 36, 0.16);
 }
-.bar-vault-btn:hover {
-  background-color: rgba(251, 191, 36, 0.24);
+button.bar-vault-btn:hover,
+button.bar-vault-btn.image-button:hover {
+  background-color: rgba(251, 191, 36, 0.28);
 }
-.bar-focus-btn {
-  min-height: 24px;
+button.bar-focus-btn {
+  min-height: 20px;
+  min-width: 0;
   padding: 0 8px;
+  margin: 0;
   border-radius: 999px;
   border: none;
+  box-shadow: none;
+  background-image: none;
   color: #c7d2fe;
   background-color: rgba(129, 140, 248, 0.16);
 }
-.bar-focus-btn:hover {
+button.bar-focus-btn:hover {
   background-color: rgba(129, 140, 248, 0.28);
 }
 .bar-focus-text {
