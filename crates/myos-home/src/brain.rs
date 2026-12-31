@@ -366,7 +366,8 @@ pub fn execute(action: &BrainAction) {
 
 pub fn run_ai_cmd(prompt: &str) -> (i32, String) {
     let bin = if Path::new("/usr/local/bin/minios-ai").exists() { "/usr/local/bin/minios-ai" } else { "minios-ai" };
-    match Command::new(bin).args(["--cmd", prompt]).output() {
+    let full = crate::ai_ctx::expand_prompt(prompt);
+    match Command::new(bin).args(["--cmd", &full]).output() {
         Ok(o) => {
             let code = o.status.code().unwrap_or(1);
             let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
@@ -379,11 +380,15 @@ pub fn run_ai_cmd(prompt: &str) -> (i32, String) {
 
 pub fn run_ai_query(prompt: &str) -> (i32, String) {
     let bin = if Path::new("/usr/local/bin/minios-ai").exists() { "/usr/local/bin/minios-ai" } else { "minios-ai" };
-    match Command::new(bin).arg(prompt).output() {
+    let full = crate::ai_ctx::build_query_with_history(prompt);
+    match Command::new(bin).arg(&full).output() {
         Ok(o) => {
             let code = o.status.code().unwrap_or(1);
             let out = String::from_utf8_lossy(&o.stdout).trim().to_string();
             let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+            if code == 0 && !out.is_empty() {
+                crate::ai_ctx::record_turn(prompt, &out);
+            }
             (code, if !out.is_empty() { out } else { err })
         }
         Err(e) => (1, format!("Failed to launch minios-ai: {e}")),

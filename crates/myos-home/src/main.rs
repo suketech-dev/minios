@@ -1,3 +1,4 @@
+mod ai_ctx;
 mod brain;
 mod calc;
 mod convert;

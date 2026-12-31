@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gtk4::gio;
@@ -5,7 +6,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Label, Orientation};
 
-use crate::{brain, spawn_detached};
+use crate::{ai_ctx, brain, spawn_detached};
 
 pub(crate) fn show_ai_answer(box_w: &GtkBox, prompt: String) {
     while let Some(c) = box_w.first_child() { box_w.remove(&c); }
@@ -56,6 +57,14 @@ pub(crate) fn show_ai_answer(box_w: &GtkBox, prompt: String) {
             cb_c.set_label("Copied");
         });
         actions.append(&copy_btn);
+        let new_btn = Button::with_label("New Chat");
+        new_btn.add_css_class("home-ai-btn");
+        let nb_c = new_btn.clone();
+        new_btn.connect_clicked(move |_| {
+            ai_ctx::clear_history();
+            nb_c.set_label("Cleared");
+        });
+        actions.append(&new_btn);
         if code == 2 {
             let web_btn = Button::with_label("Open Gemini Web");
             web_btn.add_css_class("home-ai-btn");
@@ -102,14 +111,26 @@ pub(crate) fn show_ai_cmd_preview(box_w: &GtkBox, prompt: String, dismiss: Rc<dy
         let (code, cmd) = gio::spawn_blocking(move || brain::run_ai_cmd(&p_clone))
             .await
             .unwrap_or((1, "AI task interrupted".to_string()));
-        body.set_text(&cmd);
+        let danger = if code == 0 { ai_ctx::danger_reason(&cmd) } else { None };
+        if let Some(reason) = danger {
+            body.set_text(&format!("⚠ Caution: {reason}\n\n{cmd}"));
+        } else {
+            body.set_text(&cmd);
+        }
         if code == 0 && !cmd.is_empty() {
-            let run_btn = Button::with_label("Run in Terminal");
+            let run_btn = Button::with_label(if danger.is_some() { "Confirm Dangerous Run" } else { "Run in Terminal" });
             run_btn.add_css_class("home-ai-btn");
+            let armed = Rc::new(Cell::new(danger.is_none()));
             let cmd_r = cmd.clone();
             let b_r = box_c.clone();
             let dis_r = Rc::clone(&dismiss);
+            let rb_c = run_btn.clone();
             run_btn.connect_clicked(move |_| {
+                if !armed.get() {
+                    armed.set(true);
+                    rb_c.set_label("Click Again to Execute");
+                    return;
+                }
                 b_r.set_visible(false);
                 dis_r();
                 brain::execute(&brain::BrainAction::RunTerminal(cmd_r.clone()));
@@ -140,7 +161,7 @@ pub(crate) fn show_help_card(box_w: &GtkBox) {
     let hdr = Label::new(Some("Spotlight Commands & Shortcuts"));
     hdr.add_css_class("home-ai-header");
     hdr.set_xalign(0.0);
-    let text = "? <prompt>      Ask Gemini AI (inline card)
+    let text = "? <prompt>      Ask Gemini AI (supports @clip @sys @win, RAM memory)
 ! <task>        AI Shell Assistant (preview & run)
 > <cmd>         Run command in foot terminal
 w [filter]      Switch to an open window (wlrctl)
