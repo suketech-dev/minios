@@ -12,3 +12,8 @@ pub mod wifi;
 
 pub use command::{CommandOutput, CommandRunner, SystemRunner};
 pub use error::CoreError;
+
+pub fn focus_timer_path() -> std::path::PathBuf {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
+    std::path::PathBuf::from(dir).join("minios-focus-until")
+}

@@ -272,7 +272,7 @@ pub fn execute(action: &BrainAction) {
             spawn_detached_env("sh", &["-c", script], None, &[]);
         }
         BrainAction::FocusMode(on) => {
-            if !on { let _ = std::fs::remove_file(focus_timer_path()); }
+            if !on { let _ = std::fs::remove_file(myos_core::focus_timer_path()); }
             let flag = if on { "-a" } else { "-r" };
             let _ = Command::new("makoctl").args(["mode", flag, "do-not-disturb"]).status();
             if !on { toast("Focus Mode", "Notifications restored"); }
@@ -283,7 +283,7 @@ pub fn execute(action: &BrainAction) {
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
             let until = now.saturating_add(u64::from(mins) * 60);
-            let _ = std::fs::write(focus_timer_path(), until.to_string());
+            let _ = std::fs::write(myos_core::focus_timer_path(), until.to_string());
             let _ = Command::new("makoctl").args(["mode", "-a", "do-not-disturb"]).status();
         }
         BrainAction::SetScale(opt) => {
@@ -307,11 +307,6 @@ pub fn execute(action: &BrainAction) {
         }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp => {}
     });
-}
-
-fn focus_timer_path() -> PathBuf {
-    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
-    PathBuf::from(dir).join("minios-focus-until")
 }
 
 pub fn run_ai_cmd(prompt: &str) -> (i32, String) {

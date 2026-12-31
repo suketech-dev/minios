@@ -1,6 +1,7 @@
 mod about_ui;
 mod bt_popover;
 mod quick_popovers;
+mod status_pills;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
@@ -264,8 +265,7 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
     let tl = title.trim().to_ascii_lowercase();
     match id.as_str() {
         "firefox-esr" | "firefox" | "org.mozilla.firefox" => "Firefox".to_string(),
-        "pcmanfm" | "dev.minios.files" | "myos-files" => "Files".to_string(),
-        "minios-monitor" => "System Monitor".to_string(),
+        "pcmanfm" => "Files".to_string(),
         "foot" => {
             if tl.contains("top") || tl.contains("btop") || tl.contains("htop") {
                 "Monitor".to_string()
@@ -273,7 +273,6 @@ fn friendly_app_name(app_id: &str, title: &str) -> String {
                 "Terminal".to_string()
             }
         }
-        "myos-control" | "dev.minios.control" => "System Settings".to_string(),
         "xdg-desktop-portal-gtk" => "File Picker".to_string(),
         "myos-home" | "" => "Desktop".to_string(),
         _ => {
@@ -418,46 +417,8 @@ fn build_ui(app: &Application) {
     bat_box.append(&bat_img);
     bat_box.append(&bat_lbl);
 
-    let vault_img = Image::from_icon_name("lock-symbolic");
-    vault_img.set_pixel_size(14);
-    let vault_btn = Button::new();
-    vault_btn.set_child(Some(&vault_img));
-    vault_btn.add_css_class("bar-vault-btn");
-    vault_btn.set_tooltip_text(Some("Vault Unlocked — Click to Lock"));
-    vault_btn.set_visible(false);
-    let vb_click = vault_btn.clone();
-    vault_btn.connect_clicked(move |_| {
-        vb_click.set_visible(false);
-        spawn_reaped(
-            "sh",
-            &["-c", "minios-vault lock && notify-send -a MiniOS -t 2200 Vault Locked"],
-            false,
-        );
-    });
-
-    let focus_box = GtkBox::new(Orientation::Horizontal, 4);
-    focus_box.set_valign(Align::Center);
-    let focus_img = Image::from_icon_name("weather-clear-night-symbolic");
-    focus_img.set_pixel_size(13);
-    let focus_lbl = Label::new(Some("00:00"));
-    focus_lbl.add_css_class("bar-focus-text");
-    focus_box.append(&focus_img);
-    focus_box.append(&focus_lbl);
-    let focus_btn = Button::new();
-    focus_btn.set_child(Some(&focus_box));
-    focus_btn.add_css_class("bar-focus-btn");
-    focus_btn.set_tooltip_text(Some("Focus Timer — Click to Stop"));
-    focus_btn.set_visible(false);
-    let fb_click = focus_btn.clone();
-    focus_btn.connect_clicked(move |_| {
-        let _ = std::fs::remove_file(focus_timer_path());
-        fb_click.set_visible(false);
-        spawn_reaped(
-            "sh",
-            &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 2200 'Focus Timer' 'Stopped'"],
-            false,
-        );
-    });
+    let vault_btn = status_pills::build_vault_pill();
+    let (focus_btn, focus_lbl) = status_pills::build_focus_pill();
 
     right.append(&focus_btn);
     right.append(&vault_btn);
@@ -588,21 +549,21 @@ fn build_ui(app: &Application) {
     let bt_busy = Rc::new(Cell::new(false));
     bt_popover::refresh_bt_icon_async(&bt_btn, &bt_img, &bt_busy);
 
-    refresh_focus_timer(&focus_btn, &focus_lbl);
+    status_pills::refresh_focus_timer(&focus_btn, &focus_lbl);
     let f_btn_t = focus_btn.clone();
     let f_lbl_t = focus_lbl.clone();
     glib::timeout_add_local(Duration::from_secs(1), move || {
-        refresh_focus_timer(&f_btn_t, &f_lbl_t);
+        status_pills::refresh_focus_timer(&f_btn_t, &f_lbl_t);
         glib::ControlFlow::Continue
     });
     let vault_busy = Rc::new(Cell::new(false));
-    refresh_vault_async(&vault_btn, &vault_busy);
+    status_pills::refresh_vault_async(&vault_btn, &vault_busy);
     let clock_clone = clock_label.clone();
     let vault_clone = vault_btn.clone();
     let vault_busy_t = Rc::clone(&vault_busy);
     glib::timeout_add_local(Duration::from_secs(5), move || {
         refresh_clock(&clock_clone);
-        refresh_vault_async(&vault_clone, &vault_busy_t);
+        status_pills::refresh_vault_async(&vault_clone, &vault_busy_t);
         glib::ControlFlow::Continue
     });
 
@@ -746,63 +707,6 @@ fn query_wifi_state() -> (&'static str, String) {
             "Wi-Fi: Unavailable".to_string(),
         ),
     }
-}
-
-fn focus_timer_path() -> std::path::PathBuf {
-    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
-    std::path::PathBuf::from(dir).join("minios-focus-until")
-}
-
-fn refresh_focus_timer(btn: &Button, lbl: &Label) {
-    let path = focus_timer_path();
-    let Ok(raw) = std::fs::read_to_string(&path) else {
-        btn.set_visible(false);
-        return;
-    };
-    let Ok(until) = raw.trim().parse::<u64>() else {
-        btn.set_visible(false);
-        return;
-    };
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    if until > now {
-        let rem = until - now;
-        let text = if rem >= 3600 {
-            format!("{}:{:02}:{:02}", rem / 3600, (rem % 3600) / 60, rem % 60)
-        } else {
-            format!("{:02}:{:02}", rem / 60, rem % 60)
-        };
-        lbl.set_text(&text);
-        btn.set_visible(true);
-    } else {
-        let _ = std::fs::remove_file(&path);
-        btn.set_visible(false);
-        spawn_reaped(
-            "sh",
-            &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 4000 'Focus Complete' 'Time is up'"],
-            false,
-        );
-    }
-}
-
-fn refresh_vault_async(vault_btn: &Button, busy: &Rc<Cell<bool>>) {
-    if busy.replace(true) {
-        return;
-    }
-    let btn = vault_btn.clone();
-    let flag = Rc::clone(busy);
-    glib::spawn_future_local(async move {
-        if let Ok(unlocked) = gio::spawn_blocking(|| {
-            myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED"
-        })
-        .await
-        {
-            btn.set_visible(unlocked);
-        }
-        flag.set(false);
-    });
 }
 
 fn refresh_wifi_async(wifi_btn: &MenuButton, wifi_img: &Image, busy: &Rc<Cell<bool>>) {
@@ -955,7 +859,7 @@ mod tests {
 
     #[test]
     fn maps_known_app_ids() {
-        assert_eq!(friendly_app_name("minios-monitor", "top"), "System Monitor");
+        assert_eq!(friendly_app_name("foot", "htop"), "Monitor");
         assert_eq!(friendly_app_name("pcmanfm", "popsuke"), "Files");
         assert_eq!(friendly_app_name("foot", "~"), "Terminal");
         assert_eq!(friendly_app_name("firefox-esr", "New Tab"), "Firefox");
