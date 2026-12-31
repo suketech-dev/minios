@@ -39,6 +39,11 @@
       <tap>yes</tap>
       <tapButtonMap>lrm</tapButtonMap>
       <middleEmulation>yes</middleEmulation>
+      <accelProfile>adaptive</accelProfile>
+      <pointerSpeed>0.15</pointerSpeed>
+      <scrollFactor>0.85</scrollFactor>
+      <disableWhileTyping>yes</disableWhileTyping>
+      <drag>yes</drag>
     </device>
   </libinput>
 
