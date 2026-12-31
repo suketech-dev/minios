@@ -151,6 +151,7 @@ scale <v>|auto  HiDPI scale (1, 1.25, 1.5, 2, auto)
 vol N / mute    Volume & mute control
 bright N        Display brightness (5-100%)
 night on|off    Night Shift 4200K (wlsunset)
+vault backup    Backup encrypted Vault -> ~/Backups
 sleep / reboot / shutdown   Power controls
 
 Shortcuts: Alt+Space / Super+S (Spotlight) · Super+Space (EN/TH) · Super+L (Lock)";

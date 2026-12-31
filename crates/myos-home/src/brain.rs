@@ -32,6 +32,7 @@ pub enum BrainAction {
     FocusTimer(u16),
     SetScale(Option<u16>),
     ShowHelp,
+    VaultBackup,
 }
 
 #[derive(Clone, Debug)]
@@ -150,6 +151,7 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
             Some(item(format!("Set Display Scale to {:.2}x", f32::from(pct) / 100.0), "display-brightness-symbolic", BrainAction::SetScale(Some(pct))))
         }
         ("help" | "cmds" | "?cmds" | "?", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
+        ("vault", Some("backup"), None) | ("backup", Some("vault"), None) => Some(item("Backup Encrypted Vault -> ~/Backups", "lock-symbolic", BrainAction::VaultBackup)),
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
     }
@@ -305,6 +307,19 @@ pub fn execute(action: &BrainAction) {
             let _ = Command::new("minios-hw-profile").status();
             toast("Display Scale", &msg);
         }
+        BrainAction::VaultBackup => {
+            match Command::new("minios-vault").arg("backup").output() {
+                Ok(o) if o.status.success() => {
+                    let msg = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                    toast("Vault Backup", if msg.is_empty() { "Saved to ~/Backups" } else { &msg });
+                }
+                Ok(o) => {
+                    let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
+                    toast("Vault Backup Failed", if err.is_empty() { "Could not back up Vault" } else { &err });
+                }
+                Err(_) => toast("Vault Backup Failed", "minios-vault not found"),
+            }
+        }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp => {}
     });
 }
@@ -363,6 +378,8 @@ mod tests {
         assert_eq!(parse_command("scale 9").map(|m| m.action), None);
         assert_eq!(parse_command("help").map(|m| m.action), Some(BrainAction::ShowHelp));
         assert_eq!(parse_command("?cmds").map(|m| m.action), Some(BrainAction::ShowHelp));
+        assert_eq!(parse_command("vault backup").map(|m| m.action), Some(BrainAction::VaultBackup));
+        assert_eq!(parse_command("backup vault").map(|m| m.action), Some(BrainAction::VaultBackup));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {
