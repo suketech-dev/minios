@@ -72,19 +72,24 @@ pub fn start_clipboard_watcher() {
 
 
 fn parse_toplevel_list(out: &str, filter: &str, max_hits: usize) -> Vec<BrainMatch> {
-    let needle = filter.trim().to_lowercase();
-    out.lines()
+    let needle = filter.trim();
+    let mut hits: Vec<(i32, BrainMatch)> = out.lines()
         .filter_map(|ln| ln.split_once(':'))
         .map(|(a, t)| (a.trim(), t.trim()))
         .filter(|(a, _)| !a.is_empty() && !matches!(*a, "myos-home" | "myos-bar" | "myos-launcher"))
-        .filter(|(a, t)| needle.is_empty() || a.to_lowercase().contains(&needle) || t.to_lowercase().contains(&needle))
-        .take(max_hits)
-        .map(|(a, t)| {
+        .filter_map(|(a, t)| {
             let preview: String = t.chars().take(36).collect();
             let lbl = if preview.is_empty() { format!("Window: {a}") } else { format!("Window: {preview} ({a})") };
-            item(lbl, "object-select-symbolic", BrainAction::FocusWindow { app_id: a.to_string(), title: t.to_string() })
+            let s = if needle.is_empty() {
+                crate::fuzzy::frecency_bonus(&lbl)
+            } else {
+                crate::fuzzy::score(needle, a).max(crate::fuzzy::score(needle, t))? + crate::fuzzy::frecency_bonus(&lbl)
+            };
+            Some((s, item(lbl, "object-select-symbolic", BrainAction::FocusWindow { app_id: a.to_string(), title: t.to_string() })))
         })
-        .collect()
+        .collect();
+    hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.label.cmp(&b.1.label)));
+    hits.into_iter().take(max_hits).map(|(_, m)| m).collect()
 }
 
 pub fn search_windows(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
@@ -134,25 +139,25 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
     let head = parts.next()?;
     let arg = parts.next();
     match (head, arg, parts.next()) {
-        ("vol" | "volume", Some(n), None) => {
+        ("vol" | "volume" | "เสียง", Some(n), None) => {
             let v: u8 = n.trim_end_matches('%').parse().ok()?;
             if v <= 100 { Some(item(format!("Set Volume to {v}%"), "audio-volume-high-symbolic", BrainAction::SetVolume(v))) } else { None }
         }
-        ("mute" | "unmute", None, None) => Some(item("Toggle Mute", "audio-volume-muted-symbolic", BrainAction::ToggleMute)),
-        ("bright" | "brightness", Some(n), None) => {
+        ("mute" | "unmute" | "ปิดเสียง" | "เปิดเสียง", None, None) => Some(item("Toggle Mute", "audio-volume-muted-symbolic", BrainAction::ToggleMute)),
+        ("bright" | "brightness" | "แสง" | "ความสว่าง", Some(n), None) => {
             let v: u8 = n.trim_end_matches('%').parse().ok()?;
             if (5..=100).contains(&v) { Some(item(format!("Set Brightness to {v}%"), "display-brightness-symbolic", BrainAction::SetBrightness(v))) } else { None }
         }
-        ("night" | "nightshift", Some("on"), None) => Some(item("Enable Night Shift (4200K)", "weather-clear-night-symbolic", BrainAction::NightShift(true))),
-        ("night" | "nightshift", Some("off"), None) => Some(item("Disable Night Shift", "weather-clear-symbolic", BrainAction::NightShift(false))),
-        ("sleep" | "suspend", None, None) => Some(item("Sleep (Suspend)", "sleep-symbolic", BrainAction::Power(PowerKind::Suspend))),
-        ("reboot" | "restart", None, None) => Some(item("Restart Computer", "reboot-symbolic", BrainAction::Power(PowerKind::Reboot))),
-        ("shutdown" | "poweroff", None, None) => Some(item("Shut Down Computer", "system-shutdown-symbolic", BrainAction::Power(PowerKind::PowerOff))),
-        ("shot" | "screenshot", None | Some("area"), None) => Some(item("Screenshot Area -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(false))),
-        ("shot" | "screenshot", Some("full"), None) => Some(item("Screenshot Full Screen -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(true))),
-        ("focus", Some("on"), None) | ("dnd", None | Some("on"), None) => Some(item("Enable Focus Mode (Mute Notifications)", "weather-clear-night-symbolic", BrainAction::FocusMode(true))),
-        ("focus" | "dnd", Some("off" | "stop"), None) => Some(item("Stop Focus Mode / Timer (Restore Notifications)", "weather-clear-symbolic", BrainAction::FocusMode(false))),
-        ("focus", Some(n), None) => {
+        ("night" | "nightshift", Some("on"), None) | ("โหมดกลางคืน", None | Some("เปิด"), None) => Some(item("Enable Night Shift (4200K)", "weather-clear-night-symbolic", BrainAction::NightShift(true))),
+        ("night" | "nightshift", Some("off"), None) | ("ปิดโหมดกลางคืน", None, None) | ("โหมดกลางคืน", Some("ปิด"), None) => Some(item("Disable Night Shift", "weather-clear-symbolic", BrainAction::NightShift(false))),
+        ("sleep" | "suspend" | "พักเครื่อง", None, None) => Some(item("Sleep (Suspend)", "sleep-symbolic", BrainAction::Power(PowerKind::Suspend))),
+        ("reboot" | "restart" | "รีสตาร์ท", None, None) => Some(item("Restart Computer", "reboot-symbolic", BrainAction::Power(PowerKind::Reboot))),
+        ("shutdown" | "poweroff" | "ปิดเครื่อง", None, None) => Some(item("Shut Down Computer", "system-shutdown-symbolic", BrainAction::Power(PowerKind::PowerOff))),
+        ("shot" | "screenshot" | "แคปจอ", None | Some("area"), None) => Some(item("Screenshot Area -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(false))),
+        ("shot" | "screenshot", Some("full"), None) | ("แคปทั้งจอ", None, None) => Some(item("Screenshot Full Screen -> Clipboard", "edit-find-symbolic", BrainAction::Screenshot(true))),
+        ("focus", Some("on"), None) | ("dnd", None | Some("on"), None) | ("โฟกัส", None | Some("เปิด"), None) => Some(item("Enable Focus Mode (Mute Notifications)", "weather-clear-night-symbolic", BrainAction::FocusMode(true))),
+        ("focus" | "dnd", Some("off" | "stop"), None) | ("หยุดโฟกัส" | "ปิดโฟกัส", None, None) | ("โฟกัส", Some("ปิด" | "หยุด"), None) => Some(item("Stop Focus Mode / Timer (Restore Notifications)", "weather-clear-symbolic", BrainAction::FocusMode(false))),
+        ("focus" | "โฟกัส", Some(n), None | Some("นาที")) => {
             let mins: u16 = n.trim_end_matches('m').parse().ok()?;
             if (1..=240).contains(&mins) {
                 Some(item(format!("Focus Timer {mins}m (DND on)"), "weather-clear-night-symbolic", BrainAction::FocusTimer(mins)))
@@ -170,9 +175,9 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
             };
             Some(item(format!("Set Display Scale to {:.2}x", f32::from(pct) / 100.0), "display-brightness-symbolic", BrainAction::SetScale(Some(pct))))
         }
-        ("sys" | "status" | "info" | "ip", None, None) => Some(item("System Status (RAM · Battery · IP · Vault)", "search-symbolic", BrainAction::ShowStatus)),
-        ("help" | "cmds" | "?cmds" | "?", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
-        ("vault", Some("backup"), None) | ("backup", Some("vault"), None) => Some(item("Backup Encrypted Vault -> ~/Backups", "lock-symbolic", BrainAction::VaultBackup)),
+        ("sys" | "status" | "info" | "ip" | "สถานะ" | "ไอพี", None, None) => Some(item("System Status (RAM · Battery · IP · Vault)", "search-symbolic", BrainAction::ShowStatus)),
+        ("help" | "cmds" | "?cmds" | "?" | "ช่วยเหลือ" | "คำสั่ง", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
+        ("vault", Some("backup"), None) | ("backup", Some("vault"), None) | ("สำรอง" | "แบ็คอัพ", Some("vault"), None) => Some(item("Backup Encrypted Vault -> ~/Backups", "lock-symbolic", BrainAction::VaultBackup)),
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
         _ => None,
     }
@@ -212,8 +217,12 @@ pub fn search_files(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
     let stale = guard.as_ref().is_none_or(|c| c.updated.elapsed() > Duration::from_secs(30));
     if stale { *guard = Some(FileCache { updated: Instant::now(), entries: build_file_cache(&home) }); }
     guard.as_ref().map(|c| {
-        c.entries.iter().filter(|e| e.name_lower.contains(&needle)).take(max_hits)
-            .map(|e| item(e.label.clone(), if e.is_dir { "folder" } else { "text-x-generic" }, BrainAction::OpenPath(e.path.clone())))
+        let mut hits: Vec<(i32, &CachedEntry)> = c.entries.iter()
+            .filter_map(|e| crate::fuzzy::score(&needle, &e.name_lower).map(|s| (s + crate::fuzzy::frecency_bonus(&e.label), e)))
+            .collect();
+        hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name_lower.cmp(&b.1.name_lower)));
+        hits.into_iter().take(max_hits)
+            .map(|(_, e)| item(e.label.clone(), if e.is_dir { "folder" } else { "text-x-generic" }, BrainAction::OpenPath(e.path.clone())))
             .collect()
     }).unwrap_or_default()
 }
@@ -414,6 +423,16 @@ mod tests {
         assert_eq!(parse_command("sys").map(|m| m.action), Some(BrainAction::ShowStatus));
         assert_eq!(parse_command("ip").map(|m| m.action), Some(BrainAction::ShowStatus));
     }
+    #[test]
+    fn parses_thai_natural_commands() {
+        assert_eq!(parse_command("เสียง 40").map(|m| m.action), Some(BrainAction::SetVolume(40)));
+        assert_eq!(parse_command("ปิดเสียง").map(|m| m.action), Some(BrainAction::ToggleMute));
+        assert_eq!(parse_command("แสง 70").map(|m| m.action), Some(BrainAction::SetBrightness(70)));
+        assert_eq!(parse_command("โฟกัส 25 นาที").map(|m| m.action), Some(BrainAction::FocusTimer(25)));
+        assert_eq!(parse_command("แคปทั้งจอ").map(|m| m.action), Some(BrainAction::Screenshot(true)));
+        assert_eq!(parse_command("สถานะ").map(|m| m.action), Some(BrainAction::ShowStatus));
+    }
+
     #[test]
     fn parses_wlrctl_toplevels() {
         let sample = "myos-bar: bar\nfirefox-esr: Rust: Docs — Firefox\nfoot: popsuke@minios\n";

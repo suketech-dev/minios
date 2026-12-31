@@ -1,5 +1,7 @@
 mod brain;
 mod calc;
+mod convert;
+mod fuzzy;
 mod cards;
 mod home_view;
 
@@ -52,28 +54,28 @@ struct AppDef {
 const APPS: &[AppDef] = &[
     AppDef {
         name: "Terminal",
-        keywords: &["terminal", "term", "foot", "shell", "bash", "cmd"],
+        keywords: &["terminal", "term", "foot", "shell", "bash", "cmd", "เทอร์มินัล"],
         icon_file: "terminal.svg",
         fallback_icon: "utilities-terminal-symbolic",
         action: || SearchAction::App("1", "foot", &["foot"]),
     },
     AppDef {
         name: "Firefox",
-        keywords: &["firefox", "browser", "web", "internet"],
+        keywords: &["firefox", "browser", "web", "internet", "เว็บ", "เบราว์เซอร์"],
         icon_file: "browser.svg",
         fallback_icon: "web-browser-symbolic",
         action: || SearchAction::App("2", "firefox-esr", &["firefox-esr"]),
     },
     AppDef {
         name: "Files",
-        keywords: &["files", "file", "pcmanfm", "folder", "finder"],
+        keywords: &["files", "file", "pcmanfm", "folder", "finder", "ไฟล์", "โฟลเดอร์"],
         icon_file: "files.svg",
         fallback_icon: "system-file-manager-symbolic",
         action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
     },
     AppDef {
         name: "Open Vault",
-        keywords: &["vault", "unlock", "encrypted", "secret", "privacy"],
+        keywords: &["vault", "unlock", "encrypted", "secret", "privacy", "ตู้เซฟ"],
         icon_file: "",
         fallback_icon: "changes-prevent-symbolic",
         action: || SearchAction::Command(&["foot", "-e", "minios-vault", "open"]),
@@ -87,7 +89,7 @@ const APPS: &[AppDef] = &[
     },
     AppDef {
         name: "Lock Screen",
-        keywords: &["lock", "gtklock", "sleep"],
+        keywords: &["lock", "gtklock", "sleep", "ล็อกจอ"],
         icon_file: "",
         fallback_icon: "lock-symbolic",
         action: || SearchAction::Command(&["minios-lock"]),
@@ -165,21 +167,14 @@ fn percent_encode(s: &str) -> String {
     out
 }
 
-fn match_rank(app: &AppDef, lower: &str) -> Option<u8> {
-    let name = app.name.to_lowercase();
-    if name.starts_with(lower) {
-        return Some(0);
-    }
-    if name.split_whitespace().any(|w| w.starts_with(lower)) {
-        return Some(1);
-    }
-    if name.contains(lower) {
-        return Some(2);
-    }
-    if lower.chars().count() >= 2 && app.keywords.iter().any(|k| k.starts_with(lower) || k.contains(lower)) {
-        return Some(3);
-    }
-    None
+fn match_rank(app: &AppDef, query: &str) -> Option<i32> {
+    let name_score = fuzzy::score(query, app.name).map(|s| s + 40);
+    let kw_score = if query.chars().count() >= 2 {
+        app.keywords.iter().filter_map(|k| fuzzy::score(query, k)).max()
+    } else {
+        None
+    };
+    name_score.max(kw_score).map(|s| s + fuzzy::frecency_bonus(app.name))
 }
 
 fn build_results(raw: &str) -> Vec<SearchItem> {
@@ -188,11 +183,11 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         return Vec::new();
     }
     let lower = q.to_lowercase();
-    let mut scored: Vec<(u8, &AppDef)> = APPS
+    let mut scored: Vec<(i32, &AppDef)> = APPS
         .iter()
         .filter_map(|app| match_rank(app, &lower).map(|r| (r, app)))
         .collect();
-    scored.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(b.1.name)));
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(b.1.name)));
 
     let mut items: Vec<SearchItem> = Vec::new();
     let to_item = |m: brain::BrainMatch| SearchItem {
@@ -239,6 +234,8 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
     }
     if let Some(ans) = calc::eval_expr(q) {
         items.push(SearchItem { label: format!("= {ans}  (Enter to copy)"), icon_file: "", fallback_icon: "object-select-symbolic", action: SearchAction::CopyText(ans) });
+    } else if let Some(hit) = convert::eval_convert(q) {
+        items.push(SearchItem { label: format!("= {}  (Enter to copy)", hit.display), icon_file: "", fallback_icon: "object-select-symbolic", action: SearchAction::CopyText(hit.copy_value) });
     }
     let rem = MAX_RESULTS.saturating_sub(1 + items.len());
     items.extend(scored.into_iter().take(rem).map(|(_, app)| SearchItem {
@@ -351,6 +348,7 @@ fn render_results(
         btn.set_child(Some(&row));
 
         let act = item.action.clone();
+        let lbl_key = item.label.clone();
         let entry_c = search_entry.clone();
         let box_c = box_w.clone();
         let dis_c = Rc::clone(dismiss_overlay);
@@ -366,6 +364,7 @@ fn render_results(
             } else if let SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff))) = act {
                 cards::show_power_confirm(&box_c, k);
             } else {
+                fuzzy::record_use(&lbl_key);
                 run_action(&act);
                 dis_c();
                 entry_c.set_text("");
@@ -447,7 +446,8 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     view.search.connect_activate(move |entry| {
         win_act.set_keyboard_mode(KeyboardMode::OnDemand);
         excl_act.set(false);
-        let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
+        let picked_pair = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| (i.label.clone(), i.action.clone())) };
+        let picked = picked_pair.as_ref().map(|(_, a)| a.clone());
         if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowStatus))) {
             cards::show_status_card(&rb_act);
         } else if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowHelp))) {
@@ -459,7 +459,7 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         } else if let Some(SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff)))) = picked {
             cards::show_power_confirm(&rb_act, k);
         } else {
-            if let Some(act) = picked { run_action(&act); }
+            if let Some((lbl_key, act)) = picked_pair { fuzzy::record_use(&lbl_key); run_action(&act); }
             if win_act.layer() == Layer::Overlay {
                 win_act.set_layer(Layer::Bottom);
                 win_act.remove_css_class("home-overlay-dim");
@@ -654,10 +654,12 @@ mod tests {
             fallback_icon: "",
             action: || super::SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
         };
-        assert_eq!(match_rank(term, "term"), Some(0));
-        assert_eq!(match_rank(&sample, "man"), Some(1));
-        assert_eq!(match_rank(term, "min"), Some(2));
-        assert_eq!(match_rank(&sample, "find"), Some(3));
+        let prefix = match_rank(term, "term").unwrap_or(-999);
+        let word = match_rank(&sample, "man").unwrap_or(-999);
+        let mid = match_rank(term, "min").unwrap_or(-999);
+        assert!(prefix > word && word > mid);
+        assert!(match_rank(&sample, "find").is_some());
+        assert!(match_rank(term, "trml").is_some());
         assert_eq!(match_rank(term, "x"), None);
     }
 
