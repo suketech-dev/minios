@@ -1,5 +1,6 @@
 mod brain;
 mod calc;
+mod cards;
 mod home_view;
 
 use std::cell::{Cell, RefCell};
@@ -146,7 +147,7 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
     myos_ui::load_icon(icon_file, fallback, 20)
 }
 
-fn spawn_detached(cmd: &str, args: &[&str]) {
+pub(crate) fn spawn_detached(cmd: &str, args: &[&str]) {
     myos_core::proc::spawn_detached_env(cmd, args, None, &[("GSK_RENDERER", "cairo")]);
 }
 
@@ -291,211 +292,6 @@ fn run_action(action: &SearchAction) {
     }
 }
 
-fn show_ai_answer(box_w: &GtkBox, prompt: String) {
-    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("home-ai-card");
-    let hdr = Label::new(Some(&format!("AI  ·  {prompt}")));
-    hdr.add_css_class("home-ai-header");
-    hdr.set_xalign(0.0);
-    hdr.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-    hdr.set_width_chars(1);
-    hdr.set_max_width_chars(38);
-    let body = Label::new(Some("Thinking…"));
-    body.add_css_class("home-ai-body");
-    body.set_xalign(0.0);
-    body.set_wrap(true);
-    body.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
-    body.set_width_chars(1);
-    body.set_max_width_chars(46);
-    body.set_selectable(true);
-    let actions = GtkBox::new(Orientation::Horizontal, 8);
-    actions.set_visible(false);
-    let scroller = gtk4::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .propagate_natural_height(true)
-        .max_content_height(240)
-        .child(&body)
-        .build();
-    card.append(&hdr);
-    card.append(&scroller);
-    card.append(&actions);
-    box_w.append(&card);
-    box_w.set_visible(true);
-
-    let box_c = box_w.clone();
-    glib::MainContext::default().spawn_local(async move {
-        let p_clone = prompt.clone();
-        let (code, text) = gio::spawn_blocking(move || brain::run_ai_query(&p_clone))
-            .await
-            .unwrap_or((1, "AI task interrupted".to_string()));
-        body.set_text(&text);
-        let copy_btn = Button::with_label("Copy");
-        copy_btn.add_css_class("home-ai-btn");
-        let txt_c = text.clone();
-        let cb_c = copy_btn.clone();
-        copy_btn.connect_clicked(move |_| {
-            spawn_detached("wl-copy", &["--", &txt_c]);
-            cb_c.set_label("Copied");
-        });
-        actions.append(&copy_btn);
-        if code == 2 {
-            let web_btn = Button::with_label("Open Gemini Web");
-            web_btn.add_css_class("home-ai-btn");
-            web_btn.connect_clicked(|_| spawn_detached("firefox-esr", &["https://gemini.google.com/app"]));
-            actions.append(&web_btn);
-        }
-        let close_btn = Button::with_label("Close");
-        close_btn.add_css_class("home-ai-btn");
-        close_btn.connect_clicked(move |_| box_c.set_visible(false));
-        actions.append(&close_btn);
-        actions.set_visible(true);
-    });
-}
-
-fn show_ai_cmd_preview(box_w: &GtkBox, prompt: String, dismiss: Rc<dyn Fn()>) {
-    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("home-ai-card");
-    let hdr = Label::new(Some(&format!("AI Command  ·  {prompt}")));
-    hdr.add_css_class("home-ai-header");
-    hdr.set_xalign(0.0);
-    hdr.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-    hdr.set_width_chars(1);
-    hdr.set_max_width_chars(38);
-    let body = Label::new(Some("Generating command…"));
-    body.add_css_class("home-ai-body");
-    body.set_xalign(0.0);
-    body.set_wrap(true);
-    body.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
-    body.set_width_chars(1);
-    body.set_max_width_chars(46);
-    body.set_selectable(true);
-    let actions = GtkBox::new(Orientation::Horizontal, 8);
-    actions.set_visible(false);
-    card.append(&hdr);
-    card.append(&body);
-    card.append(&actions);
-    box_w.append(&card);
-    box_w.set_visible(true);
-
-    let box_c = box_w.clone();
-    glib::MainContext::default().spawn_local(async move {
-        let p_clone = prompt.clone();
-        let (code, cmd) = gio::spawn_blocking(move || brain::run_ai_cmd(&p_clone))
-            .await
-            .unwrap_or((1, "AI task interrupted".to_string()));
-        body.set_text(&cmd);
-        if code == 0 && !cmd.is_empty() {
-            let run_btn = Button::with_label("Run in Terminal");
-            run_btn.add_css_class("home-ai-btn");
-            let cmd_r = cmd.clone();
-            let b_r = box_c.clone();
-            let dis_r = Rc::clone(&dismiss);
-            run_btn.connect_clicked(move |_| {
-                b_r.set_visible(false);
-                dis_r();
-                brain::execute(&brain::BrainAction::RunTerminal(cmd_r.clone()));
-            });
-            actions.append(&run_btn);
-        }
-        let copy_btn = Button::with_label("Copy");
-        copy_btn.add_css_class("home-ai-btn");
-        let cmd_c = cmd.clone();
-        let cb_c = copy_btn.clone();
-        copy_btn.connect_clicked(move |_| {
-            spawn_detached("wl-copy", &["--", &cmd_c]);
-            cb_c.set_label("Copied");
-        });
-        actions.append(&copy_btn);
-        let cancel_btn = Button::with_label("Cancel");
-        cancel_btn.add_css_class("home-ai-btn");
-        cancel_btn.connect_clicked(move |_| box_c.set_visible(false));
-        actions.append(&cancel_btn);
-        actions.set_visible(true);
-    });
-}
-
-fn show_help_card(box_w: &GtkBox) {
-    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("home-ai-card");
-    let hdr = Label::new(Some("Spotlight Commands & Shortcuts"));
-    hdr.add_css_class("home-ai-header");
-    hdr.set_xalign(0.0);
-    let text = "? <prompt>      Ask Gemini AI (inline card)
-! <task>        AI Shell Assistant (preview & run)
-> <cmd>         Run command in foot terminal
-f <query>       Search local files (30s cache)
-clip [q|clear]  RAM-only clipboard history
-shot [full]     Screenshot area / full -> clipboard
-focus <m>|stop  Focus timer (Top Bar) + auto DND
-scale <v>|auto  HiDPI scale (1, 1.25, 1.5, 2, auto)
-vol N / mute    Volume & mute control
-bright N        Display brightness (5-100%)
-night on|off    Night Shift 4200K (wlsunset)
-sleep / reboot / shutdown   Power controls
-
-Shortcuts: Alt+Space / Super+S (Spotlight) · Super+Space (EN/TH) · Super+L (Lock)";
-    let body = Label::new(Some(text));
-    body.add_css_class("home-ai-body");
-    body.set_xalign(0.0);
-    body.set_wrap(true);
-    body.set_selectable(true);
-    let sc = gtk4::ScrolledWindow::new();
-    sc.set_policy(gtk4::PolicyType::Never, gtk4::PolicyType::Automatic);
-    sc.set_propagate_natural_height(true);
-    sc.set_max_content_height(240);
-    sc.set_child(Some(&body));
-    let close = Button::with_label("Close");
-    close.add_css_class("home-ai-btn");
-    close.set_halign(Align::Start);
-    let b1 = box_w.clone();
-    close.connect_clicked(move |_| b1.set_visible(false));
-    card.append(&hdr);
-    card.append(&sc);
-    card.append(&close);
-    box_w.append(&card);
-    box_w.set_visible(true);
-}
-
-fn show_power_confirm(box_w: &GtkBox, kind: brain::PowerKind) {
-    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
-    let (title, btn_lbl) = match kind {
-        brain::PowerKind::Reboot => ("Restart this computer now?", "Restart"),
-        brain::PowerKind::PowerOff => ("Shut down this computer now?", "Shut Down"),
-        brain::PowerKind::Suspend => ("Suspend this computer?", "Sleep"),
-    };
-    let card = GtkBox::new(Orientation::Vertical, 8);
-    card.add_css_class("home-ai-card");
-    let hdr = Label::new(Some("Confirm System Action"));
-    hdr.add_css_class("home-ai-header");
-    hdr.set_xalign(0.0);
-    let msg = Label::new(Some(title));
-    msg.add_css_class("home-ai-body");
-    msg.set_xalign(0.0);
-    let actions = GtkBox::new(Orientation::Horizontal, 8);
-    let ok = Button::with_label(btn_lbl);
-    ok.add_css_class("home-ai-btn");
-    let b1 = box_w.clone();
-    ok.connect_clicked(move |_| {
-        b1.set_visible(false);
-        brain::execute(&brain::BrainAction::Power(kind));
-    });
-    let cancel = Button::with_label("Cancel");
-    cancel.add_css_class("home-ai-btn");
-    let b2 = box_w.clone();
-    cancel.connect_clicked(move |_| b2.set_visible(false));
-    actions.append(&ok);
-    actions.append(&cancel);
-    card.append(&hdr);
-    card.append(&msg);
-    card.append(&actions);
-    box_w.append(&card);
-    box_w.set_visible(true);
-}
-
 fn update_selection(rows: &[Button], idx: usize) {
     for (i, btn) in rows.iter().enumerate() {
         if i == idx {
@@ -555,13 +351,13 @@ fn render_results(
         let dis_c = Rc::clone(dismiss_overlay);
         btn.connect_clicked(move |_| {
             if matches!(act, SearchAction::Brain(brain::BrainAction::ShowHelp)) {
-                show_help_card(&box_c);
+                cards::show_help_card(&box_c);
             } else if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
-                show_ai_answer(&box_c, p.clone());
+                cards::show_ai_answer(&box_c, p.clone());
             } else if let SearchAction::Brain(brain::BrainAction::AiCommand(ref p)) = act {
-                show_ai_cmd_preview(&box_c, p.clone(), Rc::clone(&dis_c));
+                cards::show_ai_cmd_preview(&box_c, p.clone(), Rc::clone(&dis_c));
             } else if let SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff))) = act {
-                show_power_confirm(&box_c, k);
+                cards::show_power_confirm(&box_c, k);
             } else {
                 run_action(&act);
                 dis_c();
@@ -646,13 +442,13 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         excl_act.set(false);
         let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
         if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowHelp))) {
-            show_help_card(&rb_act);
+            cards::show_help_card(&rb_act);
         } else if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
-            show_ai_answer(&rb_act, p);
+            cards::show_ai_answer(&rb_act, p);
         } else if let Some(SearchAction::Brain(brain::BrainAction::AiCommand(p))) = picked {
-            show_ai_cmd_preview(&rb_act, p, Rc::clone(&dis_act));
+            cards::show_ai_cmd_preview(&rb_act, p, Rc::clone(&dis_act));
         } else if let Some(SearchAction::Brain(brain::BrainAction::Power(k @ (brain::PowerKind::Reboot | brain::PowerKind::PowerOff)))) = picked {
-            show_power_confirm(&rb_act, k);
+            cards::show_power_confirm(&rb_act, k);
         } else {
             if let Some(act) = picked { run_action(&act); }
             if win_act.layer() == Layer::Overlay {
