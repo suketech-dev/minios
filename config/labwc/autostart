@@ -22,3 +22,6 @@ swayidle -w \
   before-sleep 'minios-lock' >/dev/null 2>&1 &
 # Portable hardware auto-profile (HiDPI scale & backlight floor)
 minios-hw-profile >/dev/null 2>&1 &
+
+# Pre-warm Firefox libs into page cache on idle I/O
+(sleep 4; ionice -c3 nice -n 19 cat /usr/lib/firefox-esr/libxul.so /usr/lib/firefox-esr/omni.ja /usr/lib/firefox-esr/browser/omni.ja >/dev/null 2>&1) &
