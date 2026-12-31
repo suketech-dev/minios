@@ -217,6 +217,11 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         items.push(SearchItem { label: format!("Search the web for \"{q}\""), icon_file: "browser.svg", fallback_icon: "system-search-symbolic", action: SearchAction::WebSearch(q.to_string()) });
         return items;
     }
+    if lower == "w" || lower.starts_with("w ") || lower == "win" || lower.starts_with("win ") {
+        let wq = if lower.starts_with("win") { q.get(3..) } else { q.get(1..) }.unwrap_or("").trim();
+        items.extend(brain::search_windows(wq, MAX_RESULTS).into_iter().map(to_item));
+        return items;
+    }
     if lower == "clip" || lower.starts_with("clip ") {
         let cq = q.get(4..).unwrap_or("").trim();
         if !cq.eq_ignore_ascii_case("clear") {

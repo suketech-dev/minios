@@ -1,0 +1,30 @@
+# Changelog — MiniOS v2 (True Minimal)
+
+## v0.8.0
+- Added Spotlight Window Switcher (`w [filter]` / `win [filter]` via `wlrctl`).
+- Synced workspace crate versions (`Cargo.toml`) and `About MiniOS` dialog to `v0.8.0`.
+- Added `CHANGELOG.md`.
+
+## v0.7.0
+- Added Spotlight `sys` / `status` / `ip` live Dark Glass status card with 1-click `Copy IP`.
+- Verified `chmod 600` encrypted `minios-vault backup` archive generation.
+- Moved Firefox disk cache to 128 MiB RAM cap (`/etc/firefox-esr/minios-hdd.js`) for USB HDD smoothness.
+
+## v0.6.0
+- Extracted Spotlight inline cards into `crates/myos-home/src/cards.rs` (`main.rs` 890 -> 686 LOC).
+- Added Spotlight `vault backup` / `backup vault` command.
+
+## v0.5.0
+- Added Spotlight `help` / `?cmds` inline Dark Glass cheat-sheet.
+- Extracted `crates/myos-bar/src/status_pills.rs` (`main.rs` 964 -> 868 LOC) and unified `myos_core::focus_timer_path()`.
+- Fixed `scripts/minios-theme` wallpaper path and added encrypted `minios-vault backup`.
+
+## v0.4.0
+- Added `scripts/minios-hw-profile` (auto-HiDPI PPI scaling & backlight safe floor) + Spotlight `scale <1|1.25|1.5|2|auto>`.
+
+## v0.3.0
+- Added 0px-when-idle Top Bar Vault Unlocked amber indicator (1-click lock) and RAM-only Focus Timer (`focus <mins>` / `stop`) with `tnum` countdown pill.
+- Removed 468 lines of dead v1 CSS and extracted `10-home-spotlight.css`.
+
+## v0.2.0 – v0.2.2
+- Rebuilt MiniOS v2 ("1 Brain, 3 Shells, 0 Bloat Apps"): borderless Dark Glass Top Bar, Floating Pill Dock, Global Spotlight Overlay (`Alt+Space` / `Super+S`), 30s cached file search, `?` Gemini AI card, `!` AI Shell Assistant, RAM-only `clip` history, `shot` / `shot full`, and `focus` DND.

@@ -143,6 +143,7 @@ pub(crate) fn show_help_card(box_w: &GtkBox) {
     let text = "? <prompt>      Ask Gemini AI (inline card)
 ! <task>        AI Shell Assistant (preview & run)
 > <cmd>         Run command in foot terminal
+w [filter]      Switch to an open window (wlrctl)
 f <query>       Search local files (30s cache)
 clip [q|clear]  RAM-only clipboard history
 shot [full]     Screenshot area / full -> clipboard

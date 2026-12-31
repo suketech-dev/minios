@@ -1,4 +1,4 @@
-# MiniOS v2 — True Minimal (`v0.7.0`)
+# MiniOS v2 — True Minimal (`v0.8.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
 A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~141 MiB combined RAM for all 3 shells).
@@ -32,6 +32,7 @@ Standard lightweight apps: **`firefox-esr`** (Web), **`foot`** (Terminal), **`pc
 | `? <prompt>` | Ask Gemini AI in a scrollable inline Dark Glass card (`Copy` / `Open Gemini Web`) |
 | `! <natural language>` | AI Shell Assistant (`minios-ai --cmd`) with preview card (`Run in Terminal` / `Copy` / `Cancel`) |
 | `> <command>` | Run command directly in `foot` terminal |
+| `w [filter]` / `win [filter]` | Switch directly to any open window (`wlrctl`) |
 | `f <query>` (or 3+ chars) | 30s in-memory cached local file search |
 | `clip` / `clip <q>` / `clip clear` | RAM-only clipboard history (8 items, never written to disk) |
 | `shot` / `shot full` | Screenshot selection (`slurp`+`grim`) or full screen -> clipboard (`wl-copy`) |

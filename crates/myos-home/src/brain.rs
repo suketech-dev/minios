@@ -34,6 +34,7 @@ pub enum BrainAction {
     ShowHelp,
     VaultBackup,
     ShowStatus,
+    FocusWindow { app_id: String, title: String },
 }
 
 #[derive(Clone, Debug)]
@@ -71,6 +72,24 @@ pub fn start_clipboard_watcher() {
         }
         std::thread::sleep(Duration::from_secs(2));
     });
+}
+
+
+pub fn search_windows(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
+    let needle = filter.trim().to_lowercase();
+    let out = myos_core::proc::cmd_out("wlrctl", &["toplevel", "list"]);
+    out.lines()
+        .filter_map(|ln| ln.split_once(':'))
+        .map(|(a, t)| (a.trim(), t.trim()))
+        .filter(|(a, _)| !a.is_empty() && !matches!(*a, "myos-home" | "myos-bar" | "myos-launcher"))
+        .filter(|(a, t)| needle.is_empty() || a.to_lowercase().contains(&needle) || t.to_lowercase().contains(&needle))
+        .take(max_hits)
+        .map(|(a, t)| {
+            let preview: String = t.chars().take(36).collect();
+            let lbl = if preview.is_empty() { format!("Window: {a}") } else { format!("Window: {preview} ({a})") };
+            item(lbl, "object-select-symbolic", BrainAction::FocusWindow { app_id: a.to_string(), title: t.to_string() })
+        })
+        .collect()
 }
 
 pub fn search_clipboard(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
@@ -308,6 +327,16 @@ pub fn execute(action: &BrainAction) {
             };
             let _ = Command::new("minios-hw-profile").status();
             toast("Display Scale", &msg);
+        }
+        BrainAction::FocusWindow { app_id, title } => {
+            let ok = Command::new("wlrctl")
+                .args(["toplevel", "focus", &format!("app_id:{app_id}"), &format!("title:{title}")])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+            if !ok {
+                let _ = Command::new("wlrctl").args(["toplevel", "focus", &format!("app_id:{app_id}")]).status();
+            }
         }
         BrainAction::VaultBackup => {
             match Command::new("minios-vault").arg("backup").output() {
