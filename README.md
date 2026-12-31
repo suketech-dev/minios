@@ -1,33 +1,84 @@
 <div align="center">
 
-# MiniOS v1.1.0
+<img src="assets/banner.svg" alt="MiniOS v1.1.0 — True Minimal Wayland Desktop" width="100%">
 
-**True Minimal Wayland Desktop — 1 Brain, 3 Shells, 0 Bloat Apps.**
+<br><br>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.1.0-111827?style=flat-square" alt="Version v1.1.0"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-Edition%202024-dea584?style=flat-square" alt="Rust Edition 2024"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-4a86cf?style=flat-square" alt="GTK4 0.11.5"></a>
-  <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8%20trixie-a81d33?style=flat-square" alt="Debian 13.8 trixie"></a>
-  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/health-7%2F7%20PASS-10b981?style=flat-square" alt="Health 7/7 PASS"></a>
-  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/security-14%2F14%20PASS-10b981?style=flat-square" alt="Security 14/14 PASS"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/license-MIT-6b7280?style=flat-square" alt="MIT License"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/MiniOS-v1.1.0-111827?style=for-the-badge" alt="MiniOS v1.1.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024%20%7C%201.101.0-18181b?style=for-the-badge&logo=rust&logoColor=dea584" alt="Rust Edition 2024"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-18181b?style=for-the-badge&logo=gtk&logoColor=60a5fa" alt="GTK4 0.11.5"></a>
+  <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8%20trixie-18181b?style=for-the-badge&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>
+  <a href="#system-profile"><img src="https://img.shields.io/badge/Wayland-labwc%200.8.3-18181b?style=for-the-badge&logo=wayland&logoColor=fbbf24" alt="Wayland labwc"></a>
 </p>
 
-A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, engineered to revive 4 GB RAM laptops and run smoothly from an external USB HDD/SSD.
+<p>
+  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Health-7%2F7%20PASS-059669?style=flat-square" alt="Health 7/7 PASS"></a>
+  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Security-14%2F14%20PASS-059669?style=flat-square" alt="Security 14/14 PASS"></a>
+  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Live%20QA-28%2F28%20PASS-059669?style=flat-square" alt="Live QA 28/28 PASS"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/External%20Crates-2%20Only-3b82f6?style=flat-square" alt="2 External Crates"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License"></a>
+</p>
 
-[4 Pillars](#4-core-pillars) · [System Profile](#system-profile) · [Architecture](#architecture) · [Spotlight](#spotlight-commands--shortcuts) · [AI Setup](#ai-setup) · [Quick Start](#quick-start--verification)
+<p>
+  <a href="#4-core-pillars">4 Pillars</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#system-profile">System Profile</a> ·
+  <a href="#spotlight-1-brain">Spotlight</a> ·
+  <a href="#ai-setup">AI Setup</a> ·
+  <a href="#quick-start--verification">Quick Start</a>
+</p>
 
 </div>
 
 ## 4 Core Pillars
 
-| Pillar | Design Goal |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Revival OS</h3>
+      Engineered to give 4 GB RAM older Macs and laptops 5+ more years of smooth daily use. Runs in <b>~593–647 MiB</b> total OS RAM (<b>129 MiB</b> for all 3 shells, <b>0 B</b> swap) with Firefox disk cache moved to a <code>128 MiB</code> RAM cap.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Focus / Calm OS</h3>
+      Opinionated <b>Dark Glass</b> only — zero Light Mode toggles or theme clutter. Built-in Do Not Disturb and a calm RAM-only Focus Timer with tabular numerals (<code>tnum</code>) on the Top Bar.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Portable Personal OS</h3>
+      Boots cleanly from an external USB HDD/SSD with built-in <code>gocryptfs</code> Encrypted Vault (<code>minios-vault</code> + <code>600</code>/<code>700</code> encrypted backup), <code>minios-lock</code>, <code>swayidle</code> auto-lock, and <code>minios-hw-profile</code> (auto-HiDPI &amp; backlight floor).
+    </td>
+    <td width="50%" valign="top">
+      <h3>Command / AI-First OS</h3>
+      <b><code>myos-home</code> Spotlight</b> (<code>Alt+Space</code> / <code>Super+S</code> over any window) is the single command center for apps, open windows, files, system controls, Vault, clipboard, screenshots, terminal commands, calculator, and Gemini AI.
+    </td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    LABWC["labwc 0.8.3 (Wayland)"] --> BAR["myos-bar (Top Bar & Popovers)"]
+    LABWC --> HOME["myos-home (Spotlight 1 Brain)"]
+    LABWC --> DOCK["myos-launcher (Pill Dock)"]
+    BAR --> CORE["myos-core + myos-ui (Rust 2024 / GTK4 0.11.5)"]
+    HOME --> CORE
+    DOCK --> CORE
+    HOME --> AI["minios-ai (Gemini API)"]
+    HOME --> VAULT["minios-vault (gocryptfs)"]
+    DOCK --> APPS["firefox-esr · foot · pcmanfm"]
+```
+
+| Component | Role |
 |---|---|
-| **Revival OS** | Smooth daily performance on 4 GB RAM hardware (`~129 MiB` for all 3 shells, `~593–647 MiB` total OS RAM, `0 B` swap) with Firefox disk cache moved to a `128 MiB` RAM cap. |
-| **Focus / Calm OS** | Opinionated **Dark Glass** only — zero Light Mode or theme-clutter menus, built-in Do Not Disturb, and a calm RAM-only Focus Timer. |
-| **Portable Personal OS** | Boots from external USB HDD/SSD with `gocryptfs` Encrypted Vault (`minios-vault` + `600`/`700` encrypted backup), `minios-lock` (EN layout reset, Vault lock, clipboard clear), `swayidle`, and `minios-hw-profile` (auto-HiDPI & backlight floor). |
-| **Command / AI-First OS** | **`myos-home` Spotlight** (`Alt+Space` / `Super+S` over any window) is the single command center for apps, open windows, files, system controls, Vault, clipboard, screenshots, terminal commands, calculator, and Gemini AI. |
+| **`myos-bar`** | Borderless Dark Glass Top Bar + popovers (Wi-Fi, Bluetooth, Volume/Brightness, Battery, Vault, Power, About) + 0px-when-idle status pills (Vault amber 1-click lock, Focus indigo countdown) |
+| **`myos-home`** | Zen Home & Global Spotlight Overlay (`Alt+Space` / `Super+S`) — unified command center ("1 Brain") |
+| **`myos-launcher`** | Symmetrical Floating Dark Glass Pill Dock (`Home`, `Terminal -> foot`, `Firefox -> firefox-esr`, `Files -> pcmanfm`) |
+| **`myos-core` & `myos-ui`** | Shared system backends (NetworkManager, Bluetooth, Audio, Brightness, Battery, Power) & GTK4 Dark Glass helpers (`5,837` LOC total) |
+| **Standard Apps (3)** | `firefox-esr` (Web) · `foot` (Terminal) · `pcmanfm` (Files) |
+| **Helper Scripts (10)** | `/usr/local/bin/`: `minios-ai`, `minios-css-build`, `minios-health`, `minios-hw-profile`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws` |
 
 ## System Profile
 
@@ -35,32 +86,21 @@ Verified live on **MacBook Air 2015 (`MacBookAir7,2`)** booting from an external
 
 | Layer | Verified Specification |
 |---|---|
-| **Base OS & Compositor** | Debian `13.8` (`trixie`) · Kernel `6.12.122+deb13-amd64` · `labwc 0.8.3` (Sway rollback preserved) |
-| **Shell Stack** | Rust `1.101.0` (Edition 2024) · `gtk4 0.11.5` (`libgtk4 4.18.6`) · `gtk4-layer-shell 0.9.0` · **2 external crates**, `5,837` LOC (`24` `.rs` files) |
-| **Reference Hardware** | Intel Core i5-5250U · Intel HD 6000 · `1440×900` (`126.1 PPI`, scale `1.00`) · `3.7 GiB` RAM + `1.9 GiB` `zram0` |
-| **Live Footprint** | **129 MiB** combined 3-shell RSS · **~593–647 MiB** total OS RAM (**3.1–3.2 GiB** available) · **0 B** swap · `< 1%` idle CPU |
-| **USB HDD Tuning** | `ext4 rw,noatime` · `mq-deadline` scheduler · `tmpfs /tmp` · volatile `journald` (`24M`) · `/etc/firefox-esr/minios-hdd.js` · `hid_apple fnmode=3` |
+| **OS & Kernel** | Debian `13.8` (`trixie`) · Kernel `6.12.122+deb13-amd64` · `labwc 0.8.3` (Sway rollback preserved) |
+| **Rust & GTK4 Stack** | `rustc 1.101.0` (Edition 2024) · `gtk4 0.11.5` (`libgtk4 4.18.6`) · `gtk4-layer-shell 0.9.0` · **2 external crates** |
+| **Hardware** | Intel Core i5-5250U · Intel HD 6000 · `1440×900` (`126.1 PPI`, scale `1.00`) · `3.7 GiB` RAM + `1.9 GiB` `zram0` |
+| **Live Footprint** | **129 MiB** combined 3-shell RSS · **~593–647 MiB** OS RAM (**3.1–3.2 GiB** free) · **0 B** swap · `< 1%` idle CPU |
+| **USB HDD Tuning** | `ext4 rw,noatime` · `mq-deadline` · `tmpfs /tmp` · `usbcore.autosuspend=-1` · volatile `journald` · `/etc/firefox-esr/minios-hdd.js` |
 
-## Architecture
+## Spotlight ("1 Brain")
 
-MiniOS follows a strict **5 Crates, 3 Shell Binaries, 3 Standard Apps, 10 Helper Scripts** layout:
+Core shortcuts: **`Alt+Space`** / **`Super+S`** (Spotlight) · **`Super+Space`** (EN/TH layout) · **`Super+L`** (Lock + Vault) · **`Super+Return`** (`foot` Terminal)
 
-| Component | Role |
+<details open>
+<summary><b>All Spotlight Commands (click to collapse)</b></summary>
+
+| Input | Action |
 |---|---|
-| `myos-bar` | Borderless Dark Glass Top Bar + quick popovers (Wi-Fi, Bluetooth, Volume/Brightness, Battery, Vault, Power, About) + 0px-when-idle dynamic pills (Vault Unlocked amber 1-click lock, Focus Timer indigo `tnum` countdown) |
-| `myos-home` | Zen Home & Global Spotlight Overlay (`Alt+Space` / `Super+S`) — single command center ("1 Brain") |
-| `myos-launcher` | Centered Floating Dark Glass Pill Dock (`Home`, `Terminal -> foot`, `Firefox -> firefox-esr`, `Files -> pcmanfm`) |
-| `myos-core` & `myos-ui` | Shared hardware/system backends (NetworkManager, Bluetooth, Audio, Brightness, Battery, Power) and GTK4 Dark Glass helpers |
-| **Standard Apps (3)** | `firefox-esr` (Web), `foot` (Terminal), `pcmanfm` (Files) |
-| **Helper Scripts (10)** | `/usr/local/bin/`: `minios-ai`, `minios-css-build`, `minios-health`, `minios-hw-profile`, `minios-layout`, `minios-lock`, `minios-sec-check`, `minios-theme`, `minios-vault`, `minios-ws` |
-
-## Spotlight Commands & Shortcuts
-
-| Input / Shortcut | Action |
-|---|---|
-| `Alt+Space` / `Super+S` | Toggle Global Spotlight Overlay (`Esc` to dismiss) |
-| `Super+Space` | Toggle Keyboard Layout (`EN` / `TH` via `minios-layout`) |
-| `Super+L` / `Super+Return` | Lock Screen + Vault (`minios-lock`) / Open `foot` Terminal |
 | `? <prompt>` | Ask Gemini AI in a scrollable inline Dark Glass card (`Copy` / `Open Gemini Web`) |
 | `! <natural language>` | AI Shell Assistant (`minios-ai --cmd`) with preview card (`Run in Terminal` / `Copy` / `Cancel`) |
 | `> <command>` | Run command directly in `foot` terminal |
@@ -76,6 +116,8 @@ MiniOS follows a strict **5 Crates, 3 Shell Binaries, 3 Standard Apps, 10 Helper
 | `vault backup` | Archive encrypted Vault cipher to `~/Backups` (`700` dir / `600` archive) |
 | `sleep` / `reboot` / `shutdown` | Power actions (`reboot` / `shutdown` show inline confirm card) |
 
+</details>
+
 ## AI Setup
 
 `scripts/minios-ai` is a zero-dependency Python 3 stdlib client using the `x-goog-api-key` header (`gemini-flash-lite-latest` default, 10s timeout, automatic fallback on HTTP `404`/`429`/`500`/`503`):
@@ -90,8 +132,8 @@ chmod 600 ~/.config/myos/ai.key
 
 - **Codebase Health (`minios-health`)**: **7/7 PASS** — `49` workspace unit tests, `0` compiler/clippy warnings, `0` `unsafe`, `0` production `unwrap()`/`expect()`/`panic!`, all `.rs` files `<= 1000` LOC, CSS bundle sync verified.
 - **Security Hardening (`minios-sec-check`)**: **14/14 PASS** — UFW active, SSH port 22 only (key-only, no root login), AppArmor active, `unattended-upgrades`, Wi-Fi scan MAC randomization, `swayidle` + Vault auto-lock, `ai.key` (`600`), Vault cipher/backups (`700`/`600`), Firefox HDD RAM-cache active.
-- **UI & WCAG 2.1 AA**: `>= 11px` font floor across all CSS parts, `font-feature-settings: "tnum"` on numeric displays, `:focus-visible`/`:focus-within` rings, AA/AAA Dark Glass contrast.
-- **Full Live QA**: **28/28 PASS** — full release history in [CHANGELOG.md](CHANGELOG.md).
+- **UI & WCAG 2.1 AA**: `>= 11px` font floor, `font-feature-settings: "tnum"` on numeric displays, `:focus-visible`/`:focus-within` rings, AA/AAA Dark Glass contrast.
+- **Full Live QA**: **28/28 PASS** — release history in [CHANGELOG.md](CHANGELOG.md).
 
 ## Quick Start & Verification
 
