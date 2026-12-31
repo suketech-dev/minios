@@ -1,5 +1,9 @@
 # Changelog — MiniOS v2 (True Minimal)
 
+## v1.1.0
+- Upgrade Rust workspace from Edition 2021 to Edition 2024 (`rustc 1.101.0`, `let`-chains cleanup).
+- Upgrade GUI stack to `gtk4 0.11.5`, `gtk4-layer-shell 0.9.0`, `glib`/`gio` `0.22.11`, and `gdk4`/`gsk4` `0.11.5`.
+
 ## v1.0.1
 - Fix `install.sh` to install `gtklock-dark.css` and `gtklock-layout.xml` into `~/.config/myos/` for fresh installs.
 - Harden `scripts/minios-ai` against empty `candidates` lists and fall back on HTTP `404`.

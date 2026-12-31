@@ -1,14 +1,14 @@
-# MiniOS v2 — True Minimal (`v1.0.1`)
+# MiniOS v2 — True Minimal (`v1.1.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
-A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust (Edition 2021) + GTK4** on top of **Debian 13 (`trixie`) + `labwc`** (with Sway rollback preserved), engineered to run smoothly on 4 GB RAM older Macs/laptops from an external USB HDD/SSD.
+A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust (Edition 2024) + GTK4** on top of **Debian 13 (`trixie`) + `labwc`** (with Sway rollback preserved), engineered to run smoothly on 4 GB RAM older Macs/laptops from an external USB HDD/SSD.
 
 ## System Profile (Verified Live)
 
 | Attribute | Verified Specification |
 |---|---|
 | Base OS & Compositor | Debian 13 (`trixie`) + `labwc` Wayland (`GSK_RENDERER=cairo`) |
-| Shell Stack | Rust + `gtk4` (`0.9`) + `gtk4-layer-shell` (`0.4`) — **2 external crates**, `5,837` LOC across `24` `.rs` files |
+| Shell Stack | Rust + `gtk4` (`0.11`) + `gtk4-layer-shell` (`0.9`) — **2 external crates**, `5,837` LOC across `24` `.rs` files |
 | Reference Hardware | MacBook Air 2015 (`MacBookAir7,2`), `1440x900` (`126.1 PPI`, scale `1.00`), Intel HD 6000, `3.7 GiB` RAM + `1.9 GiB` `zram0` |
 | Live Footprint | **~130 MiB** combined RSS for all 3 shells, **~593–647 MiB** total OS RAM (**3.1–3.2 GiB** available, **0 B** swap) |
 | USB HDD Tuning | `ext4 rw,noatime`, `mq-deadline` scheduler, volatile `journald` (`24M`), Firefox disk cache disabled (`128 MiB` RAM cap via `/etc/firefox-esr/minios-hdd.js`), `hid_apple fnmode=3` |
