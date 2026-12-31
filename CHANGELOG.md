@@ -1,5 +1,12 @@
 # Changelog — Minos (True Minimal)
 
+## v1.2.0 (2027-01-01)
+- **Minos Brand & Visual Identity (r8)**: Rebranded user-facing OS name to Minos, deployed isometric 3D M vector logo pack (`#6366f1` indigo), refreshed `README.md` with custom pillar icons, and synced `gtklock` avatar (`686 B`) in `install.sh`.
+- **Spotlight Intelligence Phase 1**: Added subsequence fuzzy matching + RAM frecency (`fuzzy.rs`), instant local converter (`convert.rs`: units, bases, percentages, `#hex` RGB), and bilingual EN/TH natural-language intents.
+- **Spotlight Intelligence Phase 2**: Added opt-in context-aware AI (`@clip`, `@sys`, `@win`), 4-turn RAM-only multi-turn history with `New Chat`, and a 2-step Safety Guard for dangerous `!` shell commands (`ai_ctx.rs`).
+- **Spotlight Intelligence Phase 3**: Added zero-prefix smart AI fallback, file `mtime` recency + `.ext` filtering (`f .rs`), and 1-word Macros (`macros.rs`: `work`/`chill` + `~/.config/myos/macros.conf`).
+- **Spotlight Intelligence Phase 4**: Added local content grep (`g <text>`, skips Vault) and structured AI Native Actions (`do <task>` via `minios-ai --action` with strict safe allowlist preview).
+
 ## v1.1.0
 - Upgrade Rust workspace from Edition 2021 to Edition 2024 (`rustc 1.101.0`, `let`-chains cleanup).
 - Upgrade GUI stack to `gtk4 0.11.5`, `gtk4-layer-shell 0.9.0`, `glib`/`gio` `0.22.11`, and `gdk4`/`gsk4` `0.11.5`.
