@@ -63,11 +63,10 @@ fn split_top_level_objects(json: &str) -> Vec<&str> {
             }
             '}' => {
                 depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    if let Some(start) = obj_start.take() {
+                if depth == 0
+                    && let Some(start) = obj_start.take() {
                         objects.push(&json[start..=idx]);
                     }
-                }
             }
             _ => {}
         }

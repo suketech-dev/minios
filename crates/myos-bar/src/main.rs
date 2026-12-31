@@ -503,14 +503,13 @@ fn build_ui(app: &Application) {
                     if esc_c.replace(false) {
                         return;
                     }
-                    if let Some(target_idx) = h_close.get() {
-                        if target_idx != i {
+                    if let Some(target_idx) = h_close.get()
+                        && target_idx != i {
                             let target = all_btns[target_idx].clone();
                             glib::timeout_add_local_once(Duration::from_millis(30), move || {
                                 target.popup();
                             });
                         }
-                    }
                 });
             }
         }
@@ -524,12 +523,11 @@ fn build_ui(app: &Application) {
                 esc_k.set(true);
                 let mut closed = false;
                 for b in &btns_esc {
-                    if let Some(p) = b.popover() {
-                        if p.is_visible() {
+                    if let Some(p) = b.popover()
+                        && p.is_visible() {
                             p.popdown();
                             closed = true;
                         }
-                    }
                 }
                 if closed { return glib::Propagation::Stop; }
             }
@@ -642,11 +640,10 @@ fn build_ui(app: &Application) {
 }
 
 fn refresh_clock(label: &Label) {
-    if let Ok(now) = glib::DateTime::now_local() {
-        if let Ok(text) = now.format("%a %d %b  ·  %H:%M") {
+    if let Ok(now) = glib::DateTime::now_local()
+        && let Ok(text) = now.format("%a %d %b  ·  %H:%M") {
             label.set_text(&text);
         }
-    }
 }
 
 fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) {
@@ -654,9 +651,8 @@ fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) {
     let lbl = app_lbl.clone();
     let flag = Rc::clone(busy);
     glib::spawn_future_local(async move {
-        if let Ok(name) = gio::spawn_blocking(focused_app_name).await {
-            if lbl.text().as_str() != name { lbl.set_text(&name); }
-        }
+        if let Ok(name) = gio::spawn_blocking(focused_app_name).await
+            && lbl.text().as_str() != name { lbl.set_text(&name); }
         flag.set(false);
     });
 }
@@ -672,12 +668,11 @@ fn refresh_layout(label: &Label, cache: &RefCell<String>) {
         }
         return;
     }
-    if let Ok(code) = sway::get_keyboard_layout(&SystemRunner) {
-        if *cache.borrow() != code {
+    if let Ok(code) = sway::get_keyboard_layout(&SystemRunner)
+        && *cache.borrow() != code {
             label.set_text(&code);
             *cache.borrow_mut() = code;
         }
-    }
 }
 
 fn query_wifi_state() -> (&'static str, String) {

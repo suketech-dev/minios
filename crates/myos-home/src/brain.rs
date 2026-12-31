@@ -54,22 +54,18 @@ pub fn start_clipboard_watcher() {
     let lock = CLIP_HISTORY.get_or_init(|| Mutex::new(Vec::new()));
     let _ = lock;
     std::thread::spawn(|| loop {
-        if let Ok(out) = Command::new("wl-paste").args(["--no-newline", "--type", "text/plain"]).output() {
-            if out.status.success() {
+        if let Ok(out) = Command::new("wl-paste").args(["--no-newline", "--type", "text/plain"]).output()
+            && out.status.success() {
                 let text = String::from_utf8_lossy(&out.stdout).into_owned();
-                if !text.trim().is_empty() && text.len() <= 4096 {
-                    if let Some(m) = CLIP_HISTORY.get() {
-                        if let Ok(mut hist) = m.lock() {
-                            if hist.first().map(|s| s.as_str()) != Some(text.as_str()) {
+                if !text.trim().is_empty() && text.len() <= 4096
+                    && let Some(m) = CLIP_HISTORY.get()
+                        && let Ok(mut hist) = m.lock()
+                            && hist.first().map(|s| s.as_str()) != Some(text.as_str()) {
                                 hist.retain(|s| s != &text);
                                 hist.insert(0, text);
                                 hist.truncate(8);
                             }
-                        }
-                    }
-                }
             }
-        }
         std::thread::sleep(Duration::from_secs(2));
     });
 }
@@ -285,7 +281,7 @@ pub fn execute(action: &BrainAction) {
             toast("Clipboard", "Copied item to clipboard");
         }
         BrainAction::ClearClip => {
-            if let Some(m) = CLIP_HISTORY.get() { if let Ok(mut h) = m.lock() { h.clear(); } }
+            if let Some(m) = CLIP_HISTORY.get() && let Ok(mut h) = m.lock() { h.clear(); }
             let _ = Command::new("wl-copy").arg("--clear").status();
             toast("Clipboard", "History cleared");
         }
