@@ -4,13 +4,15 @@
 
 **True Minimal Wayland Desktop — 1 Brain, 3 Shells, 0 Bloat Apps.**
 
-[[https://img.shields.io/badge/version-v1.1.0-111827?style=flat-square]](CHANGELOG.md)
-[[https://img.shields.io/badge/rust-Edition%202024%20(1.101.0]-dea584?style=flat-square)](Cargo.toml)
-[[https://img.shields.io/badge/GTK4-0.11.5%20%7C%20layer--shell%200.9.0-4a86cf?style=flat-square]](Cargo.toml)
-[[https://img.shields.io/badge/Debian-13.8%20(trixie]%20%2B%20labwc-a81d33?style=flat-square)](#system-profile)
-[[https://img.shields.io/badge/health-7%2F7%20PASS-10b981?style=flat-square]](#quality-security--accessibility)
-[[https://img.shields.io/badge/security-14%2F14%20PASS-10b981?style=flat-square]](#quality-security--accessibility)
-[[https://img.shields.io/badge/license-MIT-6b7280?style=flat-square]](Cargo.toml)
+<p>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v1.1.0-111827?style=flat-square" alt="Version v1.1.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/rust-Edition%202024-dea584?style=flat-square" alt="Rust Edition 2024"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-4a86cf?style=flat-square" alt="GTK4 0.11.5"></a>
+  <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8%20trixie-a81d33?style=flat-square" alt="Debian 13.8 trixie"></a>
+  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/health-7%2F7%20PASS-10b981?style=flat-square" alt="Health 7/7 PASS"></a>
+  <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/security-14%2F14%20PASS-10b981?style=flat-square" alt="Security 14/14 PASS"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/license-MIT-6b7280?style=flat-square" alt="MIT License"></a>
+</p>
 
 A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, engineered to revive 4 GB RAM laptops and run smoothly from an external USB HDD/SSD.
 
