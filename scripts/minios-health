@@ -63,5 +63,22 @@ else
   fail "Clippy warnings detected"
 fi
 
+# 8. Brand icon sync (repo vs live ~/.config/myos/icons & MiniOS theme)
+ICON_DRIFT=""
+check_icon_pair() {
+  if ! cmp -s "$1" "$2" 2>/dev/null; then
+    ICON_DRIFT="${ICON_DRIFT:+$ICON_DRIFT, }$(basename "$2")"
+  fi
+}
+check_icon_pair "config/theme/icons/bar-logo.svg" "$HOME/.config/myos/icons/bar-logo.svg"
+check_icon_pair "config/theme/icons/apps/minios.svg" "$HOME/.config/myos/icons/minios.svg"
+check_icon_pair "config/theme/icons/apps/minios-avatar.svg" "$HOME/.config/myos/icons/minios-avatar.svg"
+check_icon_pair "config/icons/MiniOS/scalable/status/minios-logo-symbolic.svg" "$HOME/.local/share/icons/MiniOS/scalable/status/minios-logo-symbolic.svg"
+if [[ -z "$ICON_DRIFT" ]]; then
+  ok "Brand icons in sync with ~/.config/myos/icons & MiniOS theme"
+else
+  fail "Brand icons out of sync: $ICON_DRIFT (re-run install.sh)"
+fi
+
 echo "=== Summary: $PASS PASS, $FAIL FAIL ==="
 [[ "$FAIL" -eq 0 ]]

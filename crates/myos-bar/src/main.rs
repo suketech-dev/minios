@@ -1,7 +1,9 @@
 mod about_ui;
 mod bt_popover;
+mod power_menu;
 mod quick_popovers;
 mod status_pills;
+mod status_poll;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
@@ -14,11 +16,10 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Image,
-    Label, MenuButton, Orientation, Popover, Separator,
+    Label, Orientation, Popover, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
-use myos_core::power::{self, PowerAction};
-use myos_core::{audio, battery, sway, wifi, SystemRunner};
+use myos_core::{sway, SystemRunner};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 pub(crate) const VERSION_LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
@@ -36,288 +37,6 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
-
-fn spawn_reaped(program: &str, args: &[&str], cairo: bool) {
-    let mut cmd = Command::new(program);
-    cmd.args(args);
-    if cairo {
-        cmd.env("GSK_RENDERER", "cairo");
-    }
-    if let Ok(mut child) = cmd.spawn() {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-    }
-}
-
-fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: PowerAction) {
-    let win = gtk4::Window::builder()
-        .title(title)
-        .default_width(320)
-        .resizable(false)
-        .build();
-    win.add_css_class("bar-power-popover");
-    let bx = GtkBox::new(Orientation::Vertical, 12);
-    bx.set_margin_top(18);
-    bx.set_margin_bottom(16);
-    bx.set_margin_start(18);
-    bx.set_margin_end(18);
-    let h = Label::new(Some(title));
-    h.add_css_class("bar-pop-title");
-    h.set_xalign(0.0);
-    let b = Label::new(Some(body));
-    b.add_css_class("bar-pop-status");
-    b.set_xalign(0.0);
-    b.set_wrap(true);
-    let row = GtkBox::new(Orientation::Horizontal, 8);
-    row.set_halign(Align::End);
-    let cancel = Button::with_label("Cancel");
-    cancel.add_css_class("bar-pop-pill");
-    let ok = Button::with_label(action_lbl);
-    ok.add_css_class("bar-power-tile");
-    ok.add_css_class("danger");
-    let w1 = win.clone();
-    cancel.connect_clicked(move |_| w1.close());
-    let w2 = win.clone();
-    ok.connect_clicked(move |_| {
-        w2.close();
-        let _ = power::execute(&SystemRunner, action);
-    });
-    row.append(&cancel);
-    row.append(&ok);
-    bx.append(&h);
-    bx.append(&b);
-    bx.append(&row);
-    win.set_child(Some(&bx));
-    win.present();
-}
-
-fn power_menu_item(icon_name: &str, label: &str, extra_class: Option<&str>) -> Button {
-    let btn = Button::new();
-    btn.add_css_class("bar-power-item");
-    if let Some(cls) = extra_class {
-        btn.add_css_class(cls);
-    }
-    let row = GtkBox::new(Orientation::Horizontal, 10);
-    row.set_valign(Align::Center);
-    let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(16);
-    let lbl = Label::new(Some(label));
-    lbl.set_xalign(0.0);
-    lbl.set_hexpand(true);
-    row.append(&img);
-    row.append(&lbl);
-    btn.set_child(Some(&row));
-    btn
-}
-
-fn power_grid_tile(icon_name: &str, label: &str, extra_class: Option<&str>) -> Button {
-    let btn = Button::new();
-    btn.add_css_class("bar-power-tile");
-    if let Some(cls) = extra_class {
-        btn.add_css_class(cls);
-    }
-    btn.set_hexpand(true);
-    let col = GtkBox::new(Orientation::Vertical, 4);
-    col.set_halign(Align::Center);
-    col.set_valign(Align::Center);
-    let img = Image::from_icon_name(icon_name);
-    img.set_pixel_size(16);
-    let lbl = Label::new(Some(label));
-    lbl.add_css_class("bar-power-tile-label");
-    col.append(&img);
-    col.append(&lbl);
-    btn.set_child(Some(&col));
-    btn
-}
-
-fn build_system_menu_button() -> MenuButton {
-    let popover = Popover::new();
-    popover.add_css_class("bar-power-popover");
-    popover.set_has_arrow(false);
-    popover.set_offset(0, 8);
-
-    let menu = GtkBox::new(Orientation::Vertical, 6);
-    menu.add_css_class("bar-power-menu");
-    menu.set_size_request(236, -1);
-
-    // Zen Identity Header
-    let hdr_row = GtkBox::new(Orientation::Horizontal, 10);
-    hdr_row.add_css_class("bar-menu-header-row");
-    hdr_row.set_valign(Align::Center);
-
-    let hdr_badge = CenterBox::new();
-    hdr_badge.add_css_class("bar-menu-badge");
-    hdr_badge.set_size_request(30, 30);
-    hdr_badge.set_halign(Align::Center);
-    hdr_badge.set_valign(Align::Center);
-    let hdr_logo = Image::from_icon_name("minios-logo-symbolic");
-    hdr_logo.set_pixel_size(14);
-    hdr_logo.set_halign(Align::Center);
-    hdr_logo.set_valign(Align::Center);
-    hdr_badge.set_center_widget(Some(&hdr_logo));
-
-    let hdr_title = Label::new(Some("Minos"));
-    hdr_title.add_css_class("bar-menu-title");
-    hdr_title.set_xalign(0.0);
-    hdr_title.set_hexpand(true);
-
-    let hdr_ver = Label::new(Some(VERSION_LABEL));
-    hdr_ver.add_css_class("bar-menu-ver");
-
-    hdr_row.append(&hdr_badge);
-    hdr_row.append(&hdr_title);
-    hdr_row.append(&hdr_ver);
-
-    // Primary Navigation Group
-    let nav_box = GtkBox::new(Orientation::Vertical, 2);
-    nav_box.add_css_class("bar-menu-group");
-
-    let about_btn = power_menu_item("minios-logo-symbolic", "About Minos", None);
-    let ctrl_btn = power_menu_item("changes-prevent-symbolic", "Encrypted Vault", None);
-    let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
-
-    nav_box.append(&about_btn);
-    nav_box.append(&ctrl_btn);
-    nav_box.append(&home_btn);
-
-    // 2x2 Power Quick-Grid
-    let grid = gtk4::Grid::new();
-    grid.add_css_class("bar-power-grid");
-    grid.set_row_spacing(6);
-    grid.set_column_spacing(6);
-    grid.set_column_homogeneous(true);
-
-    let lock_btn = power_grid_tile("system-lock-screen-symbolic", "Lock", None);
-    let sleep_btn = power_grid_tile("sleep-symbolic", "Sleep", None);
-    let reboot_btn = power_grid_tile("view-refresh-symbolic", "Reboot", None);
-    let shutdown_btn = power_grid_tile("system-shutdown-symbolic", "Shut Down", Some("danger"));
-
-    grid.attach(&lock_btn, 0, 0, 1, 1);
-    grid.attach(&sleep_btn, 1, 0, 1, 1);
-    grid.attach(&reboot_btn, 0, 1, 1, 1);
-    grid.attach(&shutdown_btn, 1, 1, 1, 1);
-
-    let pa = popover.clone();
-    about_btn.connect_clicked(move |_| {
-        pa.popdown();
-        glib::timeout_add_local_once(Duration::from_millis(40), about_ui::show_about_dialog);
-    });
-    let p0 = popover.clone();
-    ctrl_btn.connect_clicked(move |_| {
-        p0.popdown();
-        if myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED" {
-            spawn_reaped("minios-vault", &["lock"], false);
-        } else {
-            spawn_reaped("foot", &["-e", "minios-vault", "open"], false);
-        }
-    });
-    let ph = popover.clone();
-    home_btn.connect_clicked(move |_| {
-        ph.popdown();
-        if std::env::var_os("SWAYSOCK").is_some() {
-            spawn_reaped("swaymsg", &["workspace", "number", "0"], false);
-        } else {
-            spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
-        }
-    });
-    let pl = popover.clone();
-    lock_btn.connect_clicked(move |_| {
-        pl.popdown();
-        spawn_reaped("minios-lock", &[], false);
-    });
-    let p1 = popover.clone();
-    sleep_btn.connect_clicked(move |_| {
-        p1.popdown();
-        let _ = std::process::Command::new("minios-lock").arg("--daemonize").status();
-        let _ = power::execute(&SystemRunner, PowerAction::Suspend);
-    });
-    let p2 = popover.clone();
-    reboot_btn.connect_clicked(move |_| {
-        p2.popdown();
-        confirm_power_action("Restart Minos?", "Unsaved work will be lost.", "Restart", PowerAction::Reboot);
-    });
-    let p3 = popover.clone();
-    shutdown_btn.connect_clicked(move |_| {
-        p3.popdown();
-        confirm_power_action("Shut Down Minos?", "Unsaved work will be lost.", "Shut Down", PowerAction::PowerOff);
-    });
-
-    menu.append(&hdr_row);
-    menu.append(&nav_box);
-    menu.append(&grid);
-    popover.set_child(Some(&menu));
-
-    let btn = MenuButton::new();
-    let logo_img = Image::from_icon_name("minios-logo-symbolic");
-    logo_img.set_pixel_size(18);
-    logo_img.add_css_class("bar-logo-img");
-    btn.set_property("child", logo_img);
-    btn.set_tooltip_text(Some("Minos Menu"));
-    btn.add_css_class("bar-brand-btn");
-    btn.add_css_class("bar-sys-menu-btn");
-    btn.set_popover(Some(&popover));
-    btn
-}
-
-fn friendly_app_name(app_id: &str, title: &str) -> String {
-    let id = app_id.trim().to_ascii_lowercase();
-    let tl = title.trim().to_ascii_lowercase();
-    match id.as_str() {
-        "firefox-esr" | "firefox" | "org.mozilla.firefox" => "Firefox".to_string(),
-        "pcmanfm" => "Files".to_string(),
-        "foot" => {
-            if tl.contains("top") || tl.contains("btop") || tl.contains("htop") {
-                "Monitor".to_string()
-            } else {
-                "Terminal".to_string()
-            }
-        }
-        "xdg-desktop-portal-gtk" => "File Picker".to_string(),
-        "myos-home" | "" => "Desktop".to_string(),
-        _ => {
-            let base = app_id.rsplit('.').next().unwrap_or(app_id).trim();
-            let mut chars = base.chars();
-            match chars.next() {
-                Some(c) => format!("{}{}", c.to_uppercase(), chars.as_str()),
-                None => "Desktop".to_string(),
-            }
-        }
-    }
-}
-
-fn focused_app_name() -> String {
-    let Ok(out) = std::process::Command::new("wlrctl")
-        .args(["toplevel", "list"])
-        .output()
-    else {
-        return "Desktop".to_string();
-    };
-    if !out.status.success() {
-        return "Desktop".to_string();
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    let mut seen: Vec<String> = Vec::new();
-    for line in text.lines() {
-        let Some((raw_id, raw_title)) = line.split_once(':') else {
-            continue;
-        };
-        let app_id = raw_id.trim();
-        if app_id.is_empty() || seen.iter().any(|s| s == app_id) {
-            continue;
-        }
-        seen.push(app_id.to_string());
-        let ok = std::process::Command::new("wlrctl")
-            .args(["toplevel", "find", &format!("app_id:{app_id}"), "state:focused"])
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false);
-        if ok {
-            return friendly_app_name(app_id, raw_title);
-        }
-    }
-    "Desktop".to_string()
-}
 
 fn bar_sep() -> Separator {
     let sep = Separator::new(Orientation::Vertical);
@@ -352,7 +71,7 @@ fn build_ui(app: &Application) {
     left.add_css_class("bar-island");
     left.add_css_class("bar-island-left");
 
-    let sys_menu_btn = build_system_menu_button();
+    let sys_menu_btn = power_menu::build_system_menu_button();
     let app_lbl = Label::new(Some("Desktop"));
     app_lbl.add_css_class("bar-app-name");
     app_lbl.set_valign(Align::Center);
@@ -392,7 +111,7 @@ fn build_ui(app: &Application) {
     lang_btn.connect_clicked(move |_| {
         if std::env::var_os("SWAYSOCK").is_some() {
             let _ = sway::switch_keyboard_layout_next(&SystemRunner);
-            refresh_layout(&lang_lbl_click, &lang_cache_click);
+            status_poll::refresh_layout(&lang_lbl_click, &lang_cache_click);
         } else if let Ok(out) = Command::new("minios-layout").arg("toggle").output() {
             let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
             if code == "EN" || code == "TH" {
@@ -536,14 +255,14 @@ fn build_ui(app: &Application) {
         window.add_controller(key_ctrl);
     }
 
-    refresh_clock(&clock_label);
-    refresh_layout(&lang_lbl, &lang_cache);
+    status_poll::refresh_clock(&clock_label);
+    status_poll::refresh_layout(&lang_lbl, &lang_cache);
     let stats_busy = Rc::new(Cell::new(false));
-    refresh_system_stats_async(
+    status_poll::refresh_system_stats_async(
         &vol_btn, &vol_img, &bat_box, &bat_img, &bat_lbl, &stats_busy,
     );
     let wifi_busy = Rc::new(Cell::new(false));
-    refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
+    status_poll::refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy);
     let bt_busy = Rc::new(Cell::new(false));
     bt_popover::refresh_bt_icon_async(&bt_btn, &bt_img, &bt_busy);
 
@@ -560,23 +279,23 @@ fn build_ui(app: &Application) {
     let vault_clone = vault_btn.clone();
     let vault_busy_t = Rc::clone(&vault_busy);
     glib::timeout_add_local(Duration::from_secs(5), move || {
-        refresh_clock(&clock_clone);
+        status_poll::refresh_clock(&clock_clone);
         status_pills::refresh_vault_async(&vault_clone, &vault_busy_t);
         glib::ControlFlow::Continue
     });
 
     let app_busy = Rc::new(Cell::new(false));
-    refresh_focused_app_async(&app_lbl, &app_busy);
+    status_poll::refresh_focused_app_async(&app_lbl, &app_busy);
     let app_clone = app_lbl.clone();
     let app_busy_t = Rc::clone(&app_busy);
     glib::timeout_add_local(Duration::from_millis(800), move || {
-        refresh_focused_app_async(&app_clone, &app_busy_t);
+        status_poll::refresh_focused_app_async(&app_clone, &app_busy_t);
         glib::ControlFlow::Continue
     });
 
     let stats_busy_t = Rc::clone(&stats_busy);
     glib::timeout_add_local(Duration::from_secs(3), move || {
-        refresh_system_stats_async(
+        status_poll::refresh_system_stats_async(
             &vol_btn, &vol_img, &bat_box, &bat_img, &bat_lbl, &stats_busy_t,
         );
         glib::ControlFlow::Continue
@@ -584,7 +303,7 @@ fn build_ui(app: &Application) {
 
     let wifi_busy_t = Rc::clone(&wifi_busy);
     glib::timeout_add_local(Duration::from_secs(15), move || {
-        refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy_t);
+        status_poll::refresh_wifi_async(&wifi_btn, &wifi_img, &wifi_busy_t);
         glib::ControlFlow::Continue
     });
 
@@ -610,7 +329,7 @@ fn build_ui(app: &Application) {
         };
         let input = gio::DataInputStream::new(&out);
         while let Ok(Some(_)) = input.read_line_utf8_future(glib::Priority::DEFAULT).await {
-            refresh_layout(&lang_sub, &lang_cache_sub);
+            status_poll::refresh_layout(&lang_sub, &lang_cache_sub);
         }
     });
     } else if let Some(home) = std::env::var_os("HOME") {
@@ -626,7 +345,7 @@ fn build_ui(app: &Application) {
                     f.basename().is_some_and(|b| b.as_os_str() == "environment")
                 };
                 if is_env(file) || other.is_some_and(is_env) {
-                    refresh_layout(&lang_mon, &lang_cache_mon);
+                    status_poll::refresh_layout(&lang_mon, &lang_cache_mon);
                 }
             });
             thread_local! {
@@ -639,225 +358,14 @@ fn build_ui(app: &Application) {
     window.present();
 }
 
-fn refresh_clock(label: &Label) {
-    if let Ok(now) = glib::DateTime::now_local()
-        && let Ok(text) = now.format("%a %d %b  ·  %H:%M") {
-            label.set_text(&text);
-        }
-}
-
-fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) {
-    if busy.replace(true) { return; }
-    let lbl = app_lbl.clone();
-    let flag = Rc::clone(busy);
-    glib::spawn_future_local(async move {
-        if let Ok(name) = gio::spawn_blocking(focused_app_name).await
-            && lbl.text().as_str() != name { lbl.set_text(&name); }
-        flag.set(false);
-    });
-}
-
-fn refresh_layout(label: &Label, cache: &RefCell<String>) {
-    if std::env::var_os("SWAYSOCK").is_none() {
-        if let Ok(out) = Command::new("minios-layout").arg("get").output() {
-            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if (code == "EN" || code == "TH") && *cache.borrow() != code {
-                label.set_text(&code);
-                *cache.borrow_mut() = code;
-            }
-        }
-        return;
-    }
-    if let Ok(code) = sway::get_keyboard_layout(&SystemRunner)
-        && *cache.borrow() != code {
-            label.set_text(&code);
-            *cache.borrow_mut() = code;
-        }
-}
-
-fn query_wifi_state() -> (&'static str, String) {
-    let runner = SystemRunner;
-    match wifi::is_enabled(&runner) {
-        Ok(false) => ("network-wireless-offline-symbolic", "Wi-Fi: Off".to_string()),
-        Ok(true) => match wifi::list_networks(&runner)
-            .ok()
-            .and_then(|nets| nets.into_iter().find(|n| n.active))
-        {
-            Some(n) => {
-                let icon = match n.signal {
-                    75..=100 => "network-wireless-signal-excellent-symbolic",
-                    50..=74 => "network-wireless-signal-good-symbolic",
-                    25..=49 => "network-wireless-signal-ok-symbolic",
-                    _ => "network-wireless-signal-weak-symbolic",
-                };
-                (icon, format!("Wi-Fi: {} ({}%)", n.ssid, n.signal))
-            }
-            None => (
-                "network-wireless-signal-none-symbolic",
-                "Wi-Fi: Disconnected".to_string(),
-            ),
-        },
-        Err(_) => (
-            "network-wireless-offline-symbolic",
-            "Wi-Fi: Unavailable".to_string(),
-        ),
-    }
-}
-
-fn refresh_wifi_async(wifi_btn: &MenuButton, wifi_img: &Image, busy: &Rc<Cell<bool>>) {
-    if busy.replace(true) { return; }
-    let btn = wifi_btn.clone();
-    let img = wifi_img.clone();
-    let flag = Rc::clone(busy);
-    glib::spawn_future_local(async move {
-        if let Ok((icon, tip)) = gio::spawn_blocking(query_wifi_state).await {
-            img.set_icon_name(Some(icon));
-            if !btn.popover().is_some_and(|p| p.is_visible()) {
-                btn.set_tooltip_text(Some(&tip));
-            }
-        }
-        flag.set(false);
-    });
-}
-
-fn battery_icon_name(capacity: u8, charging: bool) -> &'static str {
-    let rounded = ((capacity.min(100) + 5) / 10) * 10;
-    match (rounded, charging) {
-        (100, true) => "battery-level-100-charged-symbolic",
-        (100, false) => "battery-level-100-symbolic",
-        (90, true) => "battery-level-90-charging-symbolic",
-        (90, false) => "battery-level-90-symbolic",
-        (80, true) => "battery-level-80-charging-symbolic",
-        (80, false) => "battery-level-80-symbolic",
-        (70, true) => "battery-level-70-charging-symbolic",
-        (70, false) => "battery-level-70-symbolic",
-        (60, true) => "battery-level-60-charging-symbolic",
-        (60, false) => "battery-level-60-symbolic",
-        (50, true) => "battery-level-50-charging-symbolic",
-        (50, false) => "battery-level-50-symbolic",
-        (40, true) => "battery-level-40-charging-symbolic",
-        (40, false) => "battery-level-40-symbolic",
-        (30, true) => "battery-level-30-charging-symbolic",
-        (30, false) => "battery-level-30-symbolic",
-        (20, true) => "battery-level-20-charging-symbolic",
-        (20, false) => "battery-level-20-symbolic",
-        (10, true) => "battery-level-10-charging-symbolic",
-        (10, false) => "battery-level-10-symbolic",
-        (_, true) => "battery-level-0-charging-symbolic",
-        (_, false) => "battery-level-0-symbolic",
-    }
-}
-
-struct SystemStatsSnapshot {
-    vol_icon: &'static str,
-    vol_tip: String,
-    bat_icon: &'static str,
-    bat_text: String,
-    bat_tip: String,
-}
-
-fn query_system_stats() -> SystemStatsSnapshot {
-    let (vol_icon, vol_tip) = match audio::get_state(&SystemRunner) {
-        Ok(s) if s.muted => (
-            quick_popovers::volume_icon_name(s.volume_percent, true),
-            "Volume: Muted".to_string(),
-        ),
-        Ok(s) => (
-            quick_popovers::volume_icon_name(s.volume_percent, false),
-            format!("Volume: {}%", s.volume_percent),
-        ),
-        Err(_) => ("audio-volume-muted-symbolic", "Volume: --".to_string()),
-    };
-
-    let (bat_icon, bat_text, bat_tip) = match battery::read_default() {
-        Ok(b) => {
-            let charging = matches!(
-                b.status,
-                battery::BatteryStatus::Charging | battery::BatteryStatus::Full
-            );
-            let state = match b.status {
-                battery::BatteryStatus::Charging => "Charging",
-                battery::BatteryStatus::Full => "Full",
-                battery::BatteryStatus::NotCharging => "Plugged in",
-                _ => "Discharging",
-            };
-            (
-                battery_icon_name(b.capacity, charging),
-                format!("{}%", b.capacity),
-                format!("Battery: {}% ({state})", b.capacity),
-            )
-        }
-        Err(_) => (
-            "ac-adapter-symbolic",
-            "AC".to_string(),
-            "Power: AC".to_string(),
-        ),
-    };
-
-    SystemStatsSnapshot {
-        vol_icon,
-        vol_tip,
-        bat_icon,
-        bat_text,
-        bat_tip,
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn refresh_system_stats_async(
-    vol_btn: &MenuButton,
-    vol_img: &Image,
-    bat_box: &GtkBox,
-    bat_img: &Image,
-    bat_lbl: &Label,
-    busy: &Rc<Cell<bool>>,
-) {
-    if busy.replace(true) {
-        return;
-    }
-    let (vb, vi, bb, bi, bl, flag) = (
-        vol_btn.clone(),
-        vol_img.clone(),
-        bat_box.clone(),
-        bat_img.clone(),
-        bat_lbl.clone(),
-        Rc::clone(busy),
-    );
-    glib::spawn_future_local(async move {
-        if let Ok(snap) = gio::spawn_blocking(query_system_stats).await {
-            vi.set_icon_name(Some(snap.vol_icon));
-            if !vb.popover().is_some_and(|p| p.is_visible()) {
-                vb.set_tooltip_text(Some(&snap.vol_tip));
-            }
-            bi.set_icon_name(Some(snap.bat_icon));
-            if bl.text().as_str() != snap.bat_text {
-                bl.set_text(&snap.bat_text);
-            }
-            bb.set_tooltip_text(Some(&snap.bat_tip));
-        }
-        flag.set(false);
-    });
-}
-
-
 #[cfg(test)]
 mod tests {
     use super::about_ui::format_uptime;
-    use super::friendly_app_name;
 
     #[test]
     fn formats_uptime() {
         assert_eq!(format_uptime(90_060), "1d 1h 1m");
         assert_eq!(format_uptime(3_660), "1h 1m");
         assert_eq!(format_uptime(125), "2m");
-    }
-
-    #[test]
-    fn maps_known_app_ids() {
-        assert_eq!(friendly_app_name("foot", "htop"), "Monitor");
-        assert_eq!(friendly_app_name("pcmanfm", "popsuke"), "Files");
-        assert_eq!(friendly_app_name("foot", "~"), "Terminal");
-        assert_eq!(friendly_app_name("firefox-esr", "New Tab"), "Firefox");
-        assert_eq!(friendly_app_name("", ""), "Desktop");
     }
 }

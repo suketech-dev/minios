@@ -7,7 +7,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Image, Label, Orientation};
 
-use crate::spawn_reaped;
+use crate::power_menu::spawn_reaped;
 
 pub(crate) fn build_vault_pill() -> Button {
     let img = Image::from_icon_name("lock-symbolic");
