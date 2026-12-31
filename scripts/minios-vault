@@ -46,8 +46,21 @@ case "$CMD" in
       echo "ALREADY_LOCKED"
     fi
     ;;
+  backup)
+    DEST="${2:-$HOME/Backups}"
+    if [[ ! -f "$CIPHER/gocryptfs.conf" ]]; then
+      echo "ERROR: Vault is not initialized ($CIPHER)" >&2
+      exit 1
+    fi
+    mkdir -p "$DEST"
+    OUT="$DEST/minios-vault-$(date +%Y%m%d-%H%M%S).tar.gz"
+    umask 077
+    tar -C "$(dirname "$CIPHER")" -czf "$OUT" "$(basename "$CIPHER")"
+    chmod 600 "$OUT"
+    echo "BACKUP_OK: $OUT ($(du -h "$OUT" | cut -f1))"
+    ;;
   *)
-    echo "Usage: minios-vault [status|open|lock]" >&2
+    echo "Usage: minios-vault [status|open|lock|backup [dest_dir]]" >&2
     exit 1
     ;;
 esac

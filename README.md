@@ -1,4 +1,4 @@
-# MiniOS v2 — True Minimal (`v0.4.0`)
+# MiniOS v2 — True Minimal (`v0.5.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
 A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~141 MiB combined RAM for all 3 shells).
@@ -38,6 +38,7 @@ Standard lightweight apps: **`firefox-esr`** (Web), **`foot`** (Terminal), **`pc
 | `focus <1..240>[m]` / `focus stop` | RAM-only Focus Timer (`tnum` Top Bar pill) + auto Do Not Disturb (`makoctl`) |
 | `vol N` / `mute` / `bright N` / `night on|off` | Audio, display brightness, and 4200K Night Shift (`wlsunset`) |
 | `scale <1\|1.25\|1.5\|2\|auto>` | Override or reset HiDPI display scale (`minios-hw-profile`) |
+| `help` / `?cmds` | Inline Spotlight commands & shortcuts cheat-sheet |
 | `sleep` / `reboot` / `shutdown` | Power actions (`reboot`/`shutdown` show inline confirm card) |
 
 ## AI Setup (`scripts/minios-ai`)
