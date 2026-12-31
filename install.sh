@@ -113,4 +113,9 @@ if [[ "${SYSTEM_INSTALL:-0}" -eq 1 ]] && [[ -f config/networkmanager/50-minios-p
   sudo nmcli general reload conf >/dev/null 2>&1 || true
 fi
 
+if [[ "${SYSTEM_INSTALL:-0}" -eq 1 ]] && [[ -f config/firefox/minios-hdd.js ]]; then
+  sudo mkdir -p /etc/firefox-esr
+  sudo install -m 644 config/firefox/minios-hdd.js /etc/firefox-esr/minios-hdd.js
+fi
+
 echo "==> MiniOS installed! (Use --system to also sync /usr/local/bin)"
