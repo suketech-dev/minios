@@ -151,6 +151,7 @@ scale <v>|auto  HiDPI scale (1, 1.25, 1.5, 2, auto)
 vol N / mute    Volume & mute control
 bright N        Display brightness (5-100%)
 night on|off    Night Shift 4200K (wlsunset)
+sys / ip        Live system status & Copy LAN IP
 vault backup    Backup encrypted Vault -> ~/Backups
 sleep / reboot / shutdown   Power controls
 
@@ -213,3 +214,80 @@ pub(crate) fn show_power_confirm(box_w: &GtkBox, kind: brain::PowerKind) {
     box_w.set_visible(true);
 }
 
+fn collect_status() -> (String, String) {
+    let mem = myos_core::memory::read_default()
+        .map(|m| format!("{} / {} MiB ({}%)", m.used_mb, m.total_mb, m.percent))
+        .unwrap_or_else(|_| "N/A".into());
+    let bat = myos_core::battery::read_default()
+        .map(|b| format!("{}% ({:?})", b.capacity, b.status))
+        .unwrap_or_else(|_| "AC / None".into());
+    let up = std::fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
+        .map(|sec| {
+            let mins = (sec as u64) / 60;
+            format!("{}h {}m", mins / 60, mins % 60)
+        })
+        .unwrap_or_else(|| "N/A".into());
+    let ip_raw = myos_core::proc::cmd_out("ip", &["-4", "-br", "addr"]);
+    let ip = ip_raw
+        .lines()
+        .filter(|l| l.contains("UP") && !l.starts_with("lo"))
+        .filter_map(|l| l.split_whitespace().nth(2))
+        .map(|cidr| cidr.split('/').next().unwrap_or(cidr))
+        .next()
+        .unwrap_or("Offline")
+        .to_string();
+    let vault = myos_core::proc::cmd_out("minios-vault", &["status"]).trim().to_string();
+    let vault_s = if vault.is_empty() { "UNINIT" } else { &vault };
+    let text = format!(
+        "RAM      : {mem}
+Battery  : {bat}
+Uptime   : {up}
+LAN IP   : {ip}
+Vault    : {vault_s}"
+    );
+    (text, ip)
+}
+
+pub(crate) fn show_status_card(box_w: &GtkBox) {
+    while let Some(c) = box_w.first_child() { box_w.remove(&c); }
+    let card = GtkBox::new(Orientation::Vertical, 8);
+    card.add_css_class("home-ai-card");
+    let hdr = Label::new(Some("MiniOS System Status"));
+    hdr.add_css_class("home-ai-header");
+    hdr.set_xalign(0.0);
+    let body = Label::new(Some("Loading..."));
+    body.add_css_class("home-ai-body");
+    body.set_xalign(0.0);
+    body.set_selectable(true);
+    let actions = GtkBox::new(Orientation::Horizontal, 8);
+    let copy_ip = Button::with_label("Copy IP");
+    copy_ip.add_css_class("home-ai-btn");
+    copy_ip.set_sensitive(false);
+    let close = Button::with_label("Close");
+    close.add_css_class("home-ai-btn");
+    let b1 = box_w.clone();
+    close.connect_clicked(move |_| b1.set_visible(false));
+    actions.append(&copy_ip);
+    actions.append(&close);
+    card.append(&hdr);
+    card.append(&body);
+    card.append(&actions);
+    box_w.append(&card);
+    box_w.set_visible(true);
+
+    let body_c = body.clone();
+    let copy_c = copy_ip.clone();
+    glib::spawn_future_local(async move {
+        if let Ok((text, ip)) = gio::spawn_blocking(collect_status).await {
+            body_c.set_text(&text);
+            if ip != "Offline" {
+                copy_c.set_sensitive(true);
+                copy_c.connect_clicked(move |_| {
+                    let _ = std::process::Command::new("wl-copy").arg(&ip).status();
+                });
+            }
+        }
+    });
+}

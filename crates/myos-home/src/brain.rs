@@ -33,6 +33,7 @@ pub enum BrainAction {
     SetScale(Option<u16>),
     ShowHelp,
     VaultBackup,
+    ShowStatus,
 }
 
 #[derive(Clone, Debug)]
@@ -150,6 +151,7 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
             };
             Some(item(format!("Set Display Scale to {:.2}x", f32::from(pct) / 100.0), "display-brightness-symbolic", BrainAction::SetScale(Some(pct))))
         }
+        ("sys" | "status" | "info" | "ip", None, None) => Some(item("System Status (RAM · Battery · IP · Vault)", "search-symbolic", BrainAction::ShowStatus)),
         ("help" | "cmds" | "?cmds" | "?", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
         ("vault", Some("backup"), None) | ("backup", Some("vault"), None) => Some(item("Backup Encrypted Vault -> ~/Backups", "lock-symbolic", BrainAction::VaultBackup)),
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
@@ -320,7 +322,7 @@ pub fn execute(action: &BrainAction) {
                 Err(_) => toast("Vault Backup Failed", "minios-vault not found"),
             }
         }
-        BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp => {}
+        BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp | BrainAction::ShowStatus => {}
     });
 }
 
@@ -380,6 +382,8 @@ mod tests {
         assert_eq!(parse_command("?cmds").map(|m| m.action), Some(BrainAction::ShowHelp));
         assert_eq!(parse_command("vault backup").map(|m| m.action), Some(BrainAction::VaultBackup));
         assert_eq!(parse_command("backup vault").map(|m| m.action), Some(BrainAction::VaultBackup));
+        assert_eq!(parse_command("sys").map(|m| m.action), Some(BrainAction::ShowStatus));
+        assert_eq!(parse_command("ip").map(|m| m.action), Some(BrainAction::ShowStatus));
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {

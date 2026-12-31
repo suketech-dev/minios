@@ -350,7 +350,9 @@ fn render_results(
         let box_c = box_w.clone();
         let dis_c = Rc::clone(dismiss_overlay);
         btn.connect_clicked(move |_| {
-            if matches!(act, SearchAction::Brain(brain::BrainAction::ShowHelp)) {
+            if matches!(act, SearchAction::Brain(brain::BrainAction::ShowStatus)) {
+                cards::show_status_card(&box_c);
+            } else if matches!(act, SearchAction::Brain(brain::BrainAction::ShowHelp)) {
                 cards::show_help_card(&box_c);
             } else if let SearchAction::Brain(brain::BrainAction::AskAi(ref p)) = act {
                 cards::show_ai_answer(&box_c, p.clone());
@@ -441,7 +443,9 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         win_act.set_keyboard_mode(KeyboardMode::OnDemand);
         excl_act.set(false);
         let picked = { let items = is_act.borrow(); items.get(sel_act.get()).or_else(|| items.first()).map(|i| i.action.clone()) };
-        if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowHelp))) {
+        if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowStatus))) {
+            cards::show_status_card(&rb_act);
+        } else if matches!(picked, Some(SearchAction::Brain(brain::BrainAction::ShowHelp))) {
             cards::show_help_card(&rb_act);
         } else if let Some(SearchAction::Brain(brain::BrainAction::AskAi(p))) = picked {
             cards::show_ai_answer(&rb_act, p);
