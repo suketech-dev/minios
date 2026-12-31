@@ -1,11 +1,11 @@
-# MiniOS v2 — True Minimal (`v0.8.0`)
+# MiniOS v2 — True Minimal (`v1.0.0`)
 
 **1 Brain, 3 Shells, 0 Bloat Apps.**
-A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~141 MiB combined RAM for all 3 shells).
+A Dark-only, ultra-lightweight Wayland desktop shell built in **Rust + GTK4** on top of **Debian 13 (`trixie`) + `labwc`**, designed to run smoothly on 4 GB RAM older Macs/laptops from an external USB/SSD (~130 MiB combined RAM for all 3 shells).
 
 ## 4 Pillars
 
-1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000, ~665 MiB total OS RAM).
+1. **Revival OS** — Smooth, refined daily experience on 4 GB RAM hardware (tested on MacBook Air 2015, Intel HD 6000, ~593 MiB total OS RAM).
 2. **Focus / Calm OS** — Opinionated Dark Glass default with zero theme/customization clutter, built-in Do Not Disturb, and a calm RAM-only Focus Timer.
 3. **Portable Personal OS** — Runs from external USB/SSD with built-in `gocryptfs` Encrypted Vault (`minios-vault`), instant lock/clipboard-clear (`minios-lock`), `swayidle` auto-lock, an amber Top Bar Vault indicator, and `minios-hw-profile` (auto-HiDPI & backlight safe floor across laptops).
 4. **Command / AI-First OS** — `myos-home` Spotlight (`Alt+Space` / `Super+S` over any window) is the single command center for apps, cached file search, system controls, RAM-only clipboard, screenshots, terminal commands, calculator, and Gemini AI.
@@ -65,5 +65,5 @@ chmod 600 ~/.config/myos/ai.key
 ```bash
 ./install.sh --system      # Test, build release, install to /usr/local/bin, reload live session
 scripts/minios-health      # Verify CSS sync, tests, 0 warnings, 0 clippy, 0 unsafe, <=1000 LOC (7/7 PASS)
-scripts/minios-sec-check   # Verify Vault, permissions, firewall, idle auto-lock (11/11 PASS)
+scripts/minios-sec-check   # Verify Vault, permissions, firewall, idle auto-lock (14/14 PASS)
 ```
