@@ -97,7 +97,7 @@ pub(crate) fn show_about_dialog() {
     }
 
     let win = gtk4::Window::builder()
-        .title("About MiniOS")
+        .title("About Minos")
         .default_width(404)
         .resizable(false)
         .build();
@@ -124,7 +124,7 @@ pub(crate) fn show_about_dialog() {
     logo.add_css_class("about-logo");
     emblem.set_center_widget(Some(&logo));
 
-    let title = Label::new(Some("MiniOS"));
+    let title = Label::new(Some("Minos"));
     title.set_halign(Align::Center);
     title.add_css_class("about-title");
 

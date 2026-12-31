@@ -248,7 +248,7 @@ fn search_files_in_roots(raw: &str, home: &Path, roots: &[PathBuf], max_hits: us
 }
 
 fn toast(title: &str, body: &str) {
-    spawn_detached_env("notify-send", &["-a", "MiniOS", "-t", "2200", title, body], None, &[]);
+    spawn_detached_env("notify-send", &["-a", "Minos", "-t", "2200", title, body], None, &[]);
 }
 
 pub fn execute(action: &BrainAction) {
@@ -288,9 +288,9 @@ pub fn execute(action: &BrainAction) {
         BrainAction::Screenshot(full) => {
             std::thread::sleep(Duration::from_millis(260));
             let script = if full {
-                "grim - | wl-copy -t image/png && notify-send -a MiniOS -t 2200 Screenshot 'Full screen copied to clipboard'"
+                "grim - | wl-copy -t image/png && notify-send -a Minos -t 2200 Screenshot 'Full screen copied to clipboard'"
             } else {
-                r#"g=$(slurp) && [ -n "$g" ] && grim -g "$g" - | wl-copy -t image/png && notify-send -a MiniOS -t 2200 Screenshot 'Selection copied to clipboard'"#
+                r#"g=$(slurp) && [ -n "$g" ] && grim -g "$g" - | wl-copy -t image/png && notify-send -a Minos -t 2200 Screenshot 'Selection copied to clipboard'"#
             };
             spawn_detached_env("sh", &["-c", script], None, &[]);
         }

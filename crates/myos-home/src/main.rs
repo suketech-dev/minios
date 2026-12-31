@@ -389,7 +389,7 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
 
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("MiniOS Home")
+        .title("Minos Home")
         .build();
     window.add_css_class("home-window");
 
@@ -641,7 +641,7 @@ mod tests {
     fn percent_encodes_spaces_and_specials() {
         assert_eq!(percent_encode("hello world"), "hello+world");
         assert_eq!(percent_encode("a&b=c/d"), "a%26b%3Dc%2Fd");
-        assert_eq!(percent_encode("MiniOS-2.0_beta~1"), "MiniOS-2.0_beta~1");
+        assert_eq!(percent_encode("Minos-2.0_beta~1"), "Minos-2.0_beta~1");
     }
 
     #[test]

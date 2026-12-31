@@ -39,7 +39,7 @@ struct DockItem {
 const DOCK_ITEMS: &[DockItem] = &[
     DockItem {
         label: "Home",
-        tooltip: "MiniOS Home (⌘0)",
+        tooltip: "Minos Home (⌘0)",
         icon_file: "home.svg",
         icon: "go-home-symbolic",
         match_key: "",
@@ -361,7 +361,7 @@ fn build_ui(app: &Application) {
 
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("MiniOS Dock")
+        .title("Minos Dock")
         .build();
     window.add_css_class("dock-window");
 

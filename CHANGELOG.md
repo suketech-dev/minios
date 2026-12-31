@@ -1,4 +1,4 @@
-# Changelog — MiniOS v2 (True Minimal)
+# Changelog — Minos (True Minimal)
 
 ## v1.1.0
 - Upgrade Rust workspace from Edition 2021 to Edition 2024 (`rustc 1.101.0`, `let`-chains cleanup).

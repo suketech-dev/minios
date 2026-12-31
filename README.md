@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="MiniOS v1.1.0 — True Minimal Wayland Desktop" width="100%">
+<img src="assets/banner.svg" alt="Minos v1.1.0 — True Minimal Wayland Desktop" width="100%">
 
 <br><br>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/MiniOS-v1.1.0-111827?style=for-the-badge" alt="MiniOS v1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.1.0-111827?style=for-the-badge" alt="Minos v1.1.0"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024%20%7C%201.101.0-18181b?style=for-the-badge&logo=rust&logoColor=dea584" alt="Rust Edition 2024"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-18181b?style=for-the-badge&logo=gtk&logoColor=60a5fa" alt="GTK4 0.11.5"></a>
   <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8%20trixie-18181b?style=for-the-badge&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>

@@ -1,4 +1,4 @@
-//! MiniOS Home view (GTK4) — Ultra-Minimal Zen Greeting & Centered Spotlight.
+//! Minos Home view (GTK4) — Ultra-Minimal Zen Greeting & Centered Spotlight.
 use gtk4 as gtk;
 use gtk4::prelude::*;
 

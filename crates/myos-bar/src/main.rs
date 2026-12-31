@@ -157,7 +157,7 @@ fn build_system_menu_button() -> MenuButton {
     hdr_logo.set_valign(Align::Center);
     hdr_badge.set_center_widget(Some(&hdr_logo));
 
-    let hdr_title = Label::new(Some("MiniOS"));
+    let hdr_title = Label::new(Some("Minos"));
     hdr_title.add_css_class("bar-menu-title");
     hdr_title.set_xalign(0.0);
     hdr_title.set_hexpand(true);
@@ -173,7 +173,7 @@ fn build_system_menu_button() -> MenuButton {
     let nav_box = GtkBox::new(Orientation::Vertical, 2);
     nav_box.add_css_class("bar-menu-group");
 
-    let about_btn = power_menu_item("minios-logo-symbolic", "About MiniOS", None);
+    let about_btn = power_menu_item("minios-logo-symbolic", "About Minos", None);
     let ctrl_btn = power_menu_item("changes-prevent-symbolic", "Encrypted Vault", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
@@ -235,12 +235,12 @@ fn build_system_menu_button() -> MenuButton {
     let p2 = popover.clone();
     reboot_btn.connect_clicked(move |_| {
         p2.popdown();
-        confirm_power_action("Restart MiniOS?", "Unsaved work will be lost.", "Restart", PowerAction::Reboot);
+        confirm_power_action("Restart Minos?", "Unsaved work will be lost.", "Restart", PowerAction::Reboot);
     });
     let p3 = popover.clone();
     shutdown_btn.connect_clicked(move |_| {
         p3.popdown();
-        confirm_power_action("Shut Down MiniOS?", "Unsaved work will be lost.", "Shut Down", PowerAction::PowerOff);
+        confirm_power_action("Shut Down Minos?", "Unsaved work will be lost.", "Shut Down", PowerAction::PowerOff);
     });
 
     menu.append(&hdr_row);
@@ -253,7 +253,7 @@ fn build_system_menu_button() -> MenuButton {
     logo_img.set_pixel_size(18);
     logo_img.add_css_class("bar-logo-img");
     btn.set_property("child", logo_img);
-    btn.set_tooltip_text(Some("MiniOS Menu"));
+    btn.set_tooltip_text(Some("Minos Menu"));
     btn.add_css_class("bar-brand-btn");
     btn.add_css_class("bar-sys-menu-btn");
     btn.set_popover(Some(&popover));
@@ -330,7 +330,7 @@ fn build_ui(app: &Application) {
 
     let window = ApplicationWindow::builder()
         .application(app)
-        .title("MiniOS Bar")
+        .title("Minos Bar")
         .default_height(34)
         .build();
     window.add_css_class("bar-window");

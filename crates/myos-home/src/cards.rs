@@ -255,7 +255,7 @@ pub(crate) fn show_status_card(box_w: &GtkBox) {
     while let Some(c) = box_w.first_child() { box_w.remove(&c); }
     let card = GtkBox::new(Orientation::Vertical, 8);
     card.add_css_class("home-ai-card");
-    let hdr = Label::new(Some("MiniOS System Status"));
+    let hdr = Label::new(Some("Minos System Status"));
     hdr.add_css_class("home-ai-header");
     hdr.set_xalign(0.0);
     let body = Label::new(Some("Loading..."));

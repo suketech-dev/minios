@@ -20,7 +20,7 @@ pub(crate) fn build_vault_pill() -> Button {
     let click_btn = btn.clone();
     btn.connect_clicked(move |_| {
         click_btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "minios-vault lock && notify-send -a MiniOS -t 2200 Vault Locked"], false);
+        spawn_reaped("sh", &["-c", "minios-vault lock && notify-send -a Minos -t 2200 Vault Locked"], false);
     });
     btn
 }
@@ -43,7 +43,7 @@ pub(crate) fn build_focus_pill() -> (Button, Label) {
     btn.connect_clicked(move |_| {
         let _ = std::fs::remove_file(myos_core::focus_timer_path());
         click_btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 2200 'Focus Timer' 'Stopped'"], false);
+        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 2200 'Focus Timer' 'Stopped'"], false);
     });
     (btn, lbl)
 }
@@ -62,7 +62,7 @@ pub(crate) fn refresh_focus_timer(btn: &Button, lbl: &Label) {
     } else {
         let _ = std::fs::remove_file(&path);
         btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a MiniOS -t 4000 'Focus Complete' 'Time is up'"], false);
+        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 4000 'Focus Complete' 'Time is up'"], false);
     }
 }
 
