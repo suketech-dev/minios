@@ -220,14 +220,35 @@ fn build_file_cache(home: &Path) -> Vec<CachedEntry> {
     entries
 }
 
+static FILE_CACHE_REFRESHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn warm_file_cache_bg() {
+    use std::sync::atomic::Ordering;
+    if FILE_CACHE_REFRESHING.swap(true, Ordering::AcqRel) { return; }
+    std::thread::spawn(|| {
+        if let Some(home) = std::env::var_os("HOME").map(PathBuf::from) {
+            let entries = build_file_cache(&home);
+            let lock = FILE_CACHE.get_or_init(|| Mutex::new(None));
+            if let Ok(mut g) = lock.lock() {
+                *g = Some(FileCache { updated: Instant::now(), entries });
+            }
+        }
+        FILE_CACHE_REFRESHING.store(false, Ordering::Release);
+    });
+}
+
 pub fn search_files(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
     let needle = raw.trim().to_lowercase();
     if needle.is_empty() || max_hits == 0 { return Vec::new(); }
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return Vec::new(); };
     let lock = FILE_CACHE.get_or_init(|| Mutex::new(None));
     let Ok(mut guard) = lock.lock() else { return Vec::new(); };
-    let stale = guard.as_ref().is_none_or(|c| c.updated.elapsed() > Duration::from_secs(30));
-    if stale { *guard = Some(FileCache { updated: Instant::now(), entries: build_file_cache(&home) }); }
+    let stale = guard.as_ref().is_none_or(|c| c.updated.elapsed() > Duration::from_secs(90));
+    if guard.is_none() {
+        *guard = Some(FileCache { updated: Instant::now(), entries: build_file_cache(&home) });
+    } else if stale {
+        warm_file_cache_bg();
+    }
     let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let ext_mode = needle.starts_with('.') && needle.len() >= 2;
     guard.as_ref().map(|c| {

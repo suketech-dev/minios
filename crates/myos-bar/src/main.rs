@@ -7,7 +7,6 @@ mod status_poll;
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsStr;
-use std::process::Command;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -19,7 +18,6 @@ use gtk4::{
     Label, Orientation, Popover, Separator,
 };
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
-use myos_core::{sway, SystemRunner};
 
 const FALLBACK_CSS: &str = include_str!("../../../config/theme/style.css");
 pub(crate) const VERSION_LABEL: &str = concat!("v", env!("CARGO_PKG_VERSION"));
@@ -109,16 +107,7 @@ fn build_ui(app: &Application) {
     let lang_lbl_click = lang_lbl.clone();
     let lang_cache_click = Rc::clone(&lang_cache);
     lang_btn.connect_clicked(move |_| {
-        if std::env::var_os("SWAYSOCK").is_some() {
-            let _ = sway::switch_keyboard_layout_next(&SystemRunner);
-            status_poll::refresh_layout(&lang_lbl_click, &lang_cache_click);
-        } else if let Ok(out) = Command::new("minios-layout").arg("toggle").output() {
-            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if code == "EN" || code == "TH" {
-                lang_lbl_click.set_text(&code);
-                *lang_cache_click.borrow_mut() = code;
-            }
-        }
+        status_poll::toggle_layout_async(&lang_lbl_click, &lang_cache_click);
     });
 
     let (wifi_btn, wifi_img) = quick_popovers::build_wifi_menu_button();

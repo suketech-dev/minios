@@ -85,22 +85,46 @@ pub(crate) fn refresh_focused_app_async(app_lbl: &Label, busy: &Rc<Cell<bool>>) 
     });
 }
 
-pub(crate) fn refresh_layout(label: &Label, cache: &RefCell<String>) {
+fn query_layout_code() -> Option<String> {
     if std::env::var_os("SWAYSOCK").is_none() {
-        if let Ok(out) = Command::new("minios-layout").arg("get").output() {
-            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
-            if (code == "EN" || code == "TH") && *cache.borrow() != code {
-                label.set_text(&code);
-                *cache.borrow_mut() = code;
-            }
-        }
-        return;
+        let out = Command::new("minios-layout").arg("get").output().ok()?;
+        let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        return (code == "EN" || code == "TH").then_some(code);
     }
-    if let Ok(code) = sway::get_keyboard_layout(&SystemRunner)
-        && *cache.borrow() != code {
-            label.set_text(&code);
-            *cache.borrow_mut() = code;
+    sway::get_keyboard_layout(&SystemRunner).ok()
+}
+
+pub(crate) fn refresh_layout(label: &Label, cache: &Rc<RefCell<String>>) {
+    let lbl = label.clone();
+    let c = Rc::clone(cache);
+    glib::spawn_future_local(async move {
+        if let Ok(Some(code)) = gio::spawn_blocking(query_layout_code).await
+            && *c.borrow() != code
+        {
+            lbl.set_text(&code);
+            *c.borrow_mut() = code;
         }
+    });
+}
+
+pub(crate) fn toggle_layout_async(label: &Label, cache: &Rc<RefCell<String>>) {
+    let lbl = label.clone();
+    let c = Rc::clone(cache);
+    glib::spawn_future_local(async move {
+        let res = gio::spawn_blocking(|| {
+            if std::env::var_os("SWAYSOCK").is_some() {
+                let _ = sway::switch_keyboard_layout_next(&SystemRunner);
+                return sway::get_keyboard_layout(&SystemRunner).ok();
+            }
+            let out = Command::new("minios-layout").arg("toggle").output().ok()?;
+            let code = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            (code == "EN" || code == "TH").then_some(code)
+        }).await;
+        if let Ok(Some(code)) = res && *c.borrow() != code {
+            lbl.set_text(&code);
+            *c.borrow_mut() = code;
+        }
+    });
 }
 
 fn query_wifi_state() -> (&'static str, String) {

@@ -667,6 +667,7 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
         glib::ControlFlow::Continue
     });
 
+    brain::warm_file_cache_bg();
     window.present();
 }
 
