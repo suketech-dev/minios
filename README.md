@@ -2,7 +2,7 @@
 
 <br>
 
-<img src="config/theme/icons/apps/minios.svg" width="88" height="88" alt="Minos Logo">
+<img src="assets/banner.svg" width="100%" alt="Minos Desktop System">
 
 # Minos
 
@@ -10,7 +10,7 @@
 *1 Brain, 3 Shells, 0 Bloat Apps.*
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.1.0-6e5494?style=for-the-badge" alt="Minos v1.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.1.0-6366f1?style=for-the-badge" alt="Minos v1.1.0"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024-18181b?style=for-the-badge&logo=rust&logoColor=dea584" alt="Rust 2024"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-18181b?style=for-the-badge&logo=gtk&logoColor=60a5fa" alt="GTK4 0.11.5"></a>
   <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8-18181b?style=for-the-badge&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>

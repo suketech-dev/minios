@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <path d="M11 49V22A7 7 0 0 1 25 22V41A7 7 0 0 0 39 41V22A7 7 0 0 1 53 22V49"
-        stroke="currentColor" stroke-width="7.6" stroke-linecap="butt" stroke-linejoin="round"/>
-  <rect x="7.2" y="45.2" width="7.6" height="4.2" rx="1.2" fill="currentColor"/>
-  <rect x="49.2" y="45.2" width="7.6" height="4.2" rx="1.2" fill="currentColor"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path fill="currentColor" d="M14.68 2.00L23.34 7.00L32.00 22.00L40.66 17.00L49.32 22.00L49.32 62.00L40.66 57.00L40.66 31.55L32.00 36.55L23.34 21.55L23.34 47.00L14.68 42.00Z"/></svg>
