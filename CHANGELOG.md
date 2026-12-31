@@ -1,5 +1,10 @@
 # Changelog — MiniOS v2 (True Minimal)
 
+## v0.9.0
+- Remove dead Light Mode and v1 config files (Dark-only hygiene)
+- Harden `minios-sec-check` with `ai.key` (600), Vault backup (600), and Firefox HDD profile checks
+- Add unit tests for Spotlight `w` window-switcher parser (`parse_toplevel_list`)
+
 ## v0.8.0
 - Added Spotlight Window Switcher (`w [filter]` / `win [filter]` via `wlrctl`).
 - Synced workspace crate versions (`Cargo.toml`) and `About MiniOS` dialog to `v0.8.0`.

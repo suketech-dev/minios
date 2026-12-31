@@ -75,9 +75,8 @@ pub fn start_clipboard_watcher() {
 }
 
 
-pub fn search_windows(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
+fn parse_toplevel_list(out: &str, filter: &str, max_hits: usize) -> Vec<BrainMatch> {
     let needle = filter.trim().to_lowercase();
-    let out = myos_core::proc::cmd_out("wlrctl", &["toplevel", "list"]);
     out.lines()
         .filter_map(|ln| ln.split_once(':'))
         .map(|(a, t)| (a.trim(), t.trim()))
@@ -90,6 +89,11 @@ pub fn search_windows(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
             item(lbl, "object-select-symbolic", BrainAction::FocusWindow { app_id: a.to_string(), title: t.to_string() })
         })
         .collect()
+}
+
+pub fn search_windows(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
+    let out = myos_core::proc::cmd_out("wlrctl", &["toplevel", "list"]);
+    parse_toplevel_list(&out, filter, max_hits)
 }
 
 pub fn search_clipboard(filter: &str, max_hits: usize) -> Vec<BrainMatch> {
@@ -413,6 +417,15 @@ mod tests {
         assert_eq!(parse_command("backup vault").map(|m| m.action), Some(BrainAction::VaultBackup));
         assert_eq!(parse_command("sys").map(|m| m.action), Some(BrainAction::ShowStatus));
         assert_eq!(parse_command("ip").map(|m| m.action), Some(BrainAction::ShowStatus));
+    }
+    #[test]
+    fn parses_wlrctl_toplevels() {
+        let sample = "myos-bar: bar\nfirefox-esr: Rust: Docs — Firefox\nfoot: popsuke@minios\n";
+        let all = parse_toplevel_list(sample, "", 5);
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].action, BrainAction::FocusWindow { app_id: "firefox-esr".into(), title: "Rust: Docs — Firefox".into() });
+        let filtered = parse_toplevel_list(sample, "docs", 5);
+        assert_eq!(filtered.len(), 1);
     }
     #[test]
     fn searches_files_skipping_hidden_and_target() {

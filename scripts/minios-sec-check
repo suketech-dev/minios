@@ -19,4 +19,12 @@ if [ -f "$HOME/.config/myos/privacy.conf" ] && grep -q '^vault_autolock=0$' "$HO
 else
   ok "Vault auto-lock on screen lock"
 fi
+if [ -f "$HOME/.config/myos/ai.key" ]; then
+  [ "$(stat -c %a "$HOME/.config/myos/ai.key")" = "600" ] && ok "ai.key perms 600" || wrn "ai.key perms != 600"
+else
+  ok "ai.key absent (no key exposed)"
+fi
+BAD_BK=$(find "$HOME/Backups" -maxdepth 1 -name 'minios-vault-*.tar.gz' ! -perm 600 2>/dev/null || true)
+[ -z "$BAD_BK" ] && ok "Vault backups perms 600" || wrn "Vault backup perms != 600"
+[ -f /etc/firefox-esr/minios-hdd.js ] && ok "Firefox HDD RAM-cache profile active" || wrn "Firefox HDD profile missing"
 echo "Summary: ${pass} PASS, ${warn} WARN"
