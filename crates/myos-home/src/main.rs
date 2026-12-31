@@ -587,9 +587,14 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     let win_f = window.clone();
     let search_f = view.search.clone();
     let greet_f = view.greeting.clone();
+    let rb_f = view.results_box.clone();
     let excl_f = Rc::clone(&is_exclusive);
+    let overlay_snap: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let toggle_overlay: Rc<dyn Fn()> = Rc::new({
-        let (w, e, se, rb) = (window.clone(), Rc::clone(&is_exclusive), view.search.clone(), view.results_box.clone());
+        let (w, e, se, rb, snap) = (
+            window.clone(), Rc::clone(&is_exclusive), view.search.clone(),
+            view.results_box.clone(), Rc::clone(&overlay_snap),
+        );
         move || {
             if w.layer() == Layer::Overlay {
                 w.set_layer(Layer::Bottom);
@@ -598,7 +603,9 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
                 e.set(false);
                 se.set_text("");
                 rb.set_visible(false);
+                *snap.borrow_mut() = None;
             } else {
+                *snap.borrow_mut() = None;
                 w.set_layer(Layer::Overlay);
                 w.add_css_class("home-overlay-dim");
                 w.set_keyboard_mode(KeyboardMode::Exclusive);
@@ -613,7 +620,35 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
 
     let focus_busy = Rc::new(Cell::new(false));
     glib::timeout_add_local(std::time::Duration::from_millis(750), move || {
-        if win_f.layer() == Layer::Overlay || focus_busy.replace(true) { return glib::ControlFlow::Continue; }
+        if focus_busy.replace(true) { return glib::ControlFlow::Continue; }
+        if win_f.layer() == Layer::Overlay {
+            let (wc, sc, rbc, ec, fb, snap) = (
+                win_f.clone(), search_f.clone(), rb_f.clone(),
+                Rc::clone(&excl_f), Rc::clone(&focus_busy), Rc::clone(&overlay_snap),
+            );
+            glib::spawn_future_local(async move {
+                if let Ok(cur) = gio::spawn_blocking(visible_toplevels_snapshot).await
+                    && wc.layer() == Layer::Overlay
+                {
+                    let mut guard = snap.borrow_mut();
+                    match guard.as_deref() {
+                        None => *guard = Some(cur),
+                        Some(base) if has_new_toplevel(base, &cur) => {
+                            *guard = None;
+                            wc.set_layer(Layer::Bottom);
+                            wc.remove_css_class("home-overlay-dim");
+                            wc.set_keyboard_mode(KeyboardMode::OnDemand);
+                            ec.set(false);
+                            sc.set_text("");
+                            rbc.set_visible(false);
+                        }
+                        _ => {}
+                    }
+                }
+                fb.set(false);
+            });
+            return glib::ControlFlow::Continue;
+        }
         let (wc, sc, gc, ec, fb) = (win_f.clone(), search_f.clone(), greet_f.clone(), Rc::clone(&excl_f), Rc::clone(&focus_busy));
         glib::spawn_future_local(async move {
             if let Ok((want, show_greet)) = gio::spawn_blocking(|| (home_workspace_is_empty(), home_greeting_enabled())).await {
@@ -633,6 +668,23 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     });
 
     window.present();
+}
+
+fn visible_toplevels_snapshot() -> String {
+    myos_core::proc::cmd_out("wlrctl", &["toplevel", "list"])
+}
+
+fn has_new_toplevel(baseline: &str, current: &str) -> bool {
+    fn count(s: &str) -> std::collections::HashMap<&str, usize> {
+        let mut map = std::collections::HashMap::new();
+        for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let app = line.split(':').next().unwrap_or(line).trim();
+            if !app.is_empty() { *map.entry(app).or_insert(0) += 1; }
+        }
+        map
+    }
+    let base = count(baseline);
+    count(current).into_iter().any(|(app, n)| n > base.get(app).copied().unwrap_or(0))
 }
 
 fn greeting_for_hour(hour: i32, user: &str) -> String {
@@ -745,5 +797,13 @@ mod tests {
         assert!(c[0].label.starts_with("= 720"));
         let w = build_results("vault");
         assert_eq!(w[0].label, "Lock Vault");
+    }
+
+    #[test]
+    fn detects_new_toplevel_without_title_false_positive() {
+        assert!(super::has_new_toplevel("", "pcmanfm: popsuke"));
+        assert!(!super::has_new_toplevel("firefox-esr: Tab 1", "firefox-esr: Tab 2"));
+        assert!(super::has_new_toplevel("foot: ~", "foot: ~\nfoot: htop"));
+        assert!(!super::has_new_toplevel("foot: ~", ""));
     }
 }
