@@ -5,6 +5,7 @@ mod convert;
 mod fuzzy;
 mod cards;
 mod home_view;
+mod macros;
 
 use std::cell::{Cell, RefCell};
 use std::fmt::Write as _;
@@ -178,6 +179,28 @@ fn match_rank(app: &AppDef, query: &str) -> Option<i32> {
     name_score.max(kw_score).map(|s| s + fuzzy::frecency_bonus(app.name))
 }
 
+fn looks_like_ai_question(q: &str) -> bool {
+    let t = q.trim();
+    if t.len() < 4 || t.starts_with("http://") || t.starts_with("https://") {
+        return false;
+    }
+    if t.split_whitespace().any(|w| w.eq_ignore_ascii_case("@clip") || w.eq_ignore_ascii_case("@sys") || w.eq_ignore_ascii_case("@win")) {
+        return true;
+    }
+    if t.ends_with('?') {
+        return true;
+    }
+    let lower = t.to_lowercase();
+    let mut words = lower.split_whitespace();
+    let Some(first) = words.next() else { return false; };
+    let has_more = words.next().is_some();
+    const TH_STARTS: &[&str] = &["ทำไม", "ยังไง", "อะไร", "แปล", "สรุป", "อธิบาย", "เปรียบเทียบ", "ช่วย"];
+    if TH_STARTS.iter().any(|p| lower.starts_with(p)) {
+        return t.chars().count() >= 5;
+    }
+    has_more && matches!(first, "how" | "what" | "why" | "when" | "where" | "who" | "explain" | "compare" | "translate" | "summarize")
+}
+
 fn build_results(raw: &str) -> Vec<SearchItem> {
     let q = raw.trim();
     if q.is_empty() {
@@ -247,6 +270,14 @@ fn build_results(raw: &str) -> Vec<SearchItem> {
         items.extend(brain::search_files(q, left).into_iter().map(to_item));
     }
 
+    if items.is_empty() && looks_like_ai_question(q) {
+        items.push(SearchItem {
+            label: format!("Ask AI: {q}"),
+            icon_file: "",
+            fallback_icon: "search-symbolic",
+            action: SearchAction::Brain(brain::BrainAction::AskAi(q.to_string())),
+        });
+    }
     items.push(SearchItem {
         label: format!("Search the web for \"{q}\""),
         icon_file: "browser.svg",
@@ -679,6 +710,15 @@ mod tests {
         assert_eq!(greeting_for_hour(19, "popsuke"), "Good evening, popsuke");
         assert_eq!(greeting_for_hour(23, "popsuke"), "Good night, popsuke");
         assert_eq!(greeting_for_hour(2, ""), "Good night");
+    }
+
+    #[test]
+    fn detects_zero_prefix_ai_questions() {
+        assert!(super::looks_like_ai_question("how does zram work?"));
+        assert!(super::looks_like_ai_question("แปล @clip"));
+        assert!(super::looks_like_ai_question("ทำไมเครื่องร้อน"));
+        assert!(!super::looks_like_ai_question("files"));
+        assert!(!super::looks_like_ai_question("https://example.com"));
     }
 
     #[test]

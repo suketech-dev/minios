@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use myos_core::power::{self, PowerAction};
 use myos_core::proc::spawn_detached_env;
@@ -35,6 +35,7 @@ pub enum BrainAction {
     VaultBackup,
     ShowStatus,
     FocusWindow { app_id: String, title: String },
+    RunMacro { name: String, steps: Vec<String> },
 }
 
 #[derive(Clone, Debug)]
@@ -179,11 +180,14 @@ pub fn parse_command(raw: &str) -> Option<BrainMatch> {
         ("help" | "cmds" | "?cmds" | "?" | "ช่วยเหลือ" | "คำสั่ง", None, None) => Some(item("Spotlight Commands & Shortcuts", "search-symbolic", BrainAction::ShowHelp)),
         ("vault", Some("backup"), None) | ("backup", Some("vault"), None) | ("สำรอง" | "แบ็คอัพ", Some("vault"), None) => Some(item("Backup Encrypted Vault -> ~/Backups", "lock-symbolic", BrainAction::VaultBackup)),
         ("clip", Some("clear"), None) => Some(item("Clear Clipboard History", "edit-delete-symbolic", BrainAction::ClearClip)),
-        _ => None,
+        _ => crate::macros::lookup(q).map(|(name, steps)| {
+            let summary = steps.join(" · ");
+            item(format!("Macro: {name} ({summary})"), "object-select-symbolic", BrainAction::RunMacro { name, steps })
+        }),
     }
 }
 
-struct CachedEntry { name_lower: String, label: String, is_dir: bool, path: PathBuf }
+struct CachedEntry { name_lower: String, label: String, is_dir: bool, mtime_secs: u64, path: PathBuf }
 struct FileCache { updated: Instant, entries: Vec<CachedEntry> }
 static FILE_CACHE: OnceLock<Mutex<Option<FileCache>>> = OnceLock::new();
 
@@ -201,7 +205,8 @@ fn build_file_cache(home: &Path) -> Vec<CachedEntry> {
             let is_dir = entry.file_type().is_ok_and(|t| t.is_dir());
             if is_dir && SKIP_DIRS.contains(&name.as_str()) { continue; }
             let rel = path.strip_prefix(home).map(|p| format!("~/{}", p.display())).unwrap_or_else(|_| path.display().to_string());
-            entries.push(CachedEntry { name_lower: name.to_lowercase(), label: format!("{name}  —  {rel}"), is_dir, path: path.clone() });
+            let mtime_secs = entry.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+            entries.push(CachedEntry { name_lower: name.to_lowercase(), label: format!("{name}  —  {rel}"), is_dir, mtime_secs, path: path.clone() });
             if is_dir && depth < 3 { stack.push((path, depth + 1)); }
         }
     }
@@ -216,13 +221,23 @@ pub fn search_files(raw: &str, max_hits: usize) -> Vec<BrainMatch> {
     let Ok(mut guard) = lock.lock() else { return Vec::new(); };
     let stale = guard.as_ref().is_none_or(|c| c.updated.elapsed() > Duration::from_secs(30));
     if stale { *guard = Some(FileCache { updated: Instant::now(), entries: build_file_cache(&home) }); }
+    let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let ext_mode = needle.starts_with('.') && needle.len() >= 2;
     guard.as_ref().map(|c| {
-        let mut hits: Vec<(i32, &CachedEntry)> = c.entries.iter()
-            .filter_map(|e| crate::fuzzy::score(&needle, &e.name_lower).map(|s| (s + crate::fuzzy::frecency_bonus(&e.label), e)))
+        let mut hits: Vec<(i32, u64, &CachedEntry)> = c.entries.iter()
+            .filter_map(|e| {
+                let rec = if now_secs.saturating_sub(e.mtime_secs) <= 86_400 { 15 } else { 0 };
+                let base = if ext_mode {
+                    if !e.is_dir && e.name_lower.ends_with(&needle) { Some(100) } else { None }
+                } else {
+                    crate::fuzzy::score(&needle, &e.name_lower)
+                }?;
+                Some((base + rec + crate::fuzzy::frecency_bonus(&e.label), e.mtime_secs, e))
+            })
             .collect();
-        hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name_lower.cmp(&b.1.name_lower)));
+        hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)).then_with(|| a.2.name_lower.cmp(&b.2.name_lower)));
         hits.into_iter().take(max_hits)
-            .map(|(_, e)| item(e.label.clone(), if e.is_dir { "folder" } else { "text-x-generic" }, BrainAction::OpenPath(e.path.clone())))
+            .map(|(_, _, e)| item(e.label.clone(), if e.is_dir { "folder" } else { "text-x-generic" }, BrainAction::OpenPath(e.path.clone())))
             .collect()
     }).unwrap_or_default()
 }
@@ -359,6 +374,15 @@ pub fn execute(action: &BrainAction) {
                 }
                 Err(_) => toast("Vault Backup Failed", "minios-vault not found"),
             }
+        }
+        BrainAction::RunMacro { name, steps } => {
+            for step in &steps {
+                if let Some(m) = parse_command(step) {
+                    execute(&m.action);
+                    std::thread::sleep(Duration::from_millis(80));
+                }
+            }
+            toast("Macro", &format!("Ran {name}"));
         }
         BrainAction::AskAi(_) | BrainAction::AiCommand(_) | BrainAction::ShowHelp | BrainAction::ShowStatus => {}
     });
