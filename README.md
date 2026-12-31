@@ -1,24 +1,33 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Minos v1.1.0 — True Minimal Wayland Desktop" width="100%">
+<br>
 
-<br><br>
+<img src="config/theme/icons/apps/minios.svg" width="88" height="88" alt="Minos Logo">
+
+# Minos
+
+**`v1.1.0` · True Minimal Wayland Desktop**
+*1 Brain, 3 Shells, 0 Bloat Apps.*
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.1.0-111827?style=for-the-badge" alt="Minos v1.1.0"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024%20%7C%201.101.0-18181b?style=for-the-badge&logo=rust&logoColor=dea584" alt="Rust Edition 2024"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.1.0-6e5494?style=for-the-badge" alt="Minos v1.1.0"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024-18181b?style=for-the-badge&logo=rust&logoColor=dea584" alt="Rust 2024"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-18181b?style=for-the-badge&logo=gtk&logoColor=60a5fa" alt="GTK4 0.11.5"></a>
-  <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8%20trixie-18181b?style=for-the-badge&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>
-  <a href="#system-profile"><img src="https://img.shields.io/badge/Wayland-labwc%200.8.3-18181b?style=for-the-badge&logo=wayland&logoColor=fbbf24" alt="Wayland labwc"></a>
+  <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8-18181b?style=for-the-badge&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>
+  <a href="#system-profile"><img src="https://img.shields.io/badge/Wayland-labwc-18181b?style=for-the-badge&logo=wayland&logoColor=fbbf24" alt="Wayland labwc"></a>
 </p>
 
 <p>
   <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Health-7%2F7%20PASS-059669?style=flat-square" alt="Health 7/7 PASS"></a>
   <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Security-14%2F14%20PASS-059669?style=flat-square" alt="Security 14/14 PASS"></a>
   <a href="#quality-security--accessibility"><img src="https://img.shields.io/badge/Live%20QA-28%2F28%20PASS-059669?style=flat-square" alt="Live QA 28/28 PASS"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/External%20Crates-2%20Only-3b82f6?style=flat-square" alt="2 External Crates"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/External%20Crates-2%20Only-4078c0?style=flat-square" alt="2 External Crates"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License"></a>
 </p>
+
+| 3-Shell Footprint | Total OS RAM | Swap Used | Verified Live QA |
+| :---: | :---: | :---: | :---: |
+| **`129 MiB`** RSS | **`~593–647 MiB`** | **`0 B`** (`zram0`) | **`28 / 28`** PASS |
 
 <p>
   <a href="#4-core-pillars">4 Pillars</a> ·
@@ -37,7 +46,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>Revival OS</h3>
-      Engineered to give 4 GB RAM older Macs and laptops 5+ more years of smooth daily use. Runs in <b>~593–647 MiB</b> total OS RAM (<b>129 MiB</b> for all 3 shells, <b>0 B</b> swap) with Firefox disk cache moved to a <code>128 MiB</code> RAM cap.
+      Gives 4 GB RAM older Macs and laptops 5+ more years of smooth daily use. Runs in <b>~593–647 MiB</b> total OS RAM (<b>129 MiB</b> for all 3 shells, <b>0 B</b> swap) with Firefox disk cache moved to a <code>128 MiB</code> RAM cap.
     </td>
     <td width="50%" valign="top">
       <h3>Focus / Calm OS</h3>
