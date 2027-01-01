@@ -34,6 +34,10 @@ window.term-window {
 }
 .term-body {
   margin: 8px 12px 10px 12px;
+  background-color: transparent;
+}
+vte-terminal, scrolledwindow {
+  background-color: transparent;
 }
 button.term-tab-btn {
   background-color: transparent;
@@ -49,7 +53,7 @@ button.term-tab-btn {
   font-weight: 500;
 }
 button.term-tab-btn:hover { background-color: rgba(255, 255, 255, 0.09); color: #f9fafb; }
-button.term-tab-btn.active { background-color: rgba(99, 102, 241, 0.24); color: #f9fafb; }
+button.term-tab-btn.active { background-color: rgba(99, 102, 241, 0.24); color: #e0e7ff; box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.45); }
 button.term-icon-btn {
   background-color: transparent;
   background-image: none;
@@ -99,7 +103,7 @@ fn rgba(spec: &str) -> gdk::RGBA {
 
 pub fn apply_terminal_style(term: &vte4::Terminal) {
     let fg = rgba("#e5e7eb");
-    let bg = rgba("rgba(16, 18, 26, 0.0)");
+    let bg = rgba("#10121a");
     let cursor = rgba("#6366f1");
     let cursor_fg = rgba("#ffffff");
     let highlight = rgba("rgba(99, 102, 241, 0.35)");
