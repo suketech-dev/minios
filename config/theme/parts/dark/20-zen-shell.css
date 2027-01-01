@@ -461,3 +461,48 @@ button.about-close-btn:focus-visible {
     border-color: rgba(239, 68, 68, 0.42);
     color: #fca5a5;
 }
+
+/* === Frameless Dark Glass Power Confirmation Dialog === */
+window.bar-confirm-win {
+    background: transparent;
+}
+.bar-confirm-card {
+    padding: 20px 22px 18px 22px;
+    border-radius: 16px;
+    background: rgba(18, 20, 28, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.bar-confirm-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.bar-confirm-body {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 6px;
+}
+.bar-confirm-actions {
+    margin-top: 6px;
+}
+.bar-confirm-btn {
+    min-height: 36px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+.bar-confirm-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+.bar-confirm-btn.danger {
+    background: #dc2626;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+.bar-confirm-btn.danger:hover {
+    background: #ef4444;
+}

@@ -17,29 +17,33 @@ pub(crate) fn format_hero_meta(ram_pct: Option<u8>, uptime: &str) -> String {
 fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: PowerAction) {
     let win = gtk4::Window::builder()
         .title(title)
-        .default_width(320)
+        .default_width(340)
         .resizable(false)
+        .decorated(false)
+        .modal(true)
         .build();
-    win.add_css_class("bar-power-popover");
-    let bx = GtkBox::new(Orientation::Vertical, 12);
-    bx.set_margin_top(18);
-    bx.set_margin_bottom(16);
-    bx.set_margin_start(18);
-    bx.set_margin_end(18);
+    win.add_css_class("bar-confirm-win");
+
+    let card = GtkBox::new(Orientation::Vertical, 10);
+    card.add_css_class("bar-confirm-card");
+
     let h = Label::new(Some(title));
-    h.add_css_class("bar-pop-title");
+    h.add_css_class("bar-confirm-title");
     h.set_xalign(0.0);
     let b = Label::new(Some(body));
-    b.add_css_class("bar-pop-status");
+    b.add_css_class("bar-confirm-body");
     b.set_xalign(0.0);
     b.set_wrap(true);
+
     let row = GtkBox::new(Orientation::Horizontal, 8);
+    row.add_css_class("bar-confirm-actions");
     row.set_halign(Align::End);
     let cancel = Button::with_label("Cancel");
-    cancel.add_css_class("bar-pop-pill");
+    cancel.add_css_class("bar-confirm-btn");
     let ok = Button::with_label(action_lbl);
-    ok.add_css_class("bar-power-tile");
+    ok.add_css_class("bar-confirm-btn");
     ok.add_css_class("danger");
+
     let w1 = win.clone();
     cancel.connect_clicked(move |_| w1.close());
     let w2 = win.clone();
@@ -47,12 +51,25 @@ fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: Power
         w2.close();
         let _ = power::execute(&SystemRunner, action);
     });
+
+    let keys = gtk4::EventControllerKey::new();
+    let w_esc = win.clone();
+    keys.connect_key_pressed(move |_, key, _, _| {
+        if key == gtk4::gdk::Key::Escape {
+            w_esc.close();
+            gtk4::glib::Propagation::Stop
+        } else {
+            gtk4::glib::Propagation::Proceed
+        }
+    });
+    win.add_controller(keys);
+
     row.append(&cancel);
     row.append(&ok);
-    bx.append(&h);
-    bx.append(&b);
-    bx.append(&row);
-    win.set_child(Some(&bx));
+    card.append(&h);
+    card.append(&b);
+    card.append(&row);
+    win.set_child(Some(&card));
     win.present();
 }
 
