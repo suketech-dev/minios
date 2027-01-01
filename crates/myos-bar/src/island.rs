@@ -65,9 +65,21 @@ pub fn parse_event_line(raw: &str) -> Option<IslandEvent> {
     }
 }
 
+fn is_fullscreen_active() -> bool {
+    std::process::Command::new("wlrctl")
+        .args(["toplevel", "find", "state:focused", "state:fullscreen"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
 #[derive(Clone)]
 pub struct IslandHandle {
     window: ApplicationWindow,
+    left_island: GtkBox,
+    right_island: GtkBox,
     btn: MenuButton,
     revealer: Revealer,
     icon: Image,
@@ -120,7 +132,9 @@ impl IslandHandle {
         self.btn.add_css_class(tone.css_class());
         self.bar.add_css_class(tone.css_class());
         self.btn.add_css_class("island-active");
-        if self.window.layer() != Layer::Overlay {
+        if self.window.layer() != Layer::Overlay && is_fullscreen_active() {
+            self.left_island.set_visible(false);
+            self.right_island.set_visible(false);
             self.window.set_layer(Layer::Overlay);
         }
         self.hud_active.set(true);
@@ -129,17 +143,19 @@ impl IslandHandle {
 
         let next = self.ticket.get().wrapping_add(1);
         self.ticket.set(next);
-        let (t_ref, rev, btn, ha, med, win) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone());
+        let (t_ref, rev, btn, ha, med, win, li, ri) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone(), self.left_island.clone(), self.right_island.clone());
         glib::timeout_add_local_once(Duration::from_millis(hold_ms), move || {
             if t_ref.get() == next {
                 rev.set_reveal_child(false);
                 btn.remove_css_class("island-active");
                 ha.set(false);
                 med.set_hud_override(false);
-                let (t2, w2) = (Rc::clone(&t_ref), win.clone());
+                let (t2, w2, l2, r2) = (Rc::clone(&t_ref), win.clone(), li.clone(), ri.clone());
                 glib::timeout_add_local_once(Duration::from_millis(220), move || {
                     if t2.get() == next && w2.layer() != Layer::Top {
                         w2.set_layer(Layer::Top);
+                        l2.set_visible(true);
+                        r2.set_visible(true);
                     }
                 });
             }
@@ -147,7 +163,7 @@ impl IslandHandle {
     }
 }
 
-pub fn build_island(window: &ApplicationWindow, clock_label: &Label) -> (MenuButton, IslandHandle) {
+pub fn build_island(window: &ApplicationWindow, left_island: &GtkBox, right_island: &GtkBox, clock_label: &Label) -> (MenuButton, IslandHandle) {
     let pill = GtkBox::new(Orientation::Horizontal, 0);
     pill.set_valign(Align::Center);
     pill.append(clock_label);
@@ -225,7 +241,7 @@ pub fn build_island(window: &ApplicationWindow, clock_label: &Label) -> (MenuBut
     btn.set_property("child", &pill);
     btn.set_popover(Some(&pop));
 
-    let handle = IslandHandle { window: window.clone(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
+    let handle = IslandHandle { window: window.clone(), left_island: left_island.clone(), right_island: right_island.clone(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
     (btn, handle)
 }
 

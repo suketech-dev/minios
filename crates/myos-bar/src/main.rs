@@ -85,20 +85,20 @@ fn build_ui(app: &Application) {
     clock_label.add_css_class("bar-display-pill");
     clock_label.set_valign(Align::Center);
 
-    let center = GtkBox::new(Orientation::Horizontal, 0);
-    center.set_valign(Align::Center);
-    center.add_css_class("bar-island");
-    center.add_css_class("bar-island-center");
-    let (island_btn, island_handle) = island::build_island(&window, &clock_label);
-    center.append(&island_btn);
-    island::start_event_watcher(island_handle);
-
     // === Right: Input | Wi-Fi Popover · Sound Popover · Battery (display-only) ===
 
     let right = GtkBox::new(Orientation::Horizontal, 2);
     right.set_valign(Align::Center);
     right.add_css_class("bar-island");
     right.add_css_class("bar-island-right");
+
+    let center = GtkBox::new(Orientation::Horizontal, 0);
+    center.set_valign(Align::Center);
+    center.add_css_class("bar-island");
+    center.add_css_class("bar-island-center");
+    let (island_btn, island_handle) = island::build_island(&window, &left, &right, &clock_label);
+    center.append(&island_btn);
+    island::start_event_watcher(island_handle);
 
 
     let lang_cache: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
