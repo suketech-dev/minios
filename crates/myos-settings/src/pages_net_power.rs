@@ -5,23 +5,9 @@ use gtk4::glib::Propagation;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Orientation, Switch};
 use myos_core::battery::{self, BatteryStatus};
-use myos_core::{SystemRunner, wifi};
+use myos_core::{SystemRunner, proc, wifi};
 
 use crate::style::{make_card, make_info_row, make_page_title, make_row, make_section_title};
-
-fn run_stdout(bin: &str, args: &[&str]) -> Option<String> {
-    let out = Command::new(bin).args(args).output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-fn spawn_detached(bin: &str, args: &[&str]) {
-    let _ = Command::new(bin)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-}
 
 pub fn parse_bt_powered(raw: &str) -> bool {
     raw.lines().any(|l| l.trim().eq_ignore_ascii_case("Powered: yes"))
@@ -64,15 +50,14 @@ fn is_swayidle_running() -> bool {
 fn set_swayidle(enable: bool) {
     let _ = Command::new("pkill").args(["-x", "swayidle"]).status();
     if enable {
-        spawn_detached(
+        proc::spawn_detached(
             "swayidle",
             &[
                 "-w", "timeout", "300", "brightnessctl -s set 0",
                 "resume", "brightnessctl -r",
                 "timeout", "600", "gtklock -d",
                 "before-sleep", "gtklock -d",
-            ],
-        );
+            ], None);
     }
 }
 
@@ -103,8 +88,7 @@ pub fn build_network_page() -> GtkBox {
         let _ = wifi::set_enabled(&SystemRunner, active);
         Propagation::Proceed
     });
-    let ip = run_stdout("hostname", &["-I"])
-        .and_then(|s| s.split_whitespace().next().map(str::to_string))
+    let ip = proc::cmd_out("hostname", &["-I"]).split_whitespace().next().map(str::to_string)
         .unwrap_or_else(|| "Disconnected".into());
     wifi_card.append(&make_row("Wi-Fi Radio", Some(&format!("IP: {ip}")), &wifi_sw));
 
@@ -117,7 +101,7 @@ pub fn build_network_page() -> GtkBox {
         let ssid = net.ssid.clone();
         btn.connect_clicked(move |b| {
             b.set_label("Connecting...");
-            spawn_detached("nmcli", &["device", "wifi", "connect", &ssid]);
+            proc::spawn_detached("nmcli", &["device", "wifi", "connect", &ssid], None);
         });
         let sub = format!("{}% • {}", net.signal, if net.security.is_empty() { "Open" } else { &net.security });
         wifi_card.append(&make_row(&net.ssid, Some(&sub), &btn));
@@ -126,17 +110,17 @@ pub fn build_network_page() -> GtkBox {
 
     page.append(&make_section_title("Bluetooth"));
     let bt_card = make_card();
-    let bt_on = run_stdout("bluetoothctl", &["show"]).is_some_and(|s| parse_bt_powered(&s));
+    let bt_on = parse_bt_powered(&proc::cmd_out("bluetoothctl", &["show"]));
     let bt_sw = Switch::new();
     bt_sw.set_active(bt_on);
     bt_sw.set_valign(Align::Center);
     bt_sw.connect_state_set(|_, active| {
-        spawn_detached("bluetoothctl", &["power", if active { "on" } else { "off" }]);
+        proc::spawn_detached("bluetoothctl", &["power", if active { "on" } else { "off" }], None);
         Propagation::Proceed
     });
     bt_card.append(&make_row("Bluetooth Radio", Some("Manage paired audio & input devices"), &bt_sw));
 
-    let devices = run_stdout("bluetoothctl", &["devices"]).map(|s| parse_bt_devices(&s)).unwrap_or_default();
+    let devices = parse_bt_devices(&proc::cmd_out("bluetoothctl", &["devices"]));
     if devices.is_empty() {
         bt_card.append(&make_info_row("Paired Devices", "None paired"));
     } else {
@@ -146,7 +130,7 @@ pub fn build_network_page() -> GtkBox {
             let mac_c = mac.clone();
             btn.connect_clicked(move |b| {
                 b.set_label("Connecting...");
-                spawn_detached("bluetoothctl", &["connect", &mac_c]);
+                proc::spawn_detached("bluetoothctl", &["connect", &mac_c], None);
             });
             bt_card.append(&make_row(&name, Some(&mac), &btn));
         }
@@ -196,10 +180,10 @@ pub fn build_power_page() -> GtkBox {
     let actions = GtkBox::new(Orientation::Horizontal, 8);
     let lock_btn = Button::with_label("Lock Now");
     lock_btn.add_css_class("settings-pill-btn");
-    lock_btn.connect_clicked(|_| spawn_detached("gtklock", &["-d"]));
+    lock_btn.connect_clicked(|_| proc::spawn_detached("gtklock", &["-d"], None));
     let susp_btn = Button::with_label("Suspend");
     susp_btn.add_css_class("settings-pill-btn");
-    susp_btn.connect_clicked(|_| spawn_detached("systemctl", &["suspend"]));
+    susp_btn.connect_clicked(|_| proc::spawn_detached("systemctl", &["suspend"], None));
     actions.append(&lock_btn);
     actions.append(&susp_btn);
     lock_card.append(&make_row("Quick Session Actions", Some("Immediate lock or deep sleep"), &actions));

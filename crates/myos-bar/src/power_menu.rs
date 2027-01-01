@@ -1,4 +1,3 @@
-use std::process::Command;
 use std::time::Duration;
 
 use gtk4::glib;
@@ -10,19 +9,6 @@ use myos_core::power::{self, PowerAction};
 use myos_core::SystemRunner;
 
 use crate::{about_ui, VERSION_LABEL};
-
-pub(crate) fn spawn_reaped(program: &str, args: &[&str], cairo: bool) {
-    let mut cmd = Command::new(program);
-    cmd.args(args);
-    if cairo {
-        cmd.env("GSK_RENDERER", "cairo");
-    }
-    if let Ok(mut child) = cmd.spawn() {
-        std::thread::spawn(move || {
-            let _ = child.wait();
-        });
-    }
-}
 
 fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: PowerAction) {
     let win = gtk4::Window::builder()
@@ -182,30 +168,30 @@ pub(crate) fn build_system_menu_button() -> MenuButton {
     let ps = popover.clone();
     settings_btn.connect_clicked(move |_| {
         ps.popdown();
-        spawn_reaped("myos-settings", &[], false);
+        myos_core::proc::spawn_detached("myos-settings", &[], None);
     });
     let p0 = popover.clone();
     ctrl_btn.connect_clicked(move |_| {
         p0.popdown();
         if myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED" {
-            spawn_reaped("minios-vault", &["lock"], false);
+            myos_core::proc::spawn_detached("minios-vault", &["lock"], None);
         } else {
-            spawn_reaped("foot", &["-e", "minios-vault", "open"], false);
+            myos_core::proc::spawn_detached("myos-term", &["-e", "minios-vault", "open"], None);
         }
     });
     let ph = popover.clone();
     home_btn.connect_clicked(move |_| {
         ph.popdown();
         if std::env::var_os("SWAYSOCK").is_some() {
-            spawn_reaped("swaymsg", &["workspace", "number", "0"], false);
+            myos_core::proc::spawn_detached("swaymsg", &["workspace", "number", "0"], None);
         } else {
-            spawn_reaped("wlrctl", &["toplevel", "minimize"], false);
+            myos_core::proc::spawn_detached("wlrctl", &["toplevel", "minimize"], None);
         }
     });
     let pl = popover.clone();
     lock_btn.connect_clicked(move |_| {
         pl.popdown();
-        spawn_reaped("minios-lock", &[], false);
+        myos_core::proc::spawn_detached("minios-lock", &[], None);
     });
     let p1 = popover.clone();
     sleep_btn.connect_clicked(move |_| {

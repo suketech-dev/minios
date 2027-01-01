@@ -7,7 +7,6 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Image, Label, Orientation};
 
-use crate::power_menu::spawn_reaped;
 
 pub(crate) fn build_vault_pill() -> Button {
     let img = Image::from_icon_name("lock-symbolic");
@@ -20,7 +19,7 @@ pub(crate) fn build_vault_pill() -> Button {
     let click_btn = btn.clone();
     btn.connect_clicked(move |_| {
         click_btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "minios-vault lock && notify-send -a Minos -t 2200 Vault Locked"], false);
+        myos_core::proc::spawn_detached("sh", &["-c", "minios-vault lock && notify-send -a Minos -t 2200 Vault Locked"], None);
     });
     btn
 }
@@ -43,7 +42,7 @@ pub(crate) fn build_focus_pill() -> (Button, Label) {
     btn.connect_clicked(move |_| {
         let _ = std::fs::remove_file(myos_core::focus_timer_path());
         click_btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 2200 'Focus Timer' 'Stopped'"], false);
+        myos_core::proc::spawn_detached("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 2200 'Focus Timer' 'Stopped'"], None);
     });
     (btn, lbl)
 }
@@ -62,7 +61,7 @@ pub(crate) fn refresh_focus_timer(btn: &Button, lbl: &Label) {
     } else {
         let _ = std::fs::remove_file(&path);
         btn.set_visible(false);
-        spawn_reaped("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 4000 'Focus Complete' 'Time is up'"], false);
+        myos_core::proc::spawn_detached("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 4000 'Focus Complete' 'Time is up'"], None);
     }
 }
 

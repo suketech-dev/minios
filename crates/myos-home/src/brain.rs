@@ -325,7 +325,7 @@ pub fn execute(action: &BrainAction) {
         }
         BrainAction::OpenPath(path) => {
             let s = path.to_string_lossy().into_owned();
-            if path.is_dir() { spawn_detached_env("pcmanfm", &[&s], None, &[("GSK_RENDERER", "cairo")]); }
+            if path.is_dir() { spawn_detached_env("pcmanfm", &[&s], None, &[]); }
             else { spawn_detached_env("xdg-open", &[&s], None, &[]); }
         }
         BrainAction::CopyClip(txt) => {

@@ -159,7 +159,7 @@ fn load_icon(icon_file: &str, fallback: &str) -> Image {
 }
 
 pub(crate) fn spawn_detached(cmd: &str, args: &[&str]) {
-    myos_core::proc::spawn_detached_env(cmd, args, None, &[("GSK_RENDERER", "cairo")]);
+    myos_core::proc::spawn_detached(cmd, args, None);
 }
 
 fn percent_encode(s: &str) -> String {

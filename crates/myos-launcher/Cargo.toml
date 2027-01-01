@@ -8,3 +8,4 @@ license.workspace = true
 myos-ui = { workspace = true }
 gtk4.workspace = true
 gtk4-layer-shell.workspace = true
+myos-core = { path = "../myos-core" }

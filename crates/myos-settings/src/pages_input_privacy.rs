@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use myos_core::proc;
 
 use gtk4::glib::Propagation;
 use gtk4::prelude::*;
@@ -9,18 +9,7 @@ use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, PasswordEntry, Scal
 
 use crate::style::{make_card, make_info_row, make_page_title, make_row, make_section_title};
 
-fn home_join(rel: &str) -> Option<PathBuf> {
-    std::env::var("HOME").ok().map(|h| PathBuf::from(h).join(rel))
-}
-
-fn spawn_detached(bin: &str, args: &[&str]) {
-    let _ = Command::new(bin)
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-}
+fn home_join(rel: &str) -> PathBuf { proc::home_dir().join(rel) }
 
 pub fn get_xml_tag(xml: &str, tag: &str) -> Option<String> {
     let open = format!("<{tag}>");
@@ -87,17 +76,17 @@ pub fn mask_api_key(raw: &str) -> String {
 }
 
 fn update_labwc_tag(tag: &str, val: &str) {
-    if let Some(p) = home_join(".config/labwc/rc.xml")
-        && let Ok(xml) = fs::read_to_string(&p)
+    let p = home_join(".config/labwc/rc.xml");
+    if let Ok(xml) = fs::read_to_string(&p)
         && let Some(updated) = set_xml_tag(&xml, tag, val)
         && fs::write(&p, updated).is_ok()
     {
-        spawn_detached("labwc", &["--reconfigure"]);
+        proc::spawn_detached("labwc", &["--reconfigure"], None);
     }
 }
 
 fn update_privacy_key(key: &str, enabled: bool) {
-    if let Some(p) = home_join(".config/myos/privacy.conf") {
+    { let p = home_join(".config/myos/privacy.conf");
         let cur = fs::read_to_string(&p).unwrap_or_default();
         let next = set_kv_bool(&cur, key, enabled);
         if let Some(parent) = p.parent() {
@@ -111,8 +100,7 @@ pub fn build_input_page() -> GtkBox {
     let page = GtkBox::new(Orientation::Vertical, 0);
     page.append(&make_page_title("Input & Touchpad"));
 
-    let xml = home_join(".config/labwc/rc.xml")
-        .and_then(|p| fs::read_to_string(p).ok())
+    let xml = fs::read_to_string(home_join(".config/labwc/rc.xml")).ok()
         .unwrap_or_default();
 
     page.append(&make_section_title("Touchpad (labwc)"));
@@ -168,8 +156,7 @@ pub fn build_privacy_page() -> GtkBox {
     let page = GtkBox::new(Orientation::Vertical, 0);
     page.append(&make_page_title("Privacy & AI"));
 
-    let conf = home_join(".config/myos/privacy.conf")
-        .and_then(|p| fs::read_to_string(p).ok())
+    let conf = fs::read_to_string(home_join(".config/myos/privacy.conf")).ok()
         .unwrap_or_default();
 
     page.append(&make_section_title("Security & Vault"));
@@ -188,20 +175,15 @@ pub fn build_privacy_page() -> GtkBox {
         sec_card.append(&make_row(title, Some(sub), &sw));
     }
 
-    let vault_st = Command::new("minios-vault")
-        .arg("status")
-        .output()
-        .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "Locked".into());
+    let raw_vs = proc::cmd_out("minios-vault", &["status"]);
+    let vault_st = if raw_vs.is_empty() { "Locked".into() } else { raw_vs };
     let v_btns = GtkBox::new(Orientation::Horizontal, 6);
     let open_btn = Button::with_label("Unlock");
     open_btn.add_css_class("settings-pill-btn");
-    open_btn.connect_clicked(|_| spawn_detached("myos-term", &["-e", "minios-vault", "open"]));
+    open_btn.connect_clicked(|_| proc::spawn_detached("myos-term", &["-e", "minios-vault", "open"], None));
     let lock_btn = Button::with_label("Lock");
     lock_btn.add_css_class("settings-pill-btn");
-    lock_btn.connect_clicked(|_| spawn_detached("minios-vault", &["lock"]));
+    lock_btn.connect_clicked(|_| proc::spawn_detached("minios-vault", &["lock"], None));
     v_btns.append(&open_btn);
     v_btns.append(&lock_btn);
     sec_card.append(&make_row("Encrypted Vault", Some(&vault_st), &v_btns));
@@ -209,8 +191,7 @@ pub fn build_privacy_page() -> GtkBox {
 
     page.append(&make_section_title("Minos AI (Gemini)"));
     let ai_card = make_card();
-    let masked = home_join(".config/myos/ai.key")
-        .and_then(|p| fs::read_to_string(p).ok())
+    let masked = fs::read_to_string(home_join(".config/myos/ai.key")).ok()
         .map(|s| mask_api_key(&s))
         .unwrap_or_else(|| "Not configured".into());
     let status_lbl = Label::new(Some(&masked));
@@ -230,7 +211,7 @@ pub fn build_privacy_page() -> GtkBox {
         if raw.is_empty() {
             return;
         }
-        if let Some(p) = home_join(".config/myos/ai.key") {
+        { let p = home_join(".config/myos/ai.key");
             if let Some(parent) = p.parent() {
                 let _ = fs::create_dir_all(parent);
             }

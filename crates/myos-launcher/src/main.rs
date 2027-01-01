@@ -336,16 +336,7 @@ fn launch_action(action: DockAction) {
                     }
                 }
             }
-            let mut cmd = Command::new(bin);
-            cmd.args(args);
-            if bin.starts_with("myos-") {
-                cmd.env("GSK_RENDERER", "cairo");
-            }
-            if let Ok(mut child) = cmd.spawn() {
-                std::thread::spawn(move || {
-                    let _ = child.wait();
-                });
-            }
+            myos_core::proc::spawn_detached(bin, args, None);
         }
     }
 }
