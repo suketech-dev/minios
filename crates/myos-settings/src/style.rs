@@ -8,12 +8,12 @@ window.settings-window {
   color: #e5e7eb;
 }
 .settings-shell {
-  background-color: rgba(16, 18, 26, 0.95);
+  background-color: rgba(16, 18, 26, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 14px;
 }
 .settings-header {
-  background-color: rgba(20, 22, 32, 0.96);
+  background-color: rgba(20, 22, 32, 0.98);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px 14px 0 0;
   padding: 6px 12px;
@@ -25,7 +25,7 @@ window.settings-window {
   color: #f9fafb;
 }
 .settings-sidebar {
-  background-color: rgba(20, 22, 32, 0.72);
+  background-color: rgba(20, 22, 32, 0.94);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0 0 0 14px;
   padding: 10px 8px;
@@ -138,6 +138,7 @@ window.settings-window scale highlight {
 window.settings-window scale slider {
   min-width: 16px;
   min-height: 16px;
+  margin: -5px;
   border-radius: 999px;
   background-image: none;
   background-color: #ffffff;
