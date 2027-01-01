@@ -1,6 +1,4 @@
-use std::time::Duration;
 
-use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
     Align, Box as GtkBox, Button, CenterBox, Image, Label, MenuButton, Orientation, Popover,
@@ -8,7 +6,7 @@ use gtk4::{
 use myos_core::power::{self, PowerAction};
 use myos_core::SystemRunner;
 
-use crate::{about_ui, VERSION_LABEL};
+use crate::VERSION_LABEL;
 
 fn confirm_power_action(title: &str, body: &str, action_lbl: &str, action: PowerAction) {
     let win = gtk4::Window::builder()
@@ -163,7 +161,7 @@ pub(crate) fn build_system_menu_button() -> MenuButton {
     let pa = popover.clone();
     about_btn.connect_clicked(move |_| {
         pa.popdown();
-        glib::timeout_add_local_once(Duration::from_millis(40), about_ui::show_about_dialog);
+        myos_core::proc::spawn_detached("myos-settings", &["--page", "about"], None);
     });
     let ps = popover.clone();
     settings_btn.connect_clicked(move |_| {

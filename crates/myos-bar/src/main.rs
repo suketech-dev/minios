@@ -1,4 +1,3 @@
-mod about_ui;
 mod bt_popover;
 mod power_menu;
 mod control_popover;
