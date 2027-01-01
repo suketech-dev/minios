@@ -1,0 +1,42 @@
+/* Minos Dark Glass Theme for Firefox ESR */
+:root {
+  --lwt-accent-color: #10121a !important;
+  --lwt-text-color: #f5f5f7 !important;
+  --toolbar-bgcolor: #141620 !important;
+  --toolbar-color: #f5f5f7 !important;
+  --toolbar-field-background-color: rgba(255, 255, 255, 0.07) !important;
+  --toolbar-field-color: #f5f5f7 !important;
+  --toolbar-field-border-color: rgba(255, 255, 255, 0.12) !important;
+  --toolbar-field-focus-background-color: #1a1d2a !important;
+  --toolbar-field-focus-border-color: #6366f1 !important;
+  --chrome-content-separator-color: rgba(255, 255, 255, 0.08) !important;
+  --tab-selected-bgcolor: rgba(99, 102, 241, 0.24) !important;
+  --lwt-tab-text: #f5f5f7 !important;
+  --focus-outline-color: #6366f1 !important;
+  font-family: "Google Sans Flex", sans-serif !important;
+}
+#navigator-toolbox, #TabsToolbar {
+  background-color: #10121a !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#nav-bar {
+  background-color: #141620 !important;
+  padding: 2px 6px !important;
+}
+.tab-background {
+  border-radius: 10px !important;
+  margin-block: 4px !important;
+}
+.tab-background[selected="true"] {
+  background-color: rgba(99, 102, 241, 0.24) !important;
+  outline: 1px solid rgba(99, 102, 241, 0.45) !important;
+  box-shadow: none !important;
+}
+#urlbar-background {
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+#urlbar[focused="true"] > #urlbar-background {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.45) !important;
+}
