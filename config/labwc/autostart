@@ -18,7 +18,7 @@ mako >/dev/null 2>&1 &
 # Auto-lock (5m), display off (8m), and lock before sleep
 swayidle -w \
   timeout 300 'minios-lock' \
-  timeout 480 'wlopm --off "*"' resume 'wlopm --on "*"' \
+  timeout 480 'wlopm --off "*"' resume 'wlopm --on "*"; sleep 0.3; pkill -x "myos-bar|myos-home|myos-launcher" 2>/dev/null || true; sleep 0.2; GSK_RENDERER=ngl myos-home >/dev/null 2>&1 </dev/null & GSK_RENDERER=ngl myos-bar >/dev/null 2>&1 </dev/null & GSK_RENDERER=ngl myos-launcher >/dev/null 2>&1 </dev/null &' \
   before-sleep 'minios-lock' >/dev/null 2>&1 &
 # Portable hardware auto-profile (HiDPI scale & backlight floor)
 minios-hw-profile >/dev/null 2>&1 &
