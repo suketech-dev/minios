@@ -1,5 +1,11 @@
 # Changelog — Minos (True Minimal)
 
+## v1.4.1 (2027-01-02)
+- **OS-Wide Dark Glass Unification**: Standardized Cool Dark Glass canvas (`#10121a`), elevated surfaces (`#141620`/`#1a1d2a`), Indigo accent (`#6366f1`), Sage active toggles (`#5d9b7e`), and `14px`/`16px` radii across `myos-bar`, `myos-settings`, `myos-term`, `labwc`, `mako`, `pcmanfm`, and Firefox ESR.
+- **Top Bar `M` Menu Redesign**: Rebuilt the system menu with a single outer frame, hairline dividers, live RAM/Uptime status hero, compact 4-column Power Dock, and a frameless high-contrast Dark Glass confirmation modal.
+- **Settings & Terminal Visual Polish**: Matched `myos-settings` switches, sliders, and scale pills to the Wi-Fi popover style, and matched `myos-term` VTE canvas to `#10121a` with Indigo active tab outlines.
+- **Standard Apps Theming**: Added native Minos Dark Glass `userChrome.css`/`userContent.css` for Firefox ESR (tabs, URL bar, bookmarks bar, New Tab) and cleaned up `gtk3-dark.css` for `pcmanfm` (Indigo pathbar/selection, hairline sidebar separators, flat statusbar).
+
 ## v1.4.0 (2027-01-02)
 - **Native Dark Glass Terminal (`myos-term`)**: Added Rust + GTK4 + VTE4 terminal with multi-tab support, scrollback search, font zoom, `-e <cmd>`, and `Ctrl+Shift+K` AI Command Bar with Safety Guard, integrated into Dock, Spotlight, and `labwc`.
 - **System Settings (`myos-settings`)**: Added 2-pane Dark Glass Settings app across 7 sections (Display & Appearance, Sound, Network & Bluetooth, Power & Lock with live `swayidle` toggle, Input & Touchpad editing `labwc/rc.xml`, Privacy & AI with `0600` masked key manager, and System & About), integrated into Top Bar `M` menu and Spotlight.

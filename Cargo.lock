@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "myos-bar"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
  "gtk4-layer-shell",
@@ -488,11 +488,11 @@ dependencies = [
 
 [[package]]
 name = "myos-core"
-version = "1.4.0"
+version = "1.4.1"
 
 [[package]]
 name = "myos-home"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
  "gtk4-layer-shell",
@@ -502,7 +502,7 @@ dependencies = [
 
 [[package]]
 name = "myos-launcher"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
  "gtk4-layer-shell",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "myos-settings"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
  "myos-core",
@@ -520,7 +520,7 @@ dependencies = [
 
 [[package]]
 name = "myos-term"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
  "vte4",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "myos-ui"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "gtk4",
 ]
