@@ -96,7 +96,7 @@ fn build_ui(app: &Application) {
     center.set_valign(Align::Center);
     center.add_css_class("bar-island");
     center.add_css_class("bar-island-center");
-    let (island_btn, island_handle) = island::build_island(&window, &left, &right, &clock_label);
+    let (island_btn, island_handle) = island::build_island(app, &clock_label);
     center.append(&island_btn);
     island::start_event_watcher(island_handle);
 

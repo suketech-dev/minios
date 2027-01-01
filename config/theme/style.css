@@ -2491,3 +2491,25 @@ calendar.island-calendar > grid > label.day-number.today {
 calendar.island-calendar > grid > label.day-number:selected {
   background-color: #6366f1; color: #ffffff; font-weight: 600;
 }
+
+/* === Standalone iPhone-Style Floating Dynamic Island Overlay HUD === */
+window.island-hud-window, window.island-hud-window.background {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+}
+.island-iphone-pill {
+  min-height: 32px;
+  padding: 0 16px;
+  margin: 2px 14px 14px 14px;
+  border-radius: 999px;
+  background-color: #05060a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
+}
+.island-iphone-pill.island-tone-accent { border-color: rgba(99, 102, 241, 0.45); }
+.island-iphone-pill.island-tone-success { border-color: rgba(93, 155, 126, 0.50); }
+.island-iphone-pill.island-tone-danger { border-color: rgba(220, 38, 38, 0.55); }
+.island-iphone-pill .island-hud-bar trough,
+.island-iphone-pill .island-hud-bar progress { min-height: 5px; }
