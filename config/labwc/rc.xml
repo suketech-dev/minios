@@ -8,7 +8,7 @@
   <theme>
     <name>MiniOS</name>
     <icon>MiniOS</icon>
-    <cornerRadius>12</cornerRadius>
+    <cornerRadius>14</cornerRadius>
     <font place="ActiveWindow">
       <name>Google Sans Flex</name>
       <size>10</size>

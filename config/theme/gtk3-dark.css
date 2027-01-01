@@ -1,10 +1,10 @@
 /* MiniOS V6 Finder Theme for GTK3 (Dark) */
 window, dialog, .background {
-  background-color: #1c1c1e;
+  background-color: #10121a;
   color: #f5f5f7;
 }
 menubar {
-  background-color: #242426;
+  background-color: #1a1d2a;
   color: #d1d1d6;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   padding: 2px 6px;
@@ -18,7 +18,7 @@ menubar > menuitem:hover {
   color: #ffffff;
 }
 toolbar {
-  background-color: #242426;
+  background-color: #1a1d2a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding: 6px 10px;
 }
@@ -53,7 +53,7 @@ paned > separator {
   min-width: 1px;
 }
 treeview.view {
-  background-color: #222224;
+  background-color: #141620;
   color: #e5e5ea;
 }
 treeview.view:selected, treeview.view:selected:focus {
@@ -62,7 +62,7 @@ treeview.view:selected, treeview.view:selected:focus {
   box-shadow: inset 0 0 0 1px rgba(156, 194, 223, 0.28);
 }
 iconview.view, .view {
-  background-color: #1c1c1e;
+  background-color: #10121a;
   color: #f5f5f7;
 }
 .view:selected, .view:selected:focus,
@@ -78,7 +78,7 @@ rubberband, .rubberband {
   border-radius: 4px;
 }
 statusbar, statusbar frame {
-  background-color: #222224;
+  background-color: #141620;
   color: #8e8e93;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   font-size: 11px;
@@ -113,7 +113,7 @@ menu menuitem {
   padding: 5px 12px;
 }
 menu menuitem:hover {
-  background-color: #5b8db8;
+  background-color: #6366f1;
   color: #ffffff;
 }
 menu separator {
@@ -122,7 +122,7 @@ menu separator {
 }
 /* Tabs */
 notebook > header {
-  background-color: #242426;
+  background-color: #1a1d2a;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 notebook > header tab {
@@ -132,7 +132,7 @@ notebook > header tab {
   border-radius: 8px 8px 0 0;
 }
 notebook > header tab:checked {
-  background-color: #1c1c1e;
+  background-color: #10121a;
   color: #ffffff;
 }
 /* Dialogs & Buttons */
@@ -147,13 +147,13 @@ dialog button:hover {
   background-color: rgba(255, 255, 255, 0.16);
 }
 dialog button.suggested-action {
-  background-color: #5b8db8;
-  border-color: #5b8db8;
+  background-color: #6366f1;
+  border-color: #6366f1;
   color: #ffffff;
 }
 dialog button.destructive-action {
-  background-color: #c46e4c;
-  border-color: #c46e4c;
+  background-color: #dc2626;
+  border-color: #dc2626;
   color: #ffffff;
 }
 

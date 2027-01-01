@@ -23,12 +23,12 @@ window.term-window {
 .term-shell {
   background-color: rgba(16, 18, 26, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 12px;
+  border-radius: 14px;
 }
 .term-header {
   background-color: rgba(20, 22, 32, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px 12px 0 0;
+  border-radius: 14px 14px 0 0;
   padding: 5px 10px;
   min-height: 34px;
 }
