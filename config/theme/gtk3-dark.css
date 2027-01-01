@@ -1,27 +1,14 @@
-/* MiniOS V6 Finder Theme for GTK3 (Dark) */
-window, dialog, .background {
-  background-color: #10121a;
-  color: #f5f5f7;
-}
-menubar {
-  background-color: #1a1d2a;
+/* Minos Dark Glass Theme for GTK3 (pcmanfm) */
+window, dialog, .background { background-color: #10121a; color: #f5f5f7; }
+menubar, toolbar, .primary-toolbar {
+  background-color: #141620;
   color: #d1d1d6;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding: 2px 6px;
 }
-menubar > menuitem {
-  padding: 4px 10px;
-  border-radius: 6px;
-}
-menubar > menuitem:hover {
-  background-color: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
-}
-toolbar {
-  background-color: #1a1d2a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 6px 10px;
-}
+menubar > menuitem { padding: 4px 10px; border-radius: 6px; }
+menubar > menuitem:hover { background-color: rgba(255, 255, 255, 0.09); color: #ffffff; }
+toolbar { padding: 6px 10px; }
 toolbar button {
   background: transparent;
   border: 1px solid transparent;
@@ -36,173 +23,76 @@ toolbar button:hover {
   border-color: rgba(255, 255, 255, 0.10);
 }
 toolbar button:checked, toolbar button:active {
-  background-color: rgba(91, 141, 184, 0.22);
-  color: #9cc2df;
-  border-color: rgba(91, 141, 184, 0.36);
+  background-color: rgba(99, 102, 241, 0.24);
+  color: #e0e7ff;
+  border-color: rgba(99, 102, 241, 0.45);
 }
-toolbar entry {
-  background-color: rgba(255, 255, 255, 0.07);
+toolbar button:not(:disabled) image { -gtk-icon-effect: highlight; }
+toolbar button:disabled { opacity: 0.35; }
+toolbar entry, entry {
+  background-color: #1a1d2a;
   color: #f5f5f7;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
   padding: 4px 10px;
   box-shadow: none;
 }
-paned > separator {
+button { border-radius: 8px; }
+separator, paned > separator, treeview.view.separator {
   background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.08);
   min-width: 1px;
+  min-height: 1px;
 }
-treeview.view {
-  background-color: #141620;
-  color: #e5e5ea;
-}
-treeview.view:selected, treeview.view:selected:focus {
-  background-color: rgba(91, 141, 184, 0.30);
-  color: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(156, 194, 223, 0.28);
-}
-iconview.view, .view {
-  background-color: #10121a;
-  color: #f5f5f7;
-}
+treeview.view { background-color: #141620; color: #e5e5ea; }
+iconview.view, .view { background-color: #10121a; color: #f5f5f7; }
+treeview.view:selected, treeview.view:selected:focus,
 .view:selected, .view:selected:focus,
 iconview:selected, iconview.view:selected, iconview.view:selected:focus {
-  background-color: rgba(91, 141, 184, 0.34);
-  color: #ffffff;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px rgba(156, 194, 223, 0.45), 0 2px 8px rgba(0, 0, 0, 0.34);
-}
-rubberband, .rubberband {
-  background-color: rgba(91, 141, 184, 0.20);
-  border: 1px solid rgba(156, 194, 223, 0.65);
-  border-radius: 4px;
-}
-statusbar, statusbar frame {
-  background-color: #141620;
-  color: #8e8e93;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  font-size: 11px;
-  padding: 2px 8px;
-}
-scrollbar slider {
-  min-width: 6px;
-  min-height: 6px;
-  border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.22);
-}
-scrollbar slider:hover {
-  background-color: rgba(255, 255, 255, 0.38);
-}
-/* Toolbar icon contrast & disabled states */
-toolbar button:not(:disabled) image {
-  -gtk-icon-effect: highlight;
-}
-toolbar button:disabled {
-  opacity: 0.35;
-}
-/* Context & Dropdown Menus */
-menu {
-  background-color: #2c2c2e;
-  color: #f5f5f7;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  padding: 4px;
-}
-menu menuitem {
-  border-radius: 6px;
-  padding: 5px 12px;
-}
-menu menuitem:hover {
-  background-color: #6366f1;
-  color: #ffffff;
-}
-menu separator {
-  background-color: rgba(255, 255, 255, 0.10);
-  margin: 4px 8px;
-}
-/* Tabs */
-notebook > header {
-  background-color: #1a1d2a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-notebook > header tab {
-  background: transparent;
-  color: #aeaeb2;
-  padding: 5px 12px;
-  border-radius: 8px 8px 0 0;
-}
-notebook > header tab:checked {
-  background-color: #10121a;
-  color: #ffffff;
-}
-/* Dialogs & Buttons */
-dialog button {
-  background-color: rgba(255, 255, 255, 0.10);
-  color: #f5f5f7;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: rgba(99, 102, 241, 0.26);
+  color: #e0e7ff;
   border-radius: 8px;
-  padding: 5px 14px;
-}
-dialog button:hover {
-  background-color: rgba(255, 255, 255, 0.16);
-}
-dialog button.suggested-action {
-  background-color: #6366f1;
-  border-color: #6366f1;
-  color: #ffffff;
-}
-dialog button.destructive-action {
-  background-color: #dc2626;
-  border-color: #dc2626;
-  color: #ffffff;
-}
-
-/* === MiniOS Zen File Selection Shadow (Dark) === */
-treeview.view:selected, treeview.view:selected:focus {
-  background-color: rgba(91, 141, 184, 0.30);
-  color: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(156, 194, 223, 0.28);
-}
-.view:selected, .view:selected:focus,
-iconview:selected, iconview.view:selected, iconview.view:selected:focus {
-  background-color: rgba(91, 141, 184, 0.34);
-  color: #ffffff;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px rgba(156, 194, 223, 0.45), 0 2px 8px rgba(0, 0, 0, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.45);
 }
 rubberband, .rubberband {
-  background-color: rgba(91, 141, 184, 0.20);
-  border: 1px solid rgba(156, 194, 223, 0.65);
+  background-color: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.60);
   border-radius: 4px;
-}
-
-/* Minos pcmanfm Dark Glass */
-menubar, toolbar, .primary-toolbar {
-  background-color: #141620;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 2px 6px;
-}
-paned > separator {
-  background-color: rgba(255, 255, 255, 0.08);
-  min-width: 1px;
 }
 statusbar {
   background-color: #141620;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
   color: rgba(245, 245, 247, 0.65);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 11px;
+  padding: 2px 8px;
 }
-treeview.view:selected, iconview:selected {
-  background-color: rgba(99, 102, 241, 0.28);
-  color: #e0e7ff;
-  border-radius: 8px;
-}
-button, entry {
-  border-radius: 8px;
+statusbar frame, statusbar frame > border {
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 scrollbar slider {
-  min-width: 6px;
-  min-height: 6px;
-  border-radius: 999px;
+  min-width: 6px; min-height: 6px; border-radius: 999px;
   background-color: rgba(255, 255, 255, 0.22);
 }
+scrollbar slider:hover { background-color: rgba(255, 255, 255, 0.38); }
+menu {
+  background-color: #141620;
+  color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 4px;
+}
+menu menuitem { border-radius: 6px; padding: 5px 12px; }
+menu menuitem:hover { background-color: #6366f1; color: #ffffff; }
+menu separator { background-color: rgba(255, 255, 255, 0.08); margin: 4px 8px; }
+notebook > header { background-color: #141620; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+notebook > header tab { background: transparent; color: #aeaeb2; padding: 5px 12px; border-radius: 8px 8px 0 0; }
+notebook > header tab:checked { background-color: #10121a; color: #ffffff; }
+dialog button {
+  background-color: rgba(255, 255, 255, 0.10); color: #f5f5f7;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 5px 14px;
+}
+dialog button:hover { background-color: rgba(255, 255, 255, 0.16); }
+dialog button.suggested-action { background-color: #6366f1; border-color: #6366f1; color: #ffffff; }
+dialog button.destructive-action { background-color: #dc2626; border-color: #dc2626; color: #ffffff; }
