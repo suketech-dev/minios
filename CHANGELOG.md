@@ -1,5 +1,11 @@
 # Changelog — Minos (True Minimal)
 
+## v1.5.0 (2027-01-02)
+- **Center Dynamic Island (Phase 1 & 2)**: Added single-frame center pill on `myos-bar` (`island.rs`, `island_media.rs`, `60-dynamic-island.css`, `scripts/minios-osd`) with horizontal `GtkRevealer` HUD (Volume/Mute, Screen Brightness, Keyboard Backlight, Battery), async `busctl --user` MPRIS Live Media pill + Now Playing card (`myos-core/src/media.rs`), and centered Dark Glass Calendar popover.
+- **Win11-Style Full-Width Dark Glass Taskbar (`myos-launcher`)**: Upgraded the bottom dock to an edge-to-edge full-width Dark Glass taskbar anchored Left+Right+Bottom with centered icons, soft Indigo active tint, and `#6366f1` underline indicator.
+- **Zen Home Phase H1 (`myos-home`)**: Added live Ambient Status Subtitle (`Date · RAM % · Battery %`) and 5 auto-hiding Quick Action Chips (`Ask AI`, `Work`, `Chill`, `Status`, `Settings`) beneath the `460px` centered Spotlight bar.
+- **Unified Dark Glass Popovers & Calendar Polish**: Standardized all 5 Top Bar popovers (`M` Menu, Calendar, Wi-Fi, Bluetooth, Control/Sound) to opaque `rgba(16, 18, 26, 0.97)` Dark Glass, Indigo sliders/active rows, Sage switches, and rounded `8px` `#6366f1` GTK4 Calendar selected day cells.
+
 ## v1.4.1 (2027-01-02)
 - **OS-Wide Dark Glass Unification**: Standardized Cool Dark Glass canvas (`#10121a`), elevated surfaces (`#141620`/`#1a1d2a`), Indigo accent (`#6366f1`), Sage active toggles (`#5d9b7e`), and `14px`/`16px` radii across `myos-bar`, `myos-settings`, `myos-term`, `labwc`, `mako`, `pcmanfm`, and Firefox ESR.
 - **Top Bar `M` Menu Redesign**: Rebuilt the system menu with a single outer frame, hairline dividers, live RAM/Uptime status hero, compact 4-column Power Dock, and a frameless high-contrast Dark Glass confirmation modal.
