@@ -101,6 +101,68 @@ button.settings-pill-btn.active { background-color: rgba(99, 102, 241, 0.36); co
   border-radius: 8px;
   padding: 8px 10px;
 }
+
+window.settings-window switch {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  box-shadow: none;
+  min-width: 42px;
+  min-height: 24px;
+}
+window.settings-window switch:checked {
+  background-image: none;
+  background-color: #5d9b7e;
+  border-color: #5d9b7e;
+}
+window.settings-window switch > slider {
+  background-image: none;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+window.settings-window scale trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: none;
+}
+window.settings-window scale highlight {
+  min-height: 6px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #6366f1;
+}
+window.settings-window scale slider {
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 999px;
+  background-image: none;
+  background-color: #ffffff;
+  border: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
+}
+window.settings-window passwordentry {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #f5f5f7;
+}
+button.settings-nav-btn.active {
+  background-image: none;
+  background-color: rgba(99, 102, 241, 0.24);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #e0e7ff;
+}
+button.settings-pill-btn.active {
+  background-image: none;
+  background-color: rgba(93, 155, 126, 0.26);
+  border: 1px solid rgba(93, 155, 126, 0.55);
+  color: #d1fae5;
+}
 "#;
 
 pub fn make_page_title(text: &str) -> Label {
