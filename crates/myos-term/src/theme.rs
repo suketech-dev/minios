@@ -16,14 +16,24 @@ const PALETTE_HEX: [&str; 16] = [
 
 pub const TERM_CSS: &str = r#"
 window.term-window {
-  background-color: rgba(16, 18, 26, 0.94);
+  background-color: transparent;
+  box-shadow: none;
   color: #e5e7eb;
 }
+.term-shell {
+  background-color: rgba(16, 18, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 12px;
+}
 .term-header {
-  background-color: rgba(16, 18, 26, 0.96);
+  background-color: rgba(20, 22, 32, 0.96);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 4px 8px;
-  min-height: 32px;
+  border-radius: 12px 12px 0 0;
+  padding: 5px 10px;
+  min-height: 34px;
+}
+.term-body {
+  margin: 8px 12px 10px 12px;
 }
 button.term-tab-btn {
   background-color: transparent;
@@ -32,7 +42,8 @@ button.term-tab-btn {
   box-shadow: none;
   border-radius: 999px;
   min-height: 24px;
-  padding: 0 10px;
+  min-width: 72px;
+  padding: 0 12px;
   color: rgba(229, 231, 235, 0.68);
   font-size: 12px;
   font-weight: 500;
@@ -51,11 +62,31 @@ button.term-icon-btn {
   color: rgba(229, 231, 235, 0.8);
 }
 button.term-icon-btn:hover { background-color: rgba(255, 255, 255, 0.12); color: #ffffff; }
-.term-search-bar {
+.term-search-bar, .term-ai-bar {
   background-color: rgba(20, 22, 32, 0.98);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding: 6px 10px;
 }
+.term-ai-preview {
+  font-family: "Google Sans Code", monospace;
+  font-size: 12px;
+  color: #c7d2fe;
+}
+.term-ai-warn {
+  color: #fbbf24;
+  font-weight: 600;
+}
+button.term-ai-act {
+  background-color: rgba(99, 102, 241, 0.24);
+  background-image: none;
+  border: none;
+  border-radius: 999px;
+  min-height: 24px;
+  padding: 0 10px;
+  color: #f9fafb;
+  font-size: 12px;
+}
+button.term-ai-act:hover { background-color: rgba(99, 102, 241, 0.4); }
 "#;
 
 pub fn clamp_scale(scale: f64) -> f64 {
@@ -68,7 +99,7 @@ fn rgba(spec: &str) -> gdk::RGBA {
 
 pub fn apply_terminal_style(term: &vte4::Terminal) {
     let fg = rgba("#e5e7eb");
-    let bg = rgba("rgba(16, 18, 26, 0.92)");
+    let bg = rgba("rgba(16, 18, 26, 0.0)");
     let cursor = rgba("#6366f1");
     let cursor_fg = rgba("#ffffff");
     let highlight = rgba("rgba(99, 102, 241, 0.35)");

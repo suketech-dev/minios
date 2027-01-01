@@ -62,7 +62,7 @@
       <action name="Close"/>
     </keybind>
     <keybind key="W-Return">
-      <action name="Execute" command="foot"/>
+      <action name="Execute" command="myos-term"/>
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/>

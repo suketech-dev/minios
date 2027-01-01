@@ -224,7 +224,7 @@ pub(crate) fn show_help_card(box_w: &GtkBox) {
 ! <task>        AI Shell Assistant (preview & Safety Guard)
 do <task>       AI Native OS Actions (allowlisted, no bash)
 g <text>        Grep inside ~/Documents & ~/myos (skips Vault)
-> <cmd>         Run command in foot terminal
+> <cmd>         Run command in Minos Terminal
 w [filter]      Switch to an open window (wlrctl)
 f <query>       Search local files (30s cache)
 clip [q|clear]  RAM-only clipboard history

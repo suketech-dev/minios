@@ -56,10 +56,10 @@ struct AppDef {
 const APPS: &[AppDef] = &[
     AppDef {
         name: "Terminal",
-        keywords: &["terminal", "term", "foot", "shell", "bash", "cmd", "เทอร์มินัล"],
+        keywords: &["terminal", "term", "myos-term", "foot", "shell", "bash", "cmd", "เทอร์มินัล"],
         icon_file: "terminal.svg",
         fallback_icon: "utilities-terminal-symbolic",
-        action: || SearchAction::App("1", "foot", &["foot"]),
+        action: || SearchAction::App("1", "dev.minos.Term", &["myos-term"]),
     },
     AppDef {
         name: "Firefox",
@@ -80,7 +80,7 @@ const APPS: &[AppDef] = &[
         keywords: &["vault", "unlock", "encrypted", "secret", "privacy", "ตู้เซฟ"],
         icon_file: "",
         fallback_icon: "changes-prevent-symbolic",
-        action: || SearchAction::Command(&["foot", "-e", "minios-vault", "open"]),
+        action: || SearchAction::Command(&["myos-term", "-e", "minios-vault", "open"]),
     },
     AppDef {
         name: "Lock Vault",

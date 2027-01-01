@@ -321,7 +321,7 @@ pub fn execute(action: &BrainAction) {
         }
         BrainAction::RunTerminal(cmd) => {
             let script = format!("{cmd}; printf '\\n[Done — press Enter]'; read -r _");
-            spawn_detached_env("foot", &["-e", "bash", "-lc", &script], None, &[]);
+            spawn_detached_env("myos-term", &["-e", "bash", "-lc", &script], None, &[]);
         }
         BrainAction::OpenPath(path) => {
             let s = path.to_string_lossy().into_owned();

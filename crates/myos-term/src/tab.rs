@@ -32,7 +32,7 @@ pub fn format_tab_title(raw: &str, fallback: &str) -> String {
 pub fn create_tab(
     id: String,
     initial_title: &str,
-    working_dir: Option<&str>,
+    exec_argv: Option<&[String]>,
     on_exit: Rc<dyn Fn(&str)>,
 ) -> TermTab {
     let term = vte4::Terminal::new();
@@ -64,14 +64,18 @@ pub fn create_tab(
     });
 
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string());
+    let owned: Vec<String> = match exec_argv {
+        Some(cmd) if !cmd.is_empty() => cmd.to_vec(),
+        _ => vec![shell],
+    };
+    let argv_refs: Vec<&str> = owned.iter().map(String::as_str).collect();
     let fallback_home = std::env::var("HOME").ok();
-    let cwd = working_dir.or(fallback_home.as_deref());
     let env_vars: [&str; 0] = [];
 
     term.spawn_async(
         vte4::PtyFlags::DEFAULT,
-        cwd,
-        &[shell.as_str()],
+        fallback_home.as_deref(),
+        &argv_refs,
         &env_vars,
         glib::SpawnFlags::DEFAULT,
         || {},
