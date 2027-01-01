@@ -6,7 +6,7 @@ use gtk4::prelude::*;
 use gtk4::{gio, glib, Box as GtkBox, Image, Label, MenuButton};
 use myos_core::{audio, battery, sway, wifi, SystemRunner};
 
-use crate::quick_popovers;
+use crate::control_popover;
 
 fn friendly_app_name(app_id: &str, title: &str) -> String {
     let id = app_id.trim().to_ascii_lowercase();
@@ -212,11 +212,11 @@ struct SystemStatsSnapshot {
 fn query_system_stats() -> SystemStatsSnapshot {
     let (vol_icon, vol_tip) = match audio::get_state(&SystemRunner) {
         Ok(s) if s.muted => (
-            quick_popovers::volume_icon_name(s.volume_percent, true),
+            control_popover::volume_icon_name(s.volume_percent, true),
             "Volume: Muted".to_string(),
         ),
         Ok(s) => (
-            quick_popovers::volume_icon_name(s.volume_percent, false),
+            control_popover::volume_icon_name(s.volume_percent, false),
             format!("Volume: {}%", s.volume_percent),
         ),
         Err(_) => ("audio-volume-muted-symbolic", "Volume: --".to_string()),

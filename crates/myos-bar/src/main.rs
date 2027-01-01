@@ -1,7 +1,8 @@
 mod about_ui;
 mod bt_popover;
 mod power_menu;
-mod quick_popovers;
+mod control_popover;
+mod wifi_popover;
 mod status_pills;
 mod status_poll;
 
@@ -110,9 +111,9 @@ fn build_ui(app: &Application) {
         status_poll::toggle_layout_async(&lang_lbl_click, &lang_cache_click);
     });
 
-    let (wifi_btn, wifi_img) = quick_popovers::build_wifi_menu_button();
+    let (wifi_btn, wifi_img) = wifi_popover::build_wifi_menu_button();
     let (bt_btn, bt_img) = bt_popover::build_bt_menu_button();
-    let (vol_btn, vol_img) = quick_popovers::build_audio_menu_button();
+    let (vol_btn, vol_img) = control_popover::build_audio_menu_button();
 
     let bat_box = GtkBox::new(Orientation::Horizontal, 4);
     bat_box.set_valign(Align::Center);
