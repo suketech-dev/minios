@@ -223,11 +223,6 @@ fn build_ui(app: &Application, toggle_slot: &ToggleSlot) {
     let root_pos = view.root.clone();
     let dis_search = Rc::clone(&dismiss_cb);
     let chips_rev_s = view.chips_rev.clone();
-    let sub_t = view.subtitle.clone();
-    glib::timeout_add_local(Duration::from_secs(10), move || {
-        home_view::refresh_subtitle(&sub_t);
-        glib::ControlFlow::Continue
-    });
     view.search.connect_search_changed(move |entry| {
         chips_rev_s.set_reveal_child(entry.text().trim().is_empty());
         if let Some(bounds) = entry.compute_bounds(&root_pos) {

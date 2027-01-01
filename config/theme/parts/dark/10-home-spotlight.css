@@ -77,30 +77,25 @@ button.home-ai-btn:hover { background-color: rgba(255, 255, 255, 0.18); }
 
 window.home-overlay-dim, window.home-overlay-dim.background { background-color: rgba(8, 10, 18, 0.52); }
 
-/* === Phase H1: Ambient Subtitle & Quick Action Chips === */
-.home-zen-sub {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
-  color: rgba(224, 231, 255, 0.72);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.38);
-  font-feature-settings: "tnum" 1;
-}
+/* === Minimal Ghost Quick Actions === */
 button.home-chip {
-  background-color: rgba(16, 18, 26, 0.56);
+  background-color: transparent;
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid transparent;
   border-radius: 999px;
-  padding: 5px 12px;
-  min-height: 28px;
-  color: rgba(245, 245, 247, 0.88);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.22);
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  padding: 4px 10px;
+  min-height: 26px;
+  color: rgba(245, 245, 247, 0.56);
+  box-shadow: none;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 button.home-chip:hover {
-  background-color: rgba(99, 102, 241, 0.24);
-  border-color: rgba(99, 102, 241, 0.48);
-  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.94);
 }
-.home-chip-icon { color: #a5b4fc; }
+.home-chip-icon {
+  color: rgba(245, 245, 247, 0.52);
+  transition: color 160ms ease;
+}
+button.home-chip:hover .home-chip-icon { color: #a5b4fc; }
 .home-chip-lbl { font-size: 12px; font-weight: 500; }

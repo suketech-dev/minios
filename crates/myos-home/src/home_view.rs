@@ -1,69 +1,26 @@
-//! Minos Home view (GTK4) — Ambient Zen Greeting, Centered Spotlight & Quick Action Chips.
+//! Minos Home view (GTK4) — Minimal Zen Greeting, Centered Spotlight & Ghost Quick Actions.
 use gtk4 as gtk;
-use gtk4::glib;
 use gtk4::prelude::*;
-use std::fs;
-use std::process::{Command, Stdio};
+
+pub const QUICK_ACTIONS: &[(&str, &str, &str)] = &[
+    ("system-search-symbolic", "Ask AI", "@sys "),
+    ("alarm-symbolic", "Work", "work"),
+    ("weather-clear-night-symbolic", "Chill", "chill"),
+];
 
 pub struct HomeView {
     pub root: gtk::Overlay,
     pub greeting: gtk::Label,
-    pub subtitle: gtk::Label,
     pub search: gtk::SearchEntry,
     pub chips_rev: gtk::Revealer,
     pub results_box: gtk::Box,
 }
 
-fn read_ram_pct() -> Option<u8> {
-    let txt = fs::read_to_string("/proc/meminfo").ok()?;
-    let (mut total, mut avail) = (0u64, 0u64);
-    for line in txt.lines() {
-        if let Some(v) = line.strip_prefix("MemTotal:") {
-            total = v.split_whitespace().next()?.parse().ok()?;
-        } else if let Some(v) = line.strip_prefix("MemAvailable:") {
-            avail = v.split_whitespace().next()?.parse().ok()?;
-        }
-    }
-    if total == 0 { return None; }
-    let used = total.saturating_sub(avail);
-    Some(((used * 100) / total).min(100) as u8)
-}
-
-fn read_bat() -> Option<(u8, bool)> {
-    let cap = fs::read_to_string("/sys/class/power_supply/BAT0/capacity")
-        .ok()?
-        .trim()
-        .parse::<u8>()
-        .ok()?;
-    let st = fs::read_to_string("/sys/class/power_supply/BAT0/status").unwrap_or_default();
-    Some((cap.min(100), st.trim().eq_ignore_ascii_case("charging")))
-}
-
-pub fn format_ambient_sub(date: &str, ram: Option<u8>, bat: Option<(u8, bool)>) -> String {
-    let mut parts = vec![date.to_string()];
-    if let Some(r) = ram {
-        parts.push(format!("RAM {r}%"));
-    }
-    if let Some((b, chg)) = bat {
-        parts.push(if chg { format!("Charging {b}%") } else { format!("Battery {b}%") });
-    }
-    parts.join("  ·  ")
-}
-
-pub fn refresh_subtitle(lbl: &gtk::Label) {
-    let date = glib::DateTime::now_local()
-        .ok()
-        .and_then(|d| d.format("%a %d %b").ok())
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| "Today".to_string());
-    lbl.set_text(&format_ambient_sub(&date, read_ram_pct(), read_bat()));
-}
-
 fn make_chip(icon_name: &str, text: &str) -> gtk::Button {
-    let b = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    let b = gtk::Box::new(gtk::Orientation::Horizontal, 5);
     b.set_valign(gtk::Align::Center);
     let ic = gtk::Image::from_icon_name(icon_name);
-    ic.set_pixel_size(13);
+    ic.set_pixel_size(12);
     ic.add_css_class("home-chip-icon");
     let lb = gtk::Label::new(Some(text));
     lb.add_css_class("home-chip-lbl");
@@ -91,20 +48,13 @@ pub fn build() -> HomeView {
     hero.add_css_class("home-zen-hero");
     hero.set_halign(gtk::Align::Center);
     hero.set_valign(gtk::Align::Start);
-    hero.set_margin_top(138);
+    hero.set_margin_top(168);
 
     let greeting = gtk::Label::new(Some("Welcome"));
     greeting.add_css_class("home-zen-greeting");
     greeting.set_halign(gtk::Align::Center);
     greeting.set_xalign(0.5);
-    greeting.set_margin_bottom(6);
-
-    let subtitle = gtk::Label::new(None);
-    subtitle.add_css_class("home-zen-sub");
-    subtitle.set_halign(gtk::Align::Center);
-    subtitle.set_xalign(0.5);
-    subtitle.set_margin_bottom(22);
-    refresh_subtitle(&subtitle);
+    greeting.set_margin_bottom(22);
 
     let search = gtk::SearchEntry::new();
     search.add_css_class("home-search");
@@ -113,31 +63,15 @@ pub fn build() -> HomeView {
     search.set_halign(gtk::Align::Center);
     search.set_size_request(460, 46);
 
-    let chips = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let chips = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     chips.add_css_class("home-chips-row");
     chips.set_halign(gtk::Align::Center);
-    chips.set_margin_top(14);
+    chips.set_margin_top(12);
 
-    for (icon, label, prefill) in [
-        ("system-search-symbolic", "Ask AI", Some("@sys ")),
-        ("alarm-symbolic", "Work", Some("work")),
-        ("weather-clear-night-symbolic", "Chill", Some("chill")),
-        ("utilities-system-monitor-symbolic", "Status", Some("status")),
-        ("emblem-system-symbolic", "Settings", None),
-    ] {
+    for &(icon, label, prefill) in QUICK_ACTIONS {
         let btn = make_chip(icon, label);
         let se = search.clone();
-        btn.connect_clicked(move |_| {
-            if let Some(q) = prefill {
-                prefill_search(&se, q);
-            } else {
-                let _ = Command::new("myos-settings")
-                    .stdin(Stdio::null())
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .spawn();
-            }
-        });
+        btn.connect_clicked(move |_| prefill_search(&se, prefill));
         chips.append(&btn);
     }
 
@@ -148,7 +82,6 @@ pub fn build() -> HomeView {
     chips_rev.set_child(Some(&chips));
 
     hero.append(&greeting);
-    hero.append(&subtitle);
     hero.append(&search);
     hero.append(&chips_rev);
     base.append(&hero);
@@ -167,7 +100,7 @@ pub fn build() -> HomeView {
     root.add_overlay(&results_box);
     root.set_measure_overlay(&results_box, false);
 
-    HomeView { root, greeting, subtitle, search, chips_rev, results_box }
+    HomeView { root, greeting, search, chips_rev, results_box }
 }
 
 #[cfg(test)]
@@ -175,14 +108,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_ambient_subtitle_cleanly() {
-        assert_eq!(
-            format_ambient_sub("Sat 02 Jan", Some(17), Some((58, false))),
-            "Sat 02 Jan  ·  RAM 17%  ·  Battery 58%"
-        );
-        assert_eq!(
-            format_ambient_sub("Sat 02 Jan", None, Some((80, true))),
-            "Sat 02 Jan  ·  Charging 80%"
-        );
+    fn keeps_three_minimal_quick_actions() {
+        assert_eq!(QUICK_ACTIONS.len(), 3);
+        assert_eq!(QUICK_ACTIONS[0].1, "Ask AI");
+        assert_eq!(QUICK_ACTIONS[1].1, "Work");
+        assert_eq!(QUICK_ACTIONS[2].1, "Chill");
     }
 }
