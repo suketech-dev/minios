@@ -1,3 +1,4 @@
+mod island;
 mod bt_popover;
 mod power_menu;
 mod control_popover;
@@ -87,7 +88,9 @@ fn build_ui(app: &Application) {
     center.set_valign(Align::Center);
     center.add_css_class("bar-island");
     center.add_css_class("bar-island-center");
-    center.append(&clock_label);
+    let (island_btn, island_handle) = island::build_island(&clock_label);
+    center.append(&island_btn);
+    island::start_event_watcher(island_handle);
 
     // === Right: Input | Wi-Fi Popover · Sound Popover · Battery (display-only) ===
 
@@ -146,6 +149,7 @@ fn build_ui(app: &Application) {
     {
         let menu_btns = vec![
             sys_menu_btn.clone(),
+            island_btn.clone(),
             wifi_btn.clone(),
             bt_btn.clone(),
             vol_btn.clone(),
@@ -167,15 +171,15 @@ fn build_ui(app: &Application) {
 
             if let Some(pop) = btn.popover() {
                 pop.set_autohide(true);
-                let align_right = i >= 1;
-                pop.set_halign(if align_right { Align::End } else { Align::Start });
+                let align_mode = i;
+                pop.set_halign(match align_mode { 0 => Align::Start, 1 => Align::Center, _ => Align::End });
                 let (b_init, w_init, p_init) = (btn.clone(), window.clone(), pop.clone());
                 glib::idle_add_local_once(move || {
                     if let Some(bounds) = b_init.compute_bounds(&w_init) {
-                        let dx = if align_right {
-                            (w_init.width() as f32 - (bounds.x() + bounds.width())).round() as i32
-                        } else {
-                            (-bounds.x()).round() as i32
+                        let dx = match align_mode {
+                            0 => (-bounds.x()).round() as i32,
+                            1 => 0,
+                            _ => (w_init.width() as f32 - (bounds.x() + bounds.width())).round() as i32,
                         };
                         p_init.set_offset(dx, 8);
                     }
@@ -191,10 +195,10 @@ fn build_ui(app: &Application) {
                 pop.connect_show(move |p_sh| {
                     esc_reset.set(false);
                     if let Some(bounds) = b_sh.compute_bounds(&w_sh) {
-                        let dx = if align_right {
-                            (w_sh.width() as f32 - (bounds.x() + bounds.width())).round() as i32
-                        } else {
-                            (-bounds.x()).round() as i32
+                        let dx = match align_mode {
+                            0 => (-bounds.x()).round() as i32,
+                            1 => 0,
+                            _ => (w_sh.width() as f32 - (bounds.x() + bounds.width())).round() as i32,
                         };
                         p_sh.set_offset(dx, 8);
                     }

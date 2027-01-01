@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+EVT="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/myos-island.evt"
+emit() { printf '%s\n' "$1" > "${EVT}.tmp" && mv -f "${EVT}.tmp" "$EVT"; }
+vol_emit() {
+  local out pct
+  out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || echo "Volume: 0.00")
+  pct=$(awk '{printf "%d", $2*100+0.5}' <<< "$out")
+  if [[ "$out" == *"[MUTED]"* ]]; then emit "mute:1:${pct}"; else emit "vol:${pct}"; fi
+}
+case "${1:-}" in
+  vol-up)   wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+; vol_emit ;;
+  vol-down) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-; vol_emit ;;
+  vol-mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; vol_emit ;;
+  bri-up)   brightnessctl set 5%+ >/dev/null; emit "bri:$(brightnessctl -m | cut -d, -f4 | tr -d '%')" ;;
+  bri-down) brightnessctl --min-value=1 set 5%- >/dev/null; emit "bri:$(brightnessctl -m | cut -d, -f4 | tr -d '%')" ;;
+  kbd-up)   brightnessctl -d smc::kbd_backlight set 10%+ >/dev/null; emit "kbd:$(brightnessctl -m -d smc::kbd_backlight | cut -d, -f4 | tr -d '%')" ;;
+  kbd-down) brightnessctl -d smc::kbd_backlight set 10%- >/dev/null; emit "kbd:$(brightnessctl -m -d smc::kbd_backlight | cut -d, -f4 | tr -d '%')" ;;
+  pulse)    emit "pulse:${2:-dialog-information-symbolic}:${3:-accent}:${4:-Minos}" ;;
+  *)        echo "Usage: minios-osd {vol-up|vol-down|vol-mute|bri-up|bri-down|kbd-up|kbd-down|pulse}" >&2; exit 2 ;;
+esac

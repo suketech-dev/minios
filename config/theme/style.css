@@ -2443,3 +2443,62 @@ button.bar-focus-btn:active {
 .bar-power-tile:active {
   transform: scale(0.95);
 }
+/* Minos Dynamic Island (Center Pill HUD + Calendar Popover) */
+.bar-island-btn > button {
+  background: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  border-radius: 999px;
+  min-height: 24px;
+  padding: 0 10px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.bar-island-btn > button:hover { background-color: rgba(255, 255, 255, 0.10); }
+.bar-island-btn.island-active.island-tone-accent > button {
+  background-color: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.45);
+}
+.bar-island-btn.island-active.island-tone-success > button {
+  background-color: rgba(93, 155, 126, 0.20);
+  border-color: rgba(93, 155, 126, 0.48);
+}
+.bar-island-btn.island-active.island-tone-danger > button {
+  background-color: rgba(220, 38, 38, 0.22);
+  border-color: rgba(220, 38, 38, 0.50);
+}
+.island-hud { margin-left: 6px; }
+.island-sep { background-color: rgba(255, 255, 255, 0.16); margin: 0 2px; }
+.island-hud-icon { color: #e0e7ff; }
+.island-hud-val {
+  font-size: 11px; font-weight: 600; color: #f5f5f7;
+  font-feature-settings: "tnum" 1;
+}
+.island-hud-bar trough {
+  min-height: 4px; border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: none;
+}
+.island-hud-bar progress {
+  min-height: 4px; border-radius: 999px;
+  background-color: #6366f1;
+}
+.island-hud-bar.island-tone-success progress { background-color: #5d9b7e; }
+.island-hud-bar.island-tone-danger progress { background-color: #dc2626; }
+.island-pop-box { min-width: 268px; padding: 12px; }
+.island-pop-date { font-size: 13px; font-weight: 600; color: #f5f5f7; }
+button.island-today-btn {
+  background-color: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(99, 102, 241, 0.42);
+  border-radius: 999px; color: #e0e7ff;
+  font-size: 11px; font-weight: 600; padding: 2px 10px; min-height: 22px;
+}
+button.island-today-btn:hover { background-color: rgba(99, 102, 241, 0.36); }
+calendar.island-calendar {
+  background-color: transparent; border: none; color: #f5f5f7;
+  font-feature-settings: "tnum" 1;
+}
+calendar.island-calendar:selected {
+  background-color: rgba(99, 102, 241, 0.32);
+  color: #ffffff; border-radius: 8px;
+}

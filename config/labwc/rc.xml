@@ -65,25 +65,25 @@
       <action name="Execute" command="myos-term"/>
     </keybind>
     <keybind key="XF86AudioRaiseVolume">
-      <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/>
+      <action name="Execute" command="minios-osd vol-up"/>
     </keybind>
     <keybind key="XF86AudioLowerVolume">
-      <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"/>
+      <action name="Execute" command="minios-osd vol-down"/>
     </keybind>
     <keybind key="XF86AudioMute">
-      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/>
+      <action name="Execute" command="minios-osd vol-mute"/>
     </keybind>
     <keybind key="XF86MonBrightnessUp">
-      <action name="Execute" command="brightnessctl set 5%+"/>
+      <action name="Execute" command="minios-osd bri-up"/>
     </keybind>
     <keybind key="XF86MonBrightnessDown">
-      <action name="Execute" command="brightnessctl --min-value=1 set 5%-"/>
+      <action name="Execute" command="minios-osd bri-down"/>
     </keybind>
     <keybind key="XF86KbdBrightnessUp">
-      <action name="Execute" command="brightnessctl -d smc::kbd_backlight set 10%+"/>
+      <action name="Execute" command="minios-osd kbd-up"/>
     </keybind>
     <keybind key="XF86KbdBrightnessDown">
-      <action name="Execute" command="brightnessctl -d smc::kbd_backlight set 10%-"/>
+      <action name="Execute" command="minios-osd kbd-down"/>
     </keybind>
     <keybind key="W-l">
       <action name="Execute" command="minios-lock"/>
