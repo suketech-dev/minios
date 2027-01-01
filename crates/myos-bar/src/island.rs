@@ -1,9 +1,10 @@
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Box as GtkBox, Button, Calendar, Image, Label, MenuButton, Orientation, Popover,
+    Align, ApplicationWindow, Box as GtkBox, Button, Calendar, Image, Label, MenuButton, Orientation, Popover,
     ProgressBar, Revealer, RevealerTransitionType,
 };
+use gtk4_layer_shell::{Layer, LayerShell};
 use std::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
@@ -66,6 +67,7 @@ pub fn parse_event_line(raw: &str) -> Option<IslandEvent> {
 
 #[derive(Clone)]
 pub struct IslandHandle {
+    window: ApplicationWindow,
     btn: MenuButton,
     revealer: Revealer,
     icon: Image,
@@ -118,25 +120,34 @@ impl IslandHandle {
         self.btn.add_css_class(tone.css_class());
         self.bar.add_css_class(tone.css_class());
         self.btn.add_css_class("island-active");
+        if self.window.layer() != Layer::Overlay {
+            self.window.set_layer(Layer::Overlay);
+        }
         self.hud_active.set(true);
         self.media.set_hud_override(true);
         self.revealer.set_reveal_child(true);
 
         let next = self.ticket.get().wrapping_add(1);
         self.ticket.set(next);
-        let (t_ref, rev, btn, ha, med) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone());
+        let (t_ref, rev, btn, ha, med, win) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone());
         glib::timeout_add_local_once(Duration::from_millis(hold_ms), move || {
             if t_ref.get() == next {
                 rev.set_reveal_child(false);
                 btn.remove_css_class("island-active");
                 ha.set(false);
                 med.set_hud_override(false);
+                let (t2, w2) = (Rc::clone(&t_ref), win.clone());
+                glib::timeout_add_local_once(Duration::from_millis(220), move || {
+                    if t2.get() == next && w2.layer() != Layer::Top {
+                        w2.set_layer(Layer::Top);
+                    }
+                });
             }
         });
     }
 }
 
-pub fn build_island(clock_label: &Label) -> (MenuButton, IslandHandle) {
+pub fn build_island(window: &ApplicationWindow, clock_label: &Label) -> (MenuButton, IslandHandle) {
     let pill = GtkBox::new(Orientation::Horizontal, 0);
     pill.set_valign(Align::Center);
     pill.append(clock_label);
@@ -214,7 +225,7 @@ pub fn build_island(clock_label: &Label) -> (MenuButton, IslandHandle) {
     btn.set_property("child", &pill);
     btn.set_popover(Some(&pop));
 
-    let handle = IslandHandle { btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
+    let handle = IslandHandle { window: window.clone(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
     (btn, handle)
 }
 
