@@ -80,6 +80,8 @@ pub struct IslandHandle {
     window: ApplicationWindow,
     left_island: GtkBox,
     right_island: GtkBox,
+    clock_w: gtk4::Widget,
+    sep_w: gtk4::Widget,
     btn: MenuButton,
     revealer: Revealer,
     icon: Image,
@@ -135,6 +137,9 @@ impl IslandHandle {
         if self.window.layer() != Layer::Overlay && is_fullscreen_active() {
             self.left_island.set_visible(false);
             self.right_island.set_visible(false);
+            self.clock_w.set_visible(false);
+            self.sep_w.set_visible(false);
+            self.btn.add_css_class("island-fs-mode");
             self.window.set_layer(Layer::Overlay);
         }
         self.hud_active.set(true);
@@ -143,17 +148,20 @@ impl IslandHandle {
 
         let next = self.ticket.get().wrapping_add(1);
         self.ticket.set(next);
-        let (t_ref, rev, btn, ha, med, win, li, ri) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone(), self.left_island.clone(), self.right_island.clone());
+        let (t_ref, rev, btn, ha, med, win, li, ri, cw, sw) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone(), self.left_island.clone(), self.right_island.clone(), self.clock_w.clone(), self.sep_w.clone());
         glib::timeout_add_local_once(Duration::from_millis(hold_ms), move || {
             if t_ref.get() == next {
                 rev.set_reveal_child(false);
                 btn.remove_css_class("island-active");
                 ha.set(false);
                 med.set_hud_override(false);
-                let (t2, w2, l2, r2) = (Rc::clone(&t_ref), win.clone(), li.clone(), ri.clone());
+                let (t2, w2, l2, r2, b2, c2, s2) = (Rc::clone(&t_ref), win.clone(), li.clone(), ri.clone(), btn.clone(), cw.clone(), sw.clone());
                 glib::timeout_add_local_once(Duration::from_millis(220), move || {
                     if t2.get() == next && w2.layer() != Layer::Top {
                         w2.set_layer(Layer::Top);
+                        b2.remove_css_class("island-fs-mode");
+                        c2.set_visible(true);
+                        s2.set_visible(true);
                         l2.set_visible(true);
                         r2.set_visible(true);
                     }
@@ -241,7 +249,7 @@ pub fn build_island(window: &ApplicationWindow, left_island: &GtkBox, right_isla
     btn.set_property("child", &pill);
     btn.set_popover(Some(&pop));
 
-    let handle = IslandHandle { window: window.clone(), left_island: left_island.clone(), right_island: right_island.clone(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
+    let handle = IslandHandle { window: window.clone(), left_island: left_island.clone(), right_island: right_island.clone(), clock_w: clock_label.clone().upcast(), sep_w: sep.clone().upcast(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
     (btn, handle)
 }
 

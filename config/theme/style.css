@@ -2377,7 +2377,22 @@ button.bar-focus-btn:active {
   transform: scale(0.95);
 }
 /* Minos Dynamic Island (Single-Frame Center Pill HUD + Live Media + Calendar Popover) */
-.bar-island-center { padding: 0; background-color: rgba(16, 18, 26, 0.90); border-color: rgba(255, 255, 255, 0.12); }
+.bar-island-center {
+  padding: 0;
+  background-color: rgba(8, 9, 14, 0.96);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+}
+.bar-island-btn.island-fs-mode > button {
+  min-height: 30px;
+  padding: 0 16px;
+  background-color: rgba(5, 6, 10, 0.98);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.bar-island-btn.island-fs-mode .island-hud { margin-left: 0; }
+.bar-island-btn.island-fs-mode .island-hud-bar { min-width: 72px; }
+.bar-island-btn.island-fs-mode .island-hud-bar trough,
+.bar-island-btn.island-fs-mode .island-hud-bar progress { min-height: 5px; }
 menubutton.bar-island-btn, .bar-island-btn { padding: 0; margin: 0; border: none; background: transparent; min-height: 26px; }
 .bar-island-btn > button {
   margin: 0;
