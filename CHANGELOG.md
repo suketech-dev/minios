@@ -1,5 +1,11 @@
 # Changelog — Minos (True Minimal)
 
+## v1.4.0 (2027-01-02)
+- **Native Dark Glass Terminal (`myos-term`)**: Added Rust + GTK4 + VTE4 terminal with multi-tab support, scrollback search, font zoom, `-e <cmd>`, and `Ctrl+Shift+K` AI Command Bar with Safety Guard, integrated into Dock, Spotlight, and `labwc`.
+- **System Settings (`myos-settings`)**: Added 2-pane Dark Glass Settings app across 7 sections (Display & Appearance, Sound, Network & Bluetooth, Power & Lock with live `swayidle` toggle, Input & Touchpad editing `labwc/rc.xml`, Privacy & AI with `0600` masked key manager, and System & About), integrated into Top Bar `M` menu and Spotlight.
+- **Display Wake & Top Bar Polish**: Switched `swayidle` screen sleep from `wlopm` to `brightnessctl -s set 0` / `brightnessctl -r` to eliminate `ngl` wake flicker, and aligned Top Bar Vault/Focus pills to flat icon style.
+- **Codebase Refactor (R1–R4)**: Removed all stale `GSK_RENDERER=cairo` overrides across shells, extracted shared `myos-core` modules (`sysinfo`, `bluetooth`, `vault`), split `quick_popovers.rs` (`wifi_popover.rs` + `control_popover.rs`) and `myos-home/src/main.rs` (`search.rs`), and removed duplicate `about_ui.rs` (all `.rs` files <= 572 LOC, `8/8` health PASS).
+
 ## v1.3.0 (2027-01-01)
 - **GPU Rendering & iOS Spring Motion**: Switched all 3 GTK4 shells (`myos-bar`, `myos-home`, `myos-launcher`) to `GSK_RENDERER=ngl` on Intel HD 6000 (0 GL errors) and added GPU-friendly spring micro-transitions (`config/theme/parts/dark/50-fluid-motion.css`).
 - **Firefox & Trackpad Fluidity**: Enabled native Wayland (`MOZ_ENABLE_WAYLAND=1`), GPU WebRender, Intel VA-API, Mass-Spring-Damper scroll physics + overscroll bounce, idle-I/O `libxul.so` page-cache pre-warm on boot, and tuned `libinput` touchpad physics.
