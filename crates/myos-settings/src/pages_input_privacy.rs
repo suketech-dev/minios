@@ -182,10 +182,50 @@ pub fn build_privacy_page() -> GtkBox {
     open_btn.connect_clicked(|_| vault::open_in_terminal());
     let lock_btn = Button::with_label("Lock");
     lock_btn.add_css_class("settings-pill-btn");
-    lock_btn.connect_clicked(|_| vault::lock());
     v_btns.append(&open_btn);
     v_btns.append(&lock_btn);
-    sec_card.append(&make_row("Encrypted Vault", Some(&vault_st), &v_btns));
+    let v_row = make_row("Encrypted Vault", Some(&vault_st), &v_btns);
+    let v_sub = v_row
+        .first_child()
+        .and_then(|w| w.downcast::<GtkBox>().ok())
+        .and_then(|b| b.last_child())
+        .and_then(|w| w.downcast::<Label>().ok());
+    let apply_vault_ui = |st: &str, sub: &Option<Label>, open: &Button, lock: &Button| {
+        if let Some(lbl) = sub {
+            lbl.set_text(st);
+        }
+        open.set_sensitive(st != "UNLOCKED");
+        lock.set_sensitive(st == "UNLOCKED");
+    };
+    apply_vault_ui(&vault_st, &v_sub, &open_btn, &lock_btn);
+    {
+        let (sub_c, open_c, lock_c) = (v_sub.clone(), open_btn.clone(), lock_btn.clone());
+        lock_btn.connect_clicked(move |_| {
+            vault::lock();
+            let st = vault::status();
+            if let Some(lbl) = &sub_c {
+                lbl.set_text(&st);
+            }
+            open_c.set_sensitive(st != "UNLOCKED");
+            lock_c.set_sensitive(st == "UNLOCKED");
+        });
+    }
+    {
+        let (sub_c, open_c, lock_c) = (v_sub, open_btn, lock_btn);
+        gtk4::glib::timeout_add_seconds_local(2, move || {
+            if open_c.root().is_none() {
+                return gtk4::glib::ControlFlow::Break;
+            }
+            let st = vault::status();
+            if let Some(lbl) = &sub_c {
+                lbl.set_text(&st);
+            }
+            open_c.set_sensitive(st != "UNLOCKED");
+            lock_c.set_sensitive(st == "UNLOCKED");
+            gtk4::glib::ControlFlow::Continue
+        });
+    }
+    sec_card.append(&v_row);
     page.append(&sec_card);
 
     page.append(&make_section_title("Minos AI (Gemini)"));
