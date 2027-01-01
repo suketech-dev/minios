@@ -2077,12 +2077,12 @@ button.about-close-btn:focus-visible {
 }
 
 
-/* === Redesigned M Menu Panel (Dark Glass x Apple HIG) === */
+/* === Redesigned M Menu Panel (Single-Frame Dark Glass) === */
 .bar-menu-hero {
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 6px 10px 6px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .bar-menu-meta {
     font-size: 11px;
@@ -2090,28 +2090,27 @@ button.about-close-btn:focus-visible {
     font-variant-numeric: tabular-nums;
 }
 .bar-menu-card {
-    padding: 4px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 2px 0;
+    background: transparent;
+    border: none;
 }
 .bar-menu-hint {
     font-size: 11px;
     padding: 2px 6px;
     border-radius: 6px;
     color: rgba(255, 255, 255, 0.52);
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
     font-variant-numeric: tabular-nums;
 }
 .bar-menu-hint.unlocked {
-    color: #a5b4fc;
-    background: rgba(99, 102, 241, 0.22);
+    color: #d1fae5;
+    background: rgba(93, 155, 126, 0.26);
 }
 .bar-power-dock {
-    padding: 4px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 8px 0 0 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .bar-power-dock-btn {
     min-height: 44px;
