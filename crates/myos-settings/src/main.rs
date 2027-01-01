@@ -1,5 +1,6 @@
 mod pages_core;
 mod pages_net_power;
+mod pages_input_privacy;
 mod style;
 
 use gtk4::gdk;
@@ -16,6 +17,8 @@ const NAV_ITEMS: &[(&str, &str)] = &[
     ("sound", "Sound"),
     ("network", "Network & Bluetooth"),
     ("power", "Power & Lock"),
+    ("input", "Input & Touchpad"),
+    ("privacy", "Privacy & AI"),
     ("about", "System & About"),
 ];
 
@@ -90,6 +93,8 @@ fn build_ui(app: &Application, initial_page: &'static str) {
     stack.add_named(&pages_core::build_sound_page(), Some("sound"));
     stack.add_named(&pages_net_power::build_network_page(), Some("network"));
     stack.add_named(&pages_net_power::build_power_page(), Some("power"));
+    stack.add_named(&pages_input_privacy::build_input_page(), Some("input"));
+    stack.add_named(&pages_input_privacy::build_privacy_page(), Some("privacy"));
     stack.add_named(&pages_core::build_about_page(), Some("about"));
     stack.set_visible_child_name(initial_page);
 
