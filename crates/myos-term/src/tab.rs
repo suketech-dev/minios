@@ -72,16 +72,23 @@ pub fn create_tab(
     let fallback_home = std::env::var("HOME").ok();
     let env_vars: [&str; 0] = [];
 
+    let term_err = term.clone();
+    let cmd_label = owned.first().cloned().unwrap_or_default();
     term.spawn_async(
         vte4::PtyFlags::DEFAULT,
         fallback_home.as_deref(),
         &argv_refs,
         &env_vars,
-        glib::SpawnFlags::DEFAULT,
+        glib::SpawnFlags::SEARCH_PATH,
         || {},
         -1,
         gio::Cancellable::NONE,
-        |_| {},
+        move |res| {
+            if let Err(err) = res {
+                let msg = format!("\r\n[myos-term] Failed to launch '{cmd_label}': {err}\r\n");
+                term_err.feed(msg.as_bytes());
+            }
+        },
     );
 
     TermTab { id, term, scroller, btn }
