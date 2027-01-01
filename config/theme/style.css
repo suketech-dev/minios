@@ -2377,7 +2377,7 @@ button.bar-focus-btn:active {
   transform: scale(0.95);
 }
 /* Minos Dynamic Island (Single-Frame Center Pill HUD + Live Media + Calendar Popover) */
-.bar-island-center { padding: 0; }
+.bar-island-center { padding: 0; background-color: rgba(16, 18, 26, 0.90); border-color: rgba(255, 255, 255, 0.12); }
 menubutton.bar-island-btn, .bar-island-btn { padding: 0; margin: 0; border: none; background: transparent; min-height: 26px; }
 .bar-island-btn > button {
   margin: 0;
@@ -2392,15 +2392,15 @@ menubutton.bar-island-btn, .bar-island-btn { padding: 0; margin: 0; border: none
 }
 .bar-island-btn > button:hover { background-color: rgba(255, 255, 255, 0.09); }
 .bar-island-btn.island-active.island-tone-accent > button {
-  background-color: rgba(99, 102, 241, 0.22);
+  background-color: rgba(26, 29, 52, 0.94);
   box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.45);
 }
 .bar-island-btn.island-active.island-tone-success > button {
-  background-color: rgba(93, 155, 126, 0.22);
+  background-color: rgba(20, 36, 32, 0.94);
   box-shadow: inset 0 0 0 1px rgba(93, 155, 126, 0.48);
 }
 .bar-island-btn.island-active.island-tone-danger > button {
-  background-color: rgba(220, 38, 38, 0.24);
+  background-color: rgba(44, 20, 24, 0.94);
   box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.50);
 }
 .island-hud, .island-media-pill { margin-left: 6px; }
