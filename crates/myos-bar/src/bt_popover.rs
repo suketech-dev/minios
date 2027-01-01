@@ -7,81 +7,17 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Image, Label, MenuButton, Orientation, Popover, ScrolledWindow, Switch};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct BtDevice {
-    pub mac: String,
-    pub name: String,
-    pub paired: bool,
-    pub connected: bool,
-}
-
-use myos_core::proc::cmd_out;
-
-pub(crate) fn parse_bt_devices(all: &str, paired_out: &str, connected_out: &str) -> Vec<BtDevice> {
-    fn macs_from(out: &str) -> Vec<&str> {
-        out.lines()
-            .filter_map(|l| l.strip_prefix("Device ").and_then(|r| r.split_whitespace().next()))
-            .collect()
-    }
-    let paired_macs = macs_from(paired_out);
-    let conn_macs = macs_from(connected_out);
-    let mut devs: Vec<BtDevice> = all
-        .lines()
-        .filter_map(|l| {
-            let rest = l.strip_prefix("Device ")?;
-            let (mac, name) = rest.split_once(' ')?;
-            let connected = conn_macs.contains(&mac);
-            let paired = connected || paired_macs.contains(&mac);
-            Some(BtDevice {
-                mac: mac.to_string(),
-                name: name.trim().to_string(),
-                paired,
-                connected,
-            })
-        })
-        .collect();
-    devs.sort_by(|a, b| {
-        b.connected
-            .cmp(&a.connected)
-            .then_with(|| b.paired.cmp(&a.paired))
-            .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-    });
-    devs
-}
-
-pub(crate) fn bt_icon_name(powered: bool, connected_count: usize) -> &'static str {
-    if !powered {
-        "bluetooth-disabled-symbolic"
-    } else if connected_count > 0 {
-        "bluetooth-active-symbolic"
-    } else {
-        "bluetooth-symbolic"
-    }
-}
-
-fn probe_bt() -> (bool, Vec<BtDevice>) {
-    let powered = cmd_out("bluetoothctl", &["show"]).contains("Powered: yes");
-    let devs = if powered {
-        parse_bt_devices(
-            &cmd_out("bluetoothctl", &["devices"]),
-            &cmd_out("bluetoothctl", &["devices", "Paired"]),
-            &cmd_out("bluetoothctl", &["devices", "Connected"]),
-        )
-    } else {
-        Vec::new()
-    };
-    (powered, devs)
-}
+use myos_core::bluetooth;
 
 pub(crate) fn refresh_bt_icon_async(btn: &MenuButton, img: &Image, busy: &Rc<Cell<bool>>) {
     if busy.replace(true) { return; }
     let (b, im, fl) = (btn.clone(), img.clone(), Rc::clone(busy));
     glib::spawn_future_local(async move {
-        let res = gio::spawn_blocking(probe_bt).await;
+        let res = gio::spawn_blocking(bluetooth::probe).await;
         fl.set(false);
         if let Ok((powered, devs)) = res {
             let cnt = devs.iter().filter(|d| d.connected).count();
-            im.set_icon_name(Some(bt_icon_name(powered, cnt)));
+            im.set_icon_name(Some(bluetooth::icon_name(powered, cnt)));
             if b.popover().is_none_or(|p| !p.is_visible()) {
                 let tip = if !powered {
                     "Bluetooth: Off".to_string()
@@ -163,7 +99,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
                 lb.clone(), sl.clone(), sw_c.clone(), im_c.clone(), Rc::clone(&fl), Rc::clone(&sy),
             );
             glib::spawn_future_local(async move {
-                let res = gio::spawn_blocking(probe_bt).await;
+                let res = gio::spawn_blocking(bluetooth::probe).await;
                 fl.set(false);
                 while let Some(c) = lb.first_child() { lb.remove(&c); }
                 let Ok((powered, devs)) = res else {
@@ -174,7 +110,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
                 sw_c.set_active(powered);
                 sy.set(false);
                 let cnt = devs.iter().filter(|d| d.connected).count();
-                im_c.set_icon_name(Some(bt_icon_name(powered, cnt)));
+                im_c.set_icon_name(Some(bluetooth::icon_name(powered, cnt)));
                 if !powered {
                     sl.set_text("Bluetooth is off");
                     return;
@@ -225,7 +161,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
                                 let next_conn = !conn;
                                 stl.set_text(if next_conn { "Connected" } else { "Connect" });
                                 sl3.set_text(if next_conn { "Connected" } else { "Disconnected" });
-                                im3.set_icon_name(Some(bt_icon_name(true, usize::from(next_conn))));
+                                im3.set_icon_name(Some(bluetooth::icon_name(true, usize::from(next_conn))));
                             } else {
                                 sl3.set_text(if !paired { "Pair failed" } else { "Action failed" });
                             }
@@ -272,7 +208,7 @@ pub(crate) fn build_bt_menu_button() -> (MenuButton, Image) {
         sw.connect_state_set(move |_, active| {
             if sy.get() { return glib::Propagation::Proceed; }
             let arg = if active { "on" } else { "off" };
-            im_c.set_icon_name(Some(bt_icon_name(active, 0)));
+            im_c.set_icon_name(Some(bluetooth::icon_name(active, 0)));
             let pop_c = Rc::clone(&pop_fn);
             glib::spawn_future_local(async move {
                 let _ = gio::spawn_blocking(move || {
@@ -298,7 +234,7 @@ mod tests {
         let paired = "Device AA:BB:CC:11:22:33 AirPods Pro
 Device DD:EE:FF:44:55:66 MX Master 3
 ";
-        let list = parse_bt_devices(&format!("{all}Device 11:22:33:44:55:66 New Speaker
+        let list = bluetooth::parse_devices(&format!("{all}Device 11:22:33:44:55:66 New Speaker
 "), paired, conn);
         assert_eq!(list.len(), 3);
         assert!(list[1].paired && !list[1].connected);
@@ -312,8 +248,8 @@ Device DD:EE:FF:44:55:66 MX Master 3
 
     #[test]
     fn maps_bt_icons() {
-        assert_eq!(bt_icon_name(false, 0), "bluetooth-disabled-symbolic");
-        assert_eq!(bt_icon_name(true, 0), "bluetooth-symbolic");
-        assert_eq!(bt_icon_name(true, 2), "bluetooth-active-symbolic");
+        assert_eq!(bluetooth::icon_name(false, 0), "bluetooth-disabled-symbolic");
+        assert_eq!(bluetooth::icon_name(true, 0), "bluetooth-symbolic");
+        assert_eq!(bluetooth::icon_name(true, 2), "bluetooth-active-symbolic");
     }
 }

@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use myos_core::proc;
+use myos_core::{proc, vault};
 
 use gtk4::glib::Propagation;
 use gtk4::prelude::*;
@@ -175,15 +175,14 @@ pub fn build_privacy_page() -> GtkBox {
         sec_card.append(&make_row(title, Some(sub), &sw));
     }
 
-    let raw_vs = proc::cmd_out("minios-vault", &["status"]);
-    let vault_st = if raw_vs.is_empty() { "Locked".into() } else { raw_vs };
+    let vault_st = vault::status();
     let v_btns = GtkBox::new(Orientation::Horizontal, 6);
     let open_btn = Button::with_label("Unlock");
     open_btn.add_css_class("settings-pill-btn");
-    open_btn.connect_clicked(|_| proc::spawn_detached("myos-term", &["-e", "minios-vault", "open"], None));
+    open_btn.connect_clicked(|_| vault::open_in_terminal());
     let lock_btn = Button::with_label("Lock");
     lock_btn.add_css_class("settings-pill-btn");
-    lock_btn.connect_clicked(|_| proc::spawn_detached("minios-vault", &["lock"], None));
+    lock_btn.connect_clicked(|_| vault::lock());
     v_btns.append(&open_btn);
     v_btns.append(&lock_btn);
     sec_card.append(&make_row("Encrypted Vault", Some(&vault_st), &v_btns));

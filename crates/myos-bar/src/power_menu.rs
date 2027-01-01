@@ -173,10 +173,10 @@ pub(crate) fn build_system_menu_button() -> MenuButton {
     let p0 = popover.clone();
     ctrl_btn.connect_clicked(move |_| {
         p0.popdown();
-        if myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED" {
-            myos_core::proc::spawn_detached("minios-vault", &["lock"], None);
+        if myos_core::vault::is_unlocked() {
+            myos_core::vault::lock();
         } else {
-            myos_core::proc::spawn_detached("myos-term", &["-e", "minios-vault", "open"], None);
+            myos_core::vault::open_in_terminal();
         }
     });
     let ph = popover.clone();

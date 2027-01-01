@@ -5,23 +5,9 @@ use gtk4::glib::Propagation;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Orientation, Switch};
 use myos_core::battery::{self, BatteryStatus};
-use myos_core::{SystemRunner, proc, wifi};
+use myos_core::{SystemRunner, bluetooth, proc, wifi};
 
 use crate::style::{make_card, make_info_row, make_page_title, make_row, make_section_title};
-
-pub fn parse_bt_powered(raw: &str) -> bool {
-    raw.lines().any(|l| l.trim().eq_ignore_ascii_case("Powered: yes"))
-}
-
-pub fn parse_bt_devices(raw: &str) -> Vec<(String, String)> {
-    raw.lines()
-        .filter_map(|line| {
-            let rest = line.trim().strip_prefix("Device ")?;
-            let (mac, name) = rest.split_once(' ')?;
-            Some((mac.trim().to_string(), name.trim().to_string()))
-        })
-        .collect()
-}
 
 pub fn parse_millicelsius(raw: &str) -> Option<u32> {
     let val: u32 = raw.trim().parse().ok()?;
@@ -110,7 +96,7 @@ pub fn build_network_page() -> GtkBox {
 
     page.append(&make_section_title("Bluetooth"));
     let bt_card = make_card();
-    let bt_on = parse_bt_powered(&proc::cmd_out("bluetoothctl", &["show"]));
+    let (bt_on, devices) = bluetooth::probe();
     let bt_sw = Switch::new();
     bt_sw.set_active(bt_on);
     bt_sw.set_valign(Align::Center);
@@ -120,19 +106,19 @@ pub fn build_network_page() -> GtkBox {
     });
     bt_card.append(&make_row("Bluetooth Radio", Some("Manage paired audio & input devices"), &bt_sw));
 
-    let devices = parse_bt_devices(&proc::cmd_out("bluetoothctl", &["devices"]));
     if devices.is_empty() {
         bt_card.append(&make_info_row("Paired Devices", "None paired"));
     } else {
-        for (mac, name) in devices.into_iter().take(5) {
-            let btn = Button::with_label("Connect");
+        for dev in devices.into_iter().take(5) {
+            let btn = Button::with_label(if dev.connected { "Connected" } else { "Connect" });
             btn.add_css_class("settings-pill-btn");
-            let mac_c = mac.clone();
+            if dev.connected { btn.add_css_class("active"); }
+            let mac_c = dev.mac.clone();
             btn.connect_clicked(move |b| {
                 b.set_label("Connecting...");
                 proc::spawn_detached("bluetoothctl", &["connect", &mac_c], None);
             });
-            bt_card.append(&make_row(&name, Some(&mac), &btn));
+            bt_card.append(&make_row(&dev.name, Some(&dev.mac), &btn));
         }
     }
     page.append(&bt_card);
@@ -194,14 +180,6 @@ pub fn build_power_page() -> GtkBox {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn parses_bluetooth_output() {
-        assert!(parse_bt_powered("Controller AA:BB\n\tPowered: yes\n"));
-        assert!(!parse_bt_powered("Controller AA:BB\n\tPowered: no\n"));
-        let devs = parse_bt_devices("Device AA:BB:CC:DD:EE:FF AirPods Pro\n");
-        assert_eq!(devs, vec![("AA:BB:CC:DD:EE:FF".into(), "AirPods Pro".into())]);
-    }
 
     #[test]
     fn parses_thermal_millicelsius() {

@@ -70,7 +70,7 @@ pub(crate) fn refresh_vault_async(vault_btn: &Button, busy: &Rc<Cell<bool>>) {
     let btn = vault_btn.clone();
     let flag = Rc::clone(busy);
     glib::spawn_future_local(async move {
-        if let Ok(u) = gio::spawn_blocking(|| myos_core::proc::cmd_out("minios-vault", &["status"]).trim() == "UNLOCKED").await {
+        if let Ok(u) = gio::spawn_blocking(myos_core::vault::is_unlocked).await {
             btn.set_visible(u);
         }
         flag.set(false);

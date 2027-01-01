@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use gtk4::glib::Propagation;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, Scale, Switch};
-use myos_core::{SystemRunner, audio, brightness, memory};
+use myos_core::{SystemRunner, audio, brightness, memory, sysinfo};
 
 use crate::style::{make_card, make_info_row, make_page_title, make_row, make_section_title};
 
@@ -16,13 +16,6 @@ fn read_trimmed(path: &str) -> Option<String> {
 pub fn parse_scale_override(raw: &str) -> Option<f64> {
     let val: f64 = raw.trim().parse().ok()?;
     (0.5..=3.0).contains(&val).then_some(val)
-}
-
-pub fn format_uptime(secs: u64) -> String {
-    let days = secs / 86_400;
-    let hours = (secs % 86_400) / 3_600;
-    let mins = (secs % 3_600) / 60;
-    if days > 0 { format!("{days}d {hours}h {mins}m") } else { format!("{hours}h {mins}m") }
 }
 
 fn scale_override_path() -> Option<PathBuf> {
@@ -185,35 +178,24 @@ pub fn build_about_page() -> GtkBox {
     let page = GtkBox::new(Orientation::Vertical, 0);
     page.append(&make_page_title("System & About"));
 
-    let os_name = fs::read_to_string("/etc/os-release").ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("PRETTY_NAME=")).map(|l| l.trim_start_matches("PRETTY_NAME=").trim_matches('"').to_string()))
-        .unwrap_or_else(|| "Debian GNU/Linux".into());
-    let kernel = read_trimmed("/proc/sys/kernel/osrelease").unwrap_or_else(|| "Unknown".into());
-    let uptime = read_trimmed("/proc/uptime")
-        .and_then(|s| s.split_whitespace().next()?.parse::<f64>().ok())
-        .map(|v| format_uptime(v as u64)).unwrap_or_else(|| "—".into());
-
     page.append(&make_section_title("Minos Desktop"));
     let sys_card = make_card();
     sys_card.append(&make_info_row("Desktop", &format!("Minos v{}", env!("CARGO_PKG_VERSION"))));
-    sys_card.append(&make_info_row("Base OS", &os_name));
-    sys_card.append(&make_info_row("Kernel", &kernel));
-    sys_card.append(&make_info_row("Uptime", &uptime));
+    sys_card.append(&make_info_row("Base OS", &sysinfo::os_name()));
+    sys_card.append(&make_info_row("Kernel", &sysinfo::kernel_release()));
+    sys_card.append(&make_info_row("Uptime", &sysinfo::uptime()));
     page.append(&sys_card);
 
-    let product = read_trimmed("/sys/class/dmi/id/product_name").unwrap_or_else(|| "Linux PC".into());
-    let cpu = fs::read_to_string("/proc/cpuinfo").ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("model name")).and_then(|l| l.split(':').nth(1)).map(|v| v.trim().to_string()))
-        .unwrap_or_else(|| "Unknown CPU".into());
     let ram = memory::read_default()
         .map(|m| format!("{} / {} MB ({}%)", m.used_mb, m.total_mb, m.percent))
         .unwrap_or_else(|_| "Unknown".into());
 
     page.append(&make_section_title("Hardware"));
     let hw_card = make_card();
-    hw_card.append(&make_info_row("Device", &product));
-    hw_card.append(&make_info_row("Processor", &cpu));
+    hw_card.append(&make_info_row("Device", &sysinfo::product_name()));
+    hw_card.append(&make_info_row("Processor", &sysinfo::cpu_model()));
     hw_card.append(&make_info_row("Memory", &ram));
+    hw_card.append(&make_info_row("Storage", &sysinfo::root_disk()));
     page.append(&hw_card);
     page
 }
@@ -232,7 +214,7 @@ mod tests {
 
     #[test]
     fn uptime_formatting() {
-        assert_eq!(format_uptime(3_660), "1h 1m");
-        assert_eq!(format_uptime(90_060), "1d 1h 1m");
+        assert_eq!(sysinfo::format_uptime(3_660), "1h 1m");
+        assert_eq!(sysinfo::format_uptime(90_060), "1d 1h 1m");
     }
 }

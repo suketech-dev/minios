@@ -8,6 +8,9 @@ pub mod power;
 pub mod proc;
 pub mod sway;
 pub mod validate;
+pub mod bluetooth;
+pub mod sysinfo;
+pub mod vault;
 pub mod wifi;
 
 pub use command::{CommandOutput, CommandRunner, SystemRunner};

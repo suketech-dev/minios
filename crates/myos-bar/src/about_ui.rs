@@ -1,68 +1,8 @@
-use std::process::Command;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Button, CenterBox, Image, Label, Orientation, Separator};
 use gtk4_layer_shell::{Layer, LayerShell};
-use myos_core::memory;
+use myos_core::{memory, sysinfo};
 use crate::VERSION_LABEL;
-
-fn read_os_name() -> String {
-    std::fs::read_to_string("/etc/os-release")
-        .ok()
-        .and_then(|t| {
-            t.lines()
-                .find_map(|l| l.strip_prefix("PRETTY_NAME="))
-                .map(|v| v.trim_matches('"').to_string())
-        })
-        .unwrap_or_else(|| "Debian GNU/Linux".to_string())
-}
-
-fn read_kernel_release() -> String {
-    Command::new("uname")
-        .arg("-r")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-        .filter(|k| !k.is_empty())
-        .unwrap_or_else(|| "unknown".to_string())
-}
-
-pub(crate) fn format_uptime(secs: u64) -> String {
-    let d = secs / 86_400;
-    let h = (secs % 86_400) / 3_600;
-    let m = (secs % 3_600) / 60;
-    if d > 0 {
-        format!("{d}d {h}h {m}m")
-    } else if h > 0 {
-        format!("{h}h {m}m")
-    } else {
-        format!("{m}m")
-    }
-}
-
-fn read_uptime() -> String {
-    std::fs::read_to_string("/proc/uptime")
-        .ok()
-        .and_then(|t| t.split_whitespace().next()?.parse::<f64>().ok())
-        .map(|s| format_uptime(s as u64))
-        .unwrap_or_else(|| "—".to_string())
-}
-
-fn read_root_disk() -> String {
-    let Ok(out) = Command::new("df").args(["-h", "/"]).output() else {
-        return "—".to_string();
-    };
-    let text = String::from_utf8_lossy(&out.stdout);
-    let Some(line) = text.lines().nth(1) else {
-        return "—".to_string();
-    };
-    let cols: Vec<&str> = line.split_whitespace().collect();
-    if cols.len() >= 5 {
-        format!("{} / {} ({})", cols[2], cols[1], cols[4])
-    } else {
-        "—".to_string()
-    }
-}
 
 fn about_row(key: &str, val: &str) -> GtkBox {
     let row = GtkBox::new(Orientation::Horizontal, 12);
@@ -153,12 +93,12 @@ pub(crate) fn show_about_dialog() {
     };
 
     let rows = [
-        ("OS", read_os_name()),
-        ("Kernel", read_kernel_release()),
+        ("OS", sysinfo::os_name()),
+        ("Kernel", sysinfo::kernel_release()),
         ("Compositor", wm.to_string()),
         ("Memory", mem_str),
-        ("Disk (/)", read_root_disk()),
-        ("Uptime", read_uptime()),
+        ("Disk (/)", sysinfo::root_disk()),
+        ("Uptime", sysinfo::uptime()),
     ];
 
     let specs = GtkBox::new(Orientation::Vertical, 0);

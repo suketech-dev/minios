@@ -349,7 +349,7 @@ fn build_ui(app: &Application) {
 
 #[cfg(test)]
 mod tests {
-    use super::about_ui::format_uptime;
+    use myos_core::sysinfo::format_uptime;
 
     #[test]
     fn formats_uptime() {
