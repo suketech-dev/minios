@@ -48,19 +48,37 @@ pub fn parse_quoted_after(raw: &str, marker: &str) -> Option<String> {
     let rest = &raw[idx + marker.len()..];
     let q_start = rest.find('"')?;
     let bytes = &rest.as_bytes()[q_start + 1..];
-    let mut out = String::new();
+    let mut out: Vec<u8> = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'\\' && i + 1 < bytes.len() {
-            out.push(bytes[i + 1] as char);
+            if i + 3 < bytes.len()
+                && (b'0'..=b'7').contains(&bytes[i + 1])
+                && (b'0'..=b'7').contains(&bytes[i + 2])
+                && (b'0'..=b'7').contains(&bytes[i + 3])
+            {
+                let val = u16::from(bytes[i + 1] - b'0') * 64
+                    + u16::from(bytes[i + 2] - b'0') * 8
+                    + u16::from(bytes[i + 3] - b'0');
+                if val <= 255 {
+                    out.push(val as u8);
+                    i += 4;
+                    continue;
+                }
+            }
+            let esc = match bytes[i + 1] {
+                b'n' => b'\n',
+                b'r' => b'\r',
+                b't' => b'\t',
+                other => other,
+            };
+            out.push(esc);
             i += 2;
         } else if bytes[i] == b'"' {
-            return Some(out);
+            return Some(String::from_utf8_lossy(&out).into_owned());
         } else {
-            // Copy valid UTF-8 char starting at i
-            let ch = rest[q_start + 1 + i..].chars().next()?;
-            out.push(ch);
-            i += ch.len_utf8();
+            out.push(bytes[i]);
+            i += 1;
         }
     }
     None
@@ -134,6 +152,8 @@ mod tests {
         let meta = r#"a{sv} 2 "xesam:title" s "Lofi \"Chill\" ไทย" "xesam:artist" as 1 "Minos Radio""#;
         assert_eq!(parse_quoted_after(meta, "\"xesam:title\" s ").as_deref(), Some("Lofi \"Chill\" ไทย"));
         assert_eq!(parse_quoted_after(meta, "\"xesam:artist\" as ").as_deref(), Some("Minos Radio"));
+        let busctl_thai = r#"a{sv} 1 "xesam:title" s "\340\271\204\340\270\241\340\271\210\340\270\252\340\270\241 - Live""#;
+        assert_eq!(parse_quoted_after(busctl_thai, "\"xesam:title\" s ").as_deref(), Some("ไม่สม - Live"));
         assert_eq!(truncate_chars("1234567890", 6), "12345…");
     }
 }
