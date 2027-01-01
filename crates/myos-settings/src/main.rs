@@ -1,4 +1,5 @@
 mod pages_core;
+mod pages_net_power;
 mod style;
 
 use gtk4::gdk;
@@ -13,6 +14,8 @@ use gtk4::{
 const NAV_ITEMS: &[(&str, &str)] = &[
     ("display", "Display"),
     ("sound", "Sound"),
+    ("network", "Network & Bluetooth"),
+    ("power", "Power & Lock"),
     ("about", "System & About"),
 ];
 
@@ -85,6 +88,8 @@ fn build_ui(app: &Application, initial_page: &'static str) {
     stack.set_transition_duration(120);
     stack.add_named(&pages_core::build_display_page(), Some("display"));
     stack.add_named(&pages_core::build_sound_page(), Some("sound"));
+    stack.add_named(&pages_net_power::build_network_page(), Some("network"));
+    stack.add_named(&pages_net_power::build_power_page(), Some("power"));
     stack.add_named(&pages_core::build_about_page(), Some("about"));
     stack.set_visible_child_name(initial_page);
 
