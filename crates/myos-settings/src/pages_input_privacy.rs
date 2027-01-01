@@ -190,24 +190,24 @@ pub fn build_privacy_page() -> GtkBox {
         .and_then(|w| w.downcast::<GtkBox>().ok())
         .and_then(|b| b.last_child())
         .and_then(|w| w.downcast::<Label>().ok());
-    let apply_vault_ui = |st: &str, sub: &Option<Label>, open: &Button, lock: &Button| {
+    fn apply_vault_ui(st: &str, sub: &Option<Label>, open: &Button, lock: &Button) {
         if let Some(lbl) = sub {
             lbl.set_text(st);
+            if st == "UNLOCKED" {
+                lbl.add_css_class("vault-unlocked");
+            } else {
+                lbl.remove_css_class("vault-unlocked");
+            }
         }
         open.set_sensitive(st != "UNLOCKED");
         lock.set_sensitive(st == "UNLOCKED");
-    };
+    }
     apply_vault_ui(&vault_st, &v_sub, &open_btn, &lock_btn);
     {
         let (sub_c, open_c, lock_c) = (v_sub.clone(), open_btn.clone(), lock_btn.clone());
         lock_btn.connect_clicked(move |_| {
             vault::lock();
-            let st = vault::status();
-            if let Some(lbl) = &sub_c {
-                lbl.set_text(&st);
-            }
-            open_c.set_sensitive(st != "UNLOCKED");
-            lock_c.set_sensitive(st == "UNLOCKED");
+            apply_vault_ui(&vault::status(), &sub_c, &open_c, &lock_c);
         });
     }
     {
@@ -216,12 +216,7 @@ pub fn build_privacy_page() -> GtkBox {
             if open_c.root().is_none() {
                 return gtk4::glib::ControlFlow::Break;
             }
-            let st = vault::status();
-            if let Some(lbl) = &sub_c {
-                lbl.set_text(&st);
-            }
-            open_c.set_sensitive(st != "UNLOCKED");
-            lock_c.set_sensitive(st == "UNLOCKED");
+            apply_vault_ui(&vault::status(), &sub_c, &open_c, &lock_c);
             gtk4::glib::ControlFlow::Continue
         });
     }

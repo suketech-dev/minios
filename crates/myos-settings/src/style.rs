@@ -164,6 +164,8 @@ button.settings-pill-btn.active {
   border: 1px solid rgba(93, 155, 126, 0.55);
   color: #d1fae5;
 }
+
+.vault-unlocked { color: #f59e0b; font-weight: 600; }
 "#;
 
 pub fn make_page_title(text: &str) -> Label {
