@@ -359,14 +359,16 @@ fn build_ui(app: &Application) {
     window.init_layer_shell();
     window.set_layer(Layer::Top);
     window.set_anchor(Edge::Bottom, true);
-    window.set_margin(Edge::Bottom, 8);
+    window.set_anchor(Edge::Left, true);
+    window.set_anchor(Edge::Right, true);
+    window.set_margin(Edge::Bottom, 0);
     window.auto_exclusive_zone_enable();
     window.set_keyboard_mode(KeyboardMode::None);
 
     let taskbar = CenterBox::new();
     taskbar.add_css_class("dock-pill");
-    taskbar.set_hexpand(false);
-    taskbar.set_halign(Align::Center);
+    taskbar.set_hexpand(true);
+    taskbar.set_halign(Align::Fill);
 
     let dock = GtkBox::new(Orientation::Horizontal, 6);
     dock.set_halign(Align::Center);

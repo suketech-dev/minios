@@ -14,13 +14,14 @@ window.dock-window, window.dock-window.background {
   box-shadow: none;
 }
 .dock-pill {
-  background-color: rgba(16, 18, 26, 0.80);
+  background-color: rgba(16, 18, 26, 0.86);
   background-image: none;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 18px;
-  padding: 5px 10px;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 0;
+  padding: 4px 12px;
   margin: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px rgba(0, 0, 0, 0.36);
+  box-shadow: none;
 }
 button.dock-btn {
   background: transparent;
