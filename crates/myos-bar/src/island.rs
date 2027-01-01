@@ -72,6 +72,8 @@ pub struct IslandHandle {
     bar: ProgressBar,
     val: Label,
     ticket: Rc<Cell<u64>>,
+    hud_active: Rc<Cell<bool>>,
+    media: crate::island_media::MediaUi,
 }
 
 impl IslandHandle {
@@ -116,15 +118,19 @@ impl IslandHandle {
         self.btn.add_css_class(tone.css_class());
         self.bar.add_css_class(tone.css_class());
         self.btn.add_css_class("island-active");
+        self.hud_active.set(true);
+        self.media.set_hud_override(true);
         self.revealer.set_reveal_child(true);
 
         let next = self.ticket.get().wrapping_add(1);
         self.ticket.set(next);
-        let (t_ref, rev, btn) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone());
+        let (t_ref, rev, btn, ha, med) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone());
         glib::timeout_add_local_once(Duration::from_millis(hold_ms), move || {
             if t_ref.get() == next {
                 rev.set_reveal_child(false);
                 btn.remove_css_class("island-active");
+                ha.set(false);
+                med.set_hud_override(false);
             }
         });
     }
@@ -162,7 +168,9 @@ pub fn build_island(clock_label: &Label) -> (MenuButton, IslandHandle) {
     revealer.set_transition_duration(180);
     revealer.set_reveal_child(false);
     revealer.set_child(Some(&hud_box));
+    let media = crate::island_media::build_media_ui();
     pill.append(&revealer);
+    pill.append(&media.revealer);
 
     let pop_box = GtkBox::new(Orientation::Vertical, 10);
     pop_box.add_css_class("island-pop-box");
@@ -177,6 +185,7 @@ pub fn build_island(clock_label: &Label) -> (MenuButton, IslandHandle) {
     hdr.append(&today_btn);
     let cal = Calendar::new();
     cal.add_css_class("island-calendar");
+    pop_box.append(&media.card);
     pop_box.append(&hdr);
     pop_box.append(&cal);
 
@@ -205,7 +214,7 @@ pub fn build_island(clock_label: &Label) -> (MenuButton, IslandHandle) {
     btn.set_property("child", &pill);
     btn.set_popover(Some(&pop));
 
-    let handle = IslandHandle { btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)) };
+    let handle = IslandHandle { btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
     (btn, handle)
 }
 
@@ -215,6 +224,7 @@ fn event_file_path() -> PathBuf {
 }
 
 pub fn start_event_watcher(handle: IslandHandle) {
+    crate::island_media::start_media_watcher(handle.media.clone(), Rc::clone(&handle.hud_active));
     let path = event_file_path();
     let init_mtime = fs::metadata(&path).and_then(|m| m.modified()).ok();
     let last_mtime = Rc::new(Cell::new(init_mtime));
