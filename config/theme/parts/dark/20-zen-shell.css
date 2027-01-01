@@ -406,3 +406,58 @@ button.about-close-btn:focus-visible {
   border-color: rgba(255, 255, 255, 0.42);
 }
 
+
+/* === Redesigned M Menu Panel (Dark Glass x Apple HIG) === */
+.bar-menu-hero {
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bar-menu-meta {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.56);
+    font-variant-numeric: tabular-nums;
+}
+.bar-menu-card {
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.bar-menu-hint {
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: rgba(255, 255, 255, 0.52);
+    background: rgba(255, 255, 255, 0.05);
+    font-variant-numeric: tabular-nums;
+}
+.bar-menu-hint.unlocked {
+    color: #a5b4fc;
+    background: rgba(99, 102, 241, 0.22);
+}
+.bar-power-dock {
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.bar-power-dock-btn {
+    min-height: 44px;
+    padding: 6px 4px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(255, 255, 255, 0.86);
+    transition: background 140ms ease, border-color 140ms ease;
+}
+.bar-power-dock-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.bar-power-dock-btn.danger:hover {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(239, 68, 68, 0.42);
+    color: #fca5a5;
+}
