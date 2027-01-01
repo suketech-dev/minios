@@ -6,6 +6,7 @@ members = [
     "crates/myos-bar",
     "crates/myos-launcher",
     "crates/myos-home",
+    "crates/myos-term",
 ]
 
 [workspace.package]
