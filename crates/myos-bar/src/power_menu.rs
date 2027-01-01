@@ -148,10 +148,12 @@ pub(crate) fn build_system_menu_button() -> MenuButton {
     nav_box.add_css_class("bar-menu-group");
 
     let about_btn = power_menu_item("minios-logo-symbolic", "About Minos", None);
+    let settings_btn = power_menu_item("emblem-system-symbolic", "System Settings", None);
     let ctrl_btn = power_menu_item("changes-prevent-symbolic", "Encrypted Vault", None);
     let home_btn = power_menu_item("go-home-symbolic", "Show Desktop", None);
 
     nav_box.append(&about_btn);
+    nav_box.append(&settings_btn);
     nav_box.append(&ctrl_btn);
     nav_box.append(&home_btn);
 
@@ -176,6 +178,11 @@ pub(crate) fn build_system_menu_button() -> MenuButton {
     about_btn.connect_clicked(move |_| {
         pa.popdown();
         glib::timeout_add_local_once(Duration::from_millis(40), about_ui::show_about_dialog);
+    });
+    let ps = popover.clone();
+    settings_btn.connect_clicked(move |_| {
+        ps.popdown();
+        spawn_reaped("myos-settings", &[], false);
     });
     let p0 = popover.clone();
     ctrl_btn.connect_clicked(move |_| {

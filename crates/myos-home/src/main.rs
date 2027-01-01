@@ -76,6 +76,13 @@ const APPS: &[AppDef] = &[
         action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
     },
     AppDef {
+        name: "System Settings",
+        keywords: &["settings", "system", "preferences", "config", "display", "sound", "wifi", "bluetooth", "touchpad", "ตั้งค่า"],
+        icon_file: "",
+        fallback_icon: "emblem-system-symbolic",
+        action: || SearchAction::Command(&["myos-settings"]),
+    },
+    AppDef {
         name: "Open Vault",
         keywords: &["vault", "unlock", "encrypted", "secret", "privacy", "ตู้เซฟ"],
         icon_file: "",
