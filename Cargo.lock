@@ -491,6 +491,10 @@ name = "myos-core"
 version = "1.5.1"
 
 [[package]]
+name = "myos-ctl"
+version = "1.5.1"
+
+[[package]]
 name = "myos-home"
 version = "1.5.1"
 dependencies = [
