@@ -187,6 +187,7 @@ fn resolve_invocation(argv: &[String]) -> (&'static str, usize) {
             "hw-profile" => ("hw-profile", 2),
             "sec-check" => ("sec-check", 2),
             "ai" => ("ai", 2),
+            "dnd" => ("dnd", 2),
             _ => ("help", 1),
         },
     }
@@ -207,8 +208,9 @@ fn main() -> ExitCode {
         "hw-profile" => sys::run_hw_profile(rest),
         "sec-check" => sys::run_sec_check(),
         "ai" => ai::run_ai(rest),
+        "dnd" => ops::run_dnd(rest),
         _ => {
-            eprintln!("Usage: myos-ctl <osd|layout|lock|ws|vault|theme|css-build|hw-profile|sec-check|ai> [args...]");
+            eprintln!("Usage: myos-ctl <osd|layout|lock|ws|vault|theme|css-build|hw-profile|sec-check|ai|dnd> [args...]");
             2
         }
     };

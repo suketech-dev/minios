@@ -42,7 +42,7 @@ pub(crate) fn build_focus_pill() -> (Button, Label) {
     btn.connect_clicked(move |_| {
         let _ = std::fs::remove_file(myos_core::focus_timer_path());
         click_btn.set_visible(false);
-        myos_core::proc::spawn_detached("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 2200 'Focus Timer' 'Stopped'"], None);
+        myos_core::proc::spawn_detached("sh", &["-c", "myos-ctl dnd off && notify-send -a Minos -t 2200 'Focus Timer' 'Stopped'"], None);
     });
     (btn, lbl)
 }
@@ -61,7 +61,7 @@ pub(crate) fn refresh_focus_timer(btn: &Button, lbl: &Label) {
     } else {
         let _ = std::fs::remove_file(&path);
         btn.set_visible(false);
-        myos_core::proc::spawn_detached("sh", &["-c", "makoctl mode -r do-not-disturb && notify-send -a Minos -t 4000 'Focus Complete' 'Time is up'"], None);
+        myos_core::proc::spawn_detached("sh", &["-c", "myos-ctl dnd off && notify-send -a Minos -t 4000 'Focus Complete' 'Time is up'"], None);
     }
 }
 

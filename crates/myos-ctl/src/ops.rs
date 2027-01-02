@@ -294,3 +294,14 @@ pub fn run_css_build(args: &[String]) -> u8 {
     println!("CSS_BUILD_OK");
     0
 }
+
+pub fn run_dnd(args: &[String]) -> u8 {
+    let dir = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
+    let flag = PathBuf::from(dir).join("myos-notify.dnd");
+    match args.first().map(String::as_str).unwrap_or("status") {
+        "on" => { let _ = fs::write(&flag, "1\n"); println!("DND=on"); 0 }
+        "off" => { let _ = fs::remove_file(&flag); println!("DND=off"); 0 }
+        "status" => { println!("{}", if flag.exists() { "on" } else { "off" }); 0 }
+        _ => { eprintln!("Usage: myos-ctl dnd [on|off|status]"); 1 }
+    }
+}

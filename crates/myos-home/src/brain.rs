@@ -349,7 +349,7 @@ pub fn execute(action: &BrainAction) {
         BrainAction::FocusMode(on) => {
             if !on { let _ = std::fs::remove_file(myos_core::focus_timer_path()); }
             let flag = if on { "-a" } else { "-r" };
-            let _ = Command::new("makoctl").args(["mode", flag, "do-not-disturb"]).status();
+            let _ = Command::new("myos-ctl").args(["dnd", if flag == "-a" { "on" } else { "off" }]).status();
             if !on { toast("Focus Mode", "Notifications restored"); }
         }
         BrainAction::FocusTimer(mins) => {
@@ -359,7 +359,7 @@ pub fn execute(action: &BrainAction) {
                 .unwrap_or(0);
             let until = now.saturating_add(u64::from(mins) * 60);
             let _ = std::fs::write(myos_core::focus_timer_path(), until.to_string());
-            let _ = Command::new("makoctl").args(["mode", "-a", "do-not-disturb"]).status();
+            let _ = Command::new("myos-ctl").args(["dnd", "on"]).status();
         }
         BrainAction::SetScale(opt) => {
             let home = std::env::var("HOME").unwrap_or_default();

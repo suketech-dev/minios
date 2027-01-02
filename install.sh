@@ -95,9 +95,9 @@ if [[ "$NO_RESTART" -eq 0 ]]; then
     if pgrep -u "$USER" -x labwc >/dev/null; then
       labwc --reconfigure >/dev/null 2>&1 || true
     fi
-    pkill -x mako 2>/dev/null || true
-    if command -v mako >/dev/null 2>&1; then
-      setsid -f mako >/dev/null 2>&1 < /dev/null
+    pkill -x myos-notify 2>/dev/null || true
+    if command -v myos-notify >/dev/null 2>&1; then
+      setsid -f myos-notify >/dev/null 2>&1 < /dev/null
     fi
     for app in myos-bar myos-home myos-launcher; do
       BIN_DIR="$HOME/.local/bin"; [[ "$SYSTEM_INSTALL" -eq 1 ]] && BIN_DIR="/usr/local/bin"; setsid -f "$BIN_DIR/$app" >/dev/null 2>&1 < /dev/null
