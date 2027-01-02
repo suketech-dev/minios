@@ -1,4 +1,6 @@
 mod ops;
+mod ai;
+mod sys;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -171,6 +173,9 @@ fn resolve_invocation(argv: &[String]) -> (&'static str, usize) {
         "minios-vault" => ("vault", 1),
         "minios-theme" => ("theme", 1),
         "minios-css-build" => ("css-build", 1),
+        "minios-hw-profile" => ("hw-profile", 1),
+        "minios-sec-check" => ("sec-check", 1),
+        "minios-ai" => ("ai", 1),
         _ => match argv.get(1).map(String::as_str).unwrap_or("") {
             "osd" => ("osd", 2),
             "layout" => ("layout", 2),
@@ -179,6 +184,9 @@ fn resolve_invocation(argv: &[String]) -> (&'static str, usize) {
             "vault" => ("vault", 2),
             "theme" => ("theme", 2),
             "css-build" => ("css-build", 2),
+            "hw-profile" => ("hw-profile", 2),
+            "sec-check" => ("sec-check", 2),
+            "ai" => ("ai", 2),
             _ => ("help", 1),
         },
     }
@@ -196,8 +204,11 @@ fn main() -> ExitCode {
         "vault" => ops::run_vault(rest),
         "theme" => ops::run_theme(),
         "css-build" => ops::run_css_build(rest),
+        "hw-profile" => sys::run_hw_profile(rest),
+        "sec-check" => sys::run_sec_check(),
+        "ai" => ai::run_ai(rest),
         _ => {
-            eprintln!("Usage: myos-ctl <osd|layout|lock|ws|vault|theme|css-build> [args...]");
+            eprintln!("Usage: myos-ctl <osd|layout|lock|ws|vault|theme|css-build|hw-profile|sec-check|ai> [args...]");
             2
         }
     };
@@ -230,6 +241,21 @@ mod tests {
         assert_eq!(ops::parse_privacy_conf(""), (true, true));
         assert_eq!(ops::parse_privacy_conf("vault_autolock=0\n"), (false, true));
         assert_eq!(ops::parse_privacy_conf("clipboard_autoclear=0\n"), (true, false));
+    }
+    #[test]
+    fn ai_json_roundtrip() {
+        assert_eq!(ai::json_escape("a\"b\nc"), "a\\\"b\\nc");
+        let sample = r#"{"candidates":[{"content":{"parts":[{"text":"hi \"minos\"\n\u0e01"}]}}]}"#;
+        assert_eq!(ai::extract_gemini_text(sample), "hi \"minos\"\nก");
+    }
+    #[test]
+    fn hw_profile_parsing() {
+        let raw = "eDP-1 \"Apple\"\n  Physical size: 290x180 mm\n  Enabled: yes\n  Modes:\n    1440x900 px, 60.00 Hz (current)\n  Scale: 1.000000\n";
+        let outs = sys::parse_outputs(raw);
+        assert_eq!(outs.len(), 1);
+        assert_eq!((outs[0].w_px, outs[0].h_px, outs[0].w_mm), (1440, 900, 290));
+        assert_eq!(sys::recommend_scale(1440, 290).1, 1.0);
+        assert_eq!(sys::recommend_scale(2560, 290).1, 2.0);
     }
     #[test]
     fn multicall_resolution() {
