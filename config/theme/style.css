@@ -2376,48 +2376,62 @@ button.bar-focus-btn:active {
 .bar-power-tile:active {
   transform: scale(0.95);
 }
-/* Minos Dynamic Island (Single-Frame Center Pill HUD + Live Media + Calendar Popover) */
+/* Minos Dynamic Island (Pitch-Black #000000 Across All States) */
 .bar-island-center {
   padding: 0;
-  background-color: rgba(8, 9, 14, 0.96);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+  background-color: #000000;
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
 }
-.bar-island-btn.island-fs-mode > button {
-  min-height: 30px;
-  padding: 0 16px;
-  background-color: rgba(5, 6, 10, 0.98);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(255, 255, 255, 0.15);
-}
-.bar-island-btn.island-fs-mode .island-hud { margin-left: 0; }
-.bar-island-btn.island-fs-mode .island-hud-bar { min-width: 72px; }
-.bar-island-btn.island-fs-mode .island-hud-bar trough,
-.bar-island-btn.island-fs-mode .island-hud-bar progress { min-height: 5px; }
-menubutton.bar-island-btn, .bar-island-btn { padding: 0; margin: 0; border: none; background: transparent; min-height: 26px; }
-.bar-island-btn > button {
+menubutton.bar-island-btn, .bar-island-btn {
+  padding: 0;
   margin: 0;
+  border: none;
   background: transparent;
+  min-height: 26px;
+}
+.bar-island-btn > button,
+.bar-island-btn > button:hover,
+.bar-island-btn > button:active,
+.bar-island-btn > button:checked,
+.bar-island-btn > button:focus {
+  margin: 0;
+  background-color: #000000;
   background-image: none;
   border: none;
   box-shadow: none;
   border-radius: 999px;
   min-height: 26px;
   padding: 0 12px;
-  transition: background-color 180ms ease, box-shadow 180ms ease;
+  outline: none;
 }
-.bar-island-btn > button:hover { background-color: rgba(255, 255, 255, 0.09); }
-.bar-island-btn.island-active.island-tone-accent > button {
-  background-color: rgba(26, 29, 52, 0.94);
+.bar-island-btn.island-active.island-tone-accent > button,
+.bar-island-btn.island-active.island-tone-accent > button:hover {
+  background-color: #000000;
   box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.45);
 }
-.bar-island-btn.island-active.island-tone-success > button {
-  background-color: rgba(20, 36, 32, 0.94);
+.bar-island-btn.island-active.island-tone-success > button,
+.bar-island-btn.island-active.island-tone-success > button:hover {
+  background-color: #000000;
   box-shadow: inset 0 0 0 1px rgba(93, 155, 126, 0.48);
 }
-.bar-island-btn.island-active.island-tone-danger > button {
-  background-color: rgba(44, 20, 24, 0.94);
+.bar-island-btn.island-active.island-tone-danger > button,
+.bar-island-btn.island-active.island-tone-danger > button:hover {
+  background-color: #000000;
   box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.50);
 }
+.bar-island-btn.island-fs-mode > button,
+.bar-island-btn.island-fs-mode > button:hover {
+  min-height: 30px;
+  padding: 0 16px;
+  background-color: #000000;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.bar-island-btn.island-fs-mode .island-hud { margin-left: 0; }
+.bar-island-btn.island-fs-mode .island-hud-bar { min-width: 72px; }
+.bar-island-btn.island-fs-mode .island-hud-bar trough,
+.bar-island-btn.island-fs-mode .island-hud-bar progress { min-height: 5px; }
 .island-hud, .island-media-pill { margin-left: 6px; }
 .island-sep { background-color: rgba(255, 255, 255, 0.16); margin: 0 2px; }
 .island-hud-icon { color: #e0e7ff; }
