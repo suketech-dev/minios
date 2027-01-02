@@ -1,10 +1,10 @@
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, Calendar, Image, Label, MenuButton, Orientation, Popover,
+    Align, ApplicationWindow, Box as GtkBox, Button, Calendar, Image, Label, MenuButton, Orientation, Popover,
     ProgressBar, Revealer, RevealerTransitionType,
 };
-use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
+use gtk4_layer_shell::{Layer, LayerShell};
 use std::cell::Cell;
 use std::fs;
 use std::path::PathBuf;
@@ -65,10 +65,24 @@ pub fn parse_event_line(raw: &str) -> Option<IslandEvent> {
     }
 }
 
+fn is_fullscreen_active() -> bool {
+    std::process::Command::new("wlrctl")
+        .args(["toplevel", "find", "state:focused", "state:fullscreen"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+}
+
 #[derive(Clone)]
 pub struct IslandHandle {
-    hud_win: ApplicationWindow,
-    hud_pill: GtkBox,
+    window: ApplicationWindow,
+    left_island: GtkBox,
+    right_island: GtkBox,
+    clock_w: gtk4::Widget,
+    sep_w: gtk4::Widget,
+    btn: MenuButton,
     revealer: Revealer,
     icon: Image,
     bar: ProgressBar,
@@ -114,36 +128,42 @@ impl IslandHandle {
             self.bar.set_visible(false);
         }
         for cls in ["island-tone-accent", "island-tone-success", "island-tone-danger"] {
-            self.hud_pill.remove_css_class(cls);
+            self.btn.remove_css_class(cls);
             self.bar.remove_css_class(cls);
         }
-        self.hud_pill.add_css_class(tone.css_class());
+        self.btn.add_css_class(tone.css_class());
         self.bar.add_css_class(tone.css_class());
+        self.btn.add_css_class("island-active");
+        if self.window.layer() != Layer::Overlay && is_fullscreen_active() {
+            self.left_island.set_visible(false);
+            self.right_island.set_visible(false);
+            self.clock_w.set_visible(false);
+            self.sep_w.set_visible(false);
+            self.btn.add_css_class("island-fs-mode");
+            self.window.set_layer(Layer::Overlay);
+        }
         self.hud_active.set(true);
         self.media.set_hud_override(true);
-        if !self.hud_win.is_visible() {
-            self.hud_win.set_visible(true);
-        }
         self.revealer.set_reveal_child(true);
 
         let next = self.ticket.get().wrapping_add(1);
         self.ticket.set(next);
-        let (t_ref, rev, win, ha, med) = (
-            Rc::clone(&self.ticket),
-            self.revealer.clone(),
-            self.hud_win.clone(),
-            Rc::clone(&self.hud_active),
-            self.media.clone(),
-        );
+        let (t_ref, rev, btn, ha, med, win, li, ri, cw, sw) = (Rc::clone(&self.ticket), self.revealer.clone(), self.btn.clone(), Rc::clone(&self.hud_active), self.media.clone(), self.window.clone(), self.left_island.clone(), self.right_island.clone(), self.clock_w.clone(), self.sep_w.clone());
         glib::timeout_add_local_once(Duration::from_millis(hold_ms), move || {
             if t_ref.get() == next {
                 rev.set_reveal_child(false);
+                btn.remove_css_class("island-active");
                 ha.set(false);
                 med.set_hud_override(false);
-                let (t2, w2) = (Rc::clone(&t_ref), win.clone());
-                glib::timeout_add_local_once(Duration::from_millis(200), move || {
-                    if t2.get() == next {
-                        w2.set_visible(false);
+                let (t2, w2, l2, r2, b2, c2, s2) = (Rc::clone(&t_ref), win.clone(), li.clone(), ri.clone(), btn.clone(), cw.clone(), sw.clone());
+                glib::timeout_add_local_once(Duration::from_millis(220), move || {
+                    if t2.get() == next && w2.layer() != Layer::Top {
+                        w2.set_layer(Layer::Top);
+                        b2.remove_css_class("island-fs-mode");
+                        c2.set_visible(true);
+                        s2.set_visible(true);
+                        l2.set_visible(true);
+                        r2.set_visible(true);
                     }
                 });
             }
@@ -151,51 +171,41 @@ impl IslandHandle {
     }
 }
 
-pub fn build_island(app: &Application, clock_label: &Label) -> (MenuButton, IslandHandle) {
+pub fn build_island(window: &ApplicationWindow, left_island: &GtkBox, right_island: &GtkBox, clock_label: &Label) -> (MenuButton, IslandHandle) {
     let pill = GtkBox::new(Orientation::Horizontal, 0);
     pill.set_valign(Align::Center);
     pill.append(clock_label);
-    let media = crate::island_media::build_media_ui();
-    pill.append(&media.revealer);
 
-    // Dedicated iPhone-style floating center-only Overlay HUD window
-    let hud_win = ApplicationWindow::builder()
-        .application(app)
-        .title("Minos Island HUD")
-        .build();
-    hud_win.add_css_class("island-hud-window");
-    hud_win.init_layer_shell();
-    hud_win.set_layer(Layer::Overlay);
-    hud_win.set_keyboard_mode(KeyboardMode::None);
-    hud_win.set_anchor(Edge::Top, true);
-    hud_win.set_margin(Edge::Top, 4);
-    hud_win.set_exclusive_zone(-1);
-
-    let hud_pill = GtkBox::new(Orientation::Horizontal, 8);
-    hud_pill.add_css_class("island-iphone-pill");
-    hud_pill.set_valign(Align::Center);
-    hud_pill.set_halign(Align::Center);
-    let icon = Image::from_icon_name("audio-volume-high-symbolic");
-    icon.set_pixel_size(14);
+    let hud_box = GtkBox::new(Orientation::Horizontal, 6);
+    hud_box.add_css_class("island-hud");
+    hud_box.set_valign(Align::Center);
+    let sep = GtkBox::new(Orientation::Vertical, 0);
+    sep.add_css_class("island-sep");
+    sep.set_size_request(1, 12);
+    sep.set_valign(Align::Center);
+    let icon = Image::from_icon_name("audio-volume-medium-symbolic");
+    icon.set_pixel_size(13);
     icon.add_css_class("island-hud-icon");
     let bar = ProgressBar::new();
     bar.add_css_class("island-hud-bar");
     bar.set_valign(Align::Center);
-    bar.set_size_request(76, 5);
+    bar.set_size_request(52, 4);
     let val = Label::new(None);
     val.add_css_class("island-hud-val");
     val.set_valign(Align::Center);
-    hud_pill.append(&icon);
-    hud_pill.append(&bar);
-    hud_pill.append(&val);
+    hud_box.append(&sep);
+    hud_box.append(&icon);
+    hud_box.append(&bar);
+    hud_box.append(&val);
 
     let revealer = Revealer::new();
-    revealer.set_transition_type(RevealerTransitionType::SlideDown);
-    revealer.set_transition_duration(170);
+    revealer.set_transition_type(RevealerTransitionType::SlideRight);
+    revealer.set_transition_duration(180);
     revealer.set_reveal_child(false);
-    revealer.set_child(Some(&hud_pill));
-    hud_win.set_child(Some(&revealer));
-    hud_win.set_visible(false);
+    revealer.set_child(Some(&hud_box));
+    let media = crate::island_media::build_media_ui();
+    pill.append(&revealer);
+    pill.append(&media.revealer);
 
     let pop_box = GtkBox::new(Orientation::Vertical, 10);
     pop_box.add_css_class("island-pop-box");
@@ -239,7 +249,7 @@ pub fn build_island(app: &Application, clock_label: &Label) -> (MenuButton, Isla
     btn.set_property("child", &pill);
     btn.set_popover(Some(&pop));
 
-    let handle = IslandHandle { hud_win, hud_pill, revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
+    let handle = IslandHandle { window: window.clone(), left_island: left_island.clone(), right_island: right_island.clone(), clock_w: clock_label.clone().upcast(), sep_w: sep.clone().upcast(), btn: btn.clone(), revealer, icon, bar, val, ticket: Rc::new(Cell::new(0)), hud_active: Rc::new(Cell::new(false)), media };
     (btn, handle)
 }
 
