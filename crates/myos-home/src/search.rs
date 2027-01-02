@@ -54,6 +54,13 @@ pub(crate) const APPS: &[AppDef] = &[
         action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
     },
     AppDef {
+        name: "Minos Code",
+        keywords: &["minos code", "minios code", "myos-code", "code", "editor", "ide", "vscode", "โค้ด"],
+        icon_file: "",
+        fallback_icon: "text-editor-symbolic",
+        action: || SearchAction::Command(&["myos-code"]),
+    },
+    AppDef {
         name: "System Settings",
         keywords: &["settings", "system", "preferences", "config", "display", "sound", "wifi", "bluetooth", "touchpad", "ตั้งค่า"],
         icon_file: "",
@@ -262,3 +269,18 @@ pub(crate) fn run_action(action: &SearchAction) {
     }
 }
 
+
+#[cfg(test)]
+mod minos_code_tests {
+    use super::*;
+
+    #[test]
+    fn finds_minos_code_for_code_and_minios_queries() {
+        let app = APPS.iter().find(|a| a.name == "Minos Code");
+        assert!(app.is_some());
+        let app = app.unwrap();
+        assert!(match_rank(app, "code").is_some());
+        assert!(match_rank(app, "minos code").is_some());
+        assert!(match_rank(app, "minios code").is_some());
+    }
+}
