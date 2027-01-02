@@ -51,7 +51,7 @@ pub(crate) const APPS: &[AppDef] = &[
         keywords: &["files", "file", "pcmanfm", "folder", "finder", "ไฟล์", "โฟลเดอร์"],
         icon_file: "files.svg",
         fallback_icon: "system-file-manager-symbolic",
-        action: || SearchAction::App("3", "pcmanfm", &["pcmanfm"]),
+        action: || SearchAction::App("3", "dev.minios.files", &["myos-files"]),
     },
     AppDef {
         name: "Minos Code",
