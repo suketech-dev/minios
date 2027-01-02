@@ -9,6 +9,7 @@ members = [
     "crates/myos-term",
     "crates/myos-settings",
     "crates/myos-ctl",
+    "crates/myos-notify",
 ]
 
 [workspace.package]

@@ -515,6 +515,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "myos-notify"
+version = "1.5.1"
+dependencies = [
+ "gtk4",
+ "gtk4-layer-shell",
+]
+
+[[package]]
 name = "myos-settings"
 version = "1.5.1"
 dependencies = [
