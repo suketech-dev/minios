@@ -107,6 +107,21 @@ const DOCK_ITEMS: &[DockItem] = &[
         },
         separator_before: false,
     },
+    DockItem {
+        label: "Notes",
+        tooltip: "Minos Notes (⌘5)",
+        icon_file: "notes.svg",
+        icon: "accessories-text-editor-symbolic",
+        match_key: "dev.minios.notes",
+        proc_name: Some("myos-notes"),
+        action: DockAction::App {
+            bin: "myos-notes",
+            args: &[],
+            app_id: "dev.minios.notes",
+            toggle: false,
+        },
+        separator_before: false,
+    },
 ];
 
 fn load_icon(icon_file: &str, fallback: &str) -> Image {

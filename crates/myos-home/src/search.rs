@@ -61,6 +61,13 @@ pub(crate) const APPS: &[AppDef] = &[
         action: || SearchAction::Command(&["myos-code"]),
     },
     AppDef {
+        name: "Minos Notes",
+        keywords: &["minos notes", "minios notes", "myos-notes", "notes", "note", "notion", "markdown", "md", "โน้ต", "บันทึก"],
+        icon_file: "notes.svg",
+        fallback_icon: "accessories-text-editor-symbolic",
+        action: || SearchAction::Command(&["myos-notes"]),
+    },
+    AppDef {
         name: "System Settings",
         keywords: &["settings", "system", "preferences", "config", "display", "sound", "wifi", "bluetooth", "touchpad", "ตั้งค่า"],
         icon_file: "",
