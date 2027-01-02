@@ -6,7 +6,7 @@
 **1 Brain · 3 Shells · 0 Bloat Apps**
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.5.0-6366f1?style=flat-square" alt="Minos v1.5.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Minos-v1.5.1-6366f1?style=flat-square" alt="Minos v1.5.1"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-2024-18181b?style=flat-square&logo=rust&logoColor=dea584" alt="Rust 2024"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/GTK4-0.11.5-18181b?style=flat-square&logo=gtk&logoColor=60a5fa" alt="GTK4 0.11.5"></a>
   <a href="#system-profile"><img src="https://img.shields.io/badge/Debian-13.8-18181b?style=flat-square&logo=debian&logoColor=f87171" alt="Debian 13.8"></a>
@@ -161,5 +161,5 @@ chmod 600 ~/.config/myos/ai.key
 <br>
 <img src="config/theme/icons/apps/minios.svg" width="48" alt="Minos">
 <br>
-<sub>Minos v1.5.0 · MIT License</sub>
+<sub>Minos v1.5.1 · MIT License</sub>
 </div>

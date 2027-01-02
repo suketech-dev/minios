@@ -1,3 +1,19 @@
+## [1.5.1] - 2027-01-03
+
+### Added
+- **Unified 8-Icon Minos Squircle Set**: Completed gradient squircle + glass rim icon suite (`home`, `terminal`, `browser` cobalt, `files` amber, `code` indigo, `notes` sage, `settings` titanium, `vault` amethyst) synced across repo, `~/.config/myos/icons/`, and Spotlight.
+- **Native Companion Apps Integration**: Wired `myos-files`, `myos-code`, and `myos-notes` into `myos-launcher` (6-icon taskbar) and `myos-home` Spotlight with Thai/English keywords.
+- **Looped Thai Typography**: Switched Thai fallback in `config/fontconfig/fonts.conf` to Google's `Noto Sans Thai Looped` paired with `Google Sans Flex` and `Google Sans Code`.
+
+### Changed
+- **Dynamic Island**: Locked center Dynamic Island to pure borderless `#000000` across all states including hover/active.
+- **GTK3 FileChooser Portal**: Styled `xdg-desktop-portal-gtk` with Dark Glass `#141620` and Indigo `#6366f1` selection.
+- **Touchpad Tuning**: Refined `config/labwc/rc.xml` to `pointerSpeed = -0.05` and `scrollFactor = 0.75`.
+- **Zen Home & Settings**: Simplified Home to 3 borderless ghost actions, raised Spotlight opacity to `0.92`, fixed GTK4 slider warnings, added live Vault status refresh, and enabled `SpawnFlags::SEARCH_PATH` in `myos-term -e`.
+
+### Fixed
+- **MPRIS UTF-8 Decoding**: Decoded `busctl` octal UTF-8 escape sequences for Thai/Korean/Unicode media titles in `myos-core`.
+
 # Changelog — Minos (True Minimal)
 
 ## v1.5.0 (2027-01-02)
