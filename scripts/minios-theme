@@ -2,6 +2,7 @@
 # MiniOS v2 — Opinionated Dark Glass theme sync (atomic 0-flicker reload)
 set -euo pipefail
 REPO_THEME="$HOME/myos/config/theme"
+REPO_FF="$HOME/myos/config/firefox"
 CONF_DIR="$HOME/.config/myos"
 mkdir -p "$CONF_DIR" "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.config/foot"
 
@@ -9,6 +10,10 @@ echo "dark" > "$CONF_DIR/theme"
 TMP_CSS="$(mktemp "$CONF_DIR/.style.css.XXXXXX")"
 cp "$REPO_THEME/style.css" "$TMP_CSS"
 mv -f "$TMP_CSS" "$CONF_DIR/style.css"
+
+if [[ -f "$REPO_THEME/gtk3-dark.css" ]]; then
+  cp "$REPO_THEME/gtk3-dark.css" "$HOME/.config/gtk-3.0/gtk.css"
+fi
 
 for gtk_ver in gtk-3.0 gtk-4.0; do
   cat > "$HOME/.config/${gtk_ver}/settings.ini" << 'INI'
@@ -19,6 +24,20 @@ gtk-icon-theme-name=MiniOS
 gtk-font-name=Google Sans Flex 10
 INI
 done
+
+if [[ -d "$REPO_FF" ]]; then
+  shopt -s nullglob
+  for ff_prof in "$HOME/.config/mozilla/firefox"/*.default* "$HOME/.mozilla/firefox"/*.default*; do
+    [[ -d "$ff_prof" ]] || continue
+    mkdir -p "$ff_prof/chrome"
+    [[ -f "$REPO_FF/userChrome.css" ]] && cp "$REPO_FF/userChrome.css" "$ff_prof/chrome/userChrome.css"
+    [[ -f "$REPO_FF/userContent.css" ]] && cp "$REPO_FF/userContent.css" "$ff_prof/chrome/userContent.css"
+    if ! grep -q 'toolkit.legacyUserProfileCustomizations.stylesheets' "$ff_prof/user.js" 2>/dev/null; then
+      printf 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n' >> "$ff_prof/user.js"
+    fi
+  done
+  shopt -u nullglob
+fi
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
