@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#6b7489"/>
+      <stop offset="100%" stop-color="#414859"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="url(#rim)" stroke-width="1.2"/>
+  <g fill="none" stroke="#faf7f2" stroke-linecap="round">
+    <line x1="17" y1="24" x2="47" y2="24" stroke-opacity="0.45" stroke-width="3.6"/>
+    <line x1="17" y1="24" x2="36" y2="24" stroke-opacity="0.95" stroke-width="3.6"/>
+    <line x1="17" y1="40" x2="47" y2="40" stroke-opacity="0.45" stroke-width="3.6"/>
+    <line x1="17" y1="40" x2="26" y2="40" stroke-opacity="0.95" stroke-width="3.6"/>
+  </g>
+  <circle cx="38" cy="24" r="5.4" fill="#faf7f2"/>
+  <circle cx="26" cy="40" r="5.4" fill="#faf7f2"/>
+</svg>

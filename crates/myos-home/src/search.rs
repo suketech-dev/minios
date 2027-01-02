@@ -56,7 +56,7 @@ pub(crate) const APPS: &[AppDef] = &[
     AppDef {
         name: "Minos Code",
         keywords: &["minos code", "minios code", "myos-code", "code", "editor", "ide", "vscode", "โค้ด"],
-        icon_file: "",
+        icon_file: "code.svg",
         fallback_icon: "text-editor-symbolic",
         action: || SearchAction::Command(&["myos-code"]),
     },
@@ -70,21 +70,21 @@ pub(crate) const APPS: &[AppDef] = &[
     AppDef {
         name: "System Settings",
         keywords: &["settings", "system", "preferences", "config", "display", "sound", "wifi", "bluetooth", "touchpad", "ตั้งค่า"],
-        icon_file: "",
+        icon_file: "settings.svg",
         fallback_icon: "emblem-system-symbolic",
         action: || SearchAction::Command(&["myos-settings"]),
     },
     AppDef {
         name: "Open Vault",
         keywords: &["vault", "unlock", "encrypted", "secret", "privacy", "ตู้เซฟ"],
-        icon_file: "",
+        icon_file: "vault.svg",
         fallback_icon: "changes-prevent-symbolic",
         action: || SearchAction::Command(&["myos-term", "-e", "minios-vault", "open"]),
     },
     AppDef {
         name: "Lock Vault",
         keywords: &["vault", "lock", "close"],
-        icon_file: "",
+        icon_file: "vault.svg",
         fallback_icon: "lock-symbolic",
         action: || SearchAction::Command(&["minios-vault", "lock"]),
     },
